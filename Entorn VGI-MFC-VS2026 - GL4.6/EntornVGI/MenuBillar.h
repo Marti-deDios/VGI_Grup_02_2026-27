@@ -15,12 +15,13 @@
 #include <gl/glew.h>
 #include <map>
 #include <string>
+#include <vector>
 
 class CMenuBillar
 {
 public:
-	enum Pantalla { PANT_PRINCIPAL, PANT_NORMES, PANT_CONTROLS, PANT_CREDITS, PANT_PAUSA, PANT_VICTORIA, PANT_MODALITATS, PANT_PERFIL, PANT_SELECTOR_NORMES };
-	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, ACCIO_FUTBOL};
+	enum Pantalla { PANT_PRINCIPAL, PANT_NORMES, PANT_CONTROLS, PANT_CREDITS, PANT_PAUSA, PANT_VICTORIA, PANT_MODALITATS, PANT_PERFIL, PANT_SELECTOR_NORMES, PANT_SKINS };
+	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, ACCIO_FUTBOL, ACCIO_SELECCIONA_SKIN };
 	struct PerfilJugador
 	{
 		std::wstring nom = L"Jugador";
@@ -79,6 +80,11 @@ public:
 	const PerfilJugador& ObtePerfil(int indexJugador) const;
 	void SeleccionaPerfil(int indexJugador) { if (indexJugador == 0 || indexJugador == 1) m_perfilActiu = indexJugador; }
 	int PerfilActiu() const { return m_perfilActiu; }
+
+	// ---- Skins de la bola blanca (pantalla SKINS del menu principal) ----
+	// Quan s'escull una skin, ExecutaAccioMenu rep ACCIO_SELECCIONA_SKIN i llegeix SkinMostrada().
+	int  SkinMostrada() const { return m_skinMostrada; }
+	void EstableixSkinActiva(int index) { m_skinActiva = index; m_skinMostrada = index; }
 	void CarregaPerfils();
 	void DesaPerfils() const;
 
@@ -123,6 +129,10 @@ private:
 	void DibuixaHUDIntern(const Disseny& d, const HUDInfo& hud);
 	void DibuixaCredits(const Disseny& d);
 	void DibuixaPerfil(const Disseny& d);
+	void DibuixaSkins(const Disseny& d);
+	void DibuixaFletxa(const Rect& r, int direccio, float anim, float s);
+	void DibuixaImatge(const Rect& r, GLuint textura);
+	GLuint ObtePreviewSkin(int index);
 	void DibuixaBoto(const Rect& r, const wchar_t* etiqueta, float anim, float s);
 
 	// Primitives 2D
@@ -158,4 +168,10 @@ private:
 	GLint  m_uRadi = -1, m_uVora = -1, m_uTex = -1;
 
 	std::map<std::wstring, Text> m_textos;	// Cache de textures de text
+
+	// Skins: la que s'esta veient al menu i la que esta triada al joc
+	int m_skinMostrada = 0;
+	int m_skinActiva = 0;
+	std::vector<GLuint> m_previewSkins;		// Textures de previsualitzacio (es carreguen quan es veuen)
+	std::vector<char>   m_previewProvada;
 };

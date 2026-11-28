@@ -989,6 +989,7 @@ void CEntornVGIView::OnDestroy()
 	{
 		wglMakeCurrent(m_pDC->GetSafeHdc(), m_hRC);
 		m_menu.Allibera();
+		m_skinBlanca.Allibera();
 		delete ObTaulaBillar;
 		ObTaulaBillar = nullptr;
 		wglMakeCurrent(m_pDC->GetSafeHdc(), NULL);
@@ -1394,7 +1395,8 @@ void CEntornVGIView::dibuixa_Escena()
 		angleTac, desplacamentTac,
 		(!MenuActiu() || m_pausa) && bolaBlancaActiva && (BolesAturadesBillar() || animantTir),
 		enfonsamentTronera,
-		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada);
+		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada,
+		&m_skinBlanca);
 }
 
 
@@ -4376,6 +4378,7 @@ void CEntornVGIView::ReiniciaBolesBillar()
 	rotacioBolaBlanca = glm::mat4(1.0f);
 	bolaBlancaActiva = true;
 	tempsBolaBlancaFora = 0.0f;
+	m_skinBlanca.Reinicia();	// La skin torna a Idle
 
 	// Disposicio triangular exacta: esfera de radi 0.2 escalada per 0.55.
 	// Els centres de boles veines queden separats exactament un diametre.
@@ -4483,6 +4486,7 @@ void CEntornVGIView::RecolocaBolaBlancaBillar()
 		bolaBlancaActiva = true;
 		tempsBolaBlancaFora = 0.0f;
 		velocitatTacPunta = 0.0f;
+		m_skinBlanca.Reinicia();	// La skin torna a Idle
 		return;
 	}
 }
@@ -5007,6 +5011,8 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 			if (modeJocActual == MODE_FUTBOL) futbol.pausa();
 			m_carregantEspai = false;
 			if (::GetFocus() == m_hWnd) ::SetCursor(::LoadCursor(NULL, IDC_ARROW));
+			// L'armadillo continua en l'animacio d'espera al fons del menu.
+			m_skinBlanca.TickIdle((std::min)(0.1f, (GetTickCount64() - ultimTempsBillar) / 1000.0f));
 			ultimTempsBillar = GetTickCount64();
 			InvalidateRect(NULL, false);
 			return;
@@ -5188,6 +5194,17 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 
 		if (!bolaBlancaActiva && !partidaDosJugadors.tirEnCurs() && BolesAturadesBillar())
 			RecolocaBolaBlancaBillar();
+
+		// --- SKIN DE LA BOLA BLANCA: l'estat visual es DERIVA dels flags existents (nomes lectura).
+		//     No s'escriu res a la fisica ni al gestor de torns.
+		{
+			IntencioSkinBlanca intencioSkin;
+			intencioSkin.blancaViva = bolaBlancaActiva;
+			intencioSkin.apuntant = carregantTir || m_carregantEspai;
+			intencioSkin.tirEnProces = animantTir && !tirAplicat;
+			intencioSkin.rodant = tirAplicat && partidaDosJugadors.tirEnCurs();
+			m_skinBlanca.Actualitza(intencioSkin, deltaTemps);
+		}
 
 		if (m_tornarCameraTir && !MenuActiu() && !animantTir &&
 			!partidaDosJugadors.tirEnCurs() && BolesAturadesBillar())
@@ -8000,6 +8017,11 @@ void CEntornVGIView::OnObjecteBillar()
 		}
 	}
 
+	// Skin de la bola blanca: es recupera l'ultima triada (per defecte, la normal) i se li diu al menu.
+	m_skinBlanca.CarregaPreferencia();
+	m_skinBlanca.Carrega();
+	m_menu.EstableixSkinActiva(m_skinBlanca.SkinActual());
+
 	wglMakeCurrent(m_pDC->GetSafeHdc(), NULL);
 
 	// Preparem el rellotge del billar
@@ -8111,6 +8133,12 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 	case CMenuBillar::ACCIO_FUTBOL: modeJocActual = MODE_FUTBOL; ComencaPartida(); break;
 	case CMenuBillar::ACCIO_REINICIAR: ComencaPartida(); break;
 	case CMenuBillar::ACCIO_CONTINUAR: ContinuaPartida(); break;
+	case CMenuBillar::ACCIO_SELECCIONA_SKIN:
+		m_skinBlanca.SeleccionaSkin(m_menu.SkinMostrada());
+		m_skinBlanca.DesaPreferencia();
+		m_menu.EstableixSkinActiva(m_skinBlanca.SkinActual());
+		InvalidateRect(NULL, false);
+		break;
 	case CMenuBillar::ACCIO_MODALITATS:
 		TornaAlMenu(); m_menu.MostraModalitats(); SetFocus(); InvalidateRect(NULL, false);
 		break;
