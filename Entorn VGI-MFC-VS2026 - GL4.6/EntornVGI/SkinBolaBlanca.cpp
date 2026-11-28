@@ -63,9 +63,9 @@ namespace
 
 	const EntradaRegistre REGISTRE[] =
 	{
-		{ "Classica",  L"NORMAL",    L"La bola blanca de sempre.",
+		{ "Classica",  L"NORMAL",    L"",
 		  ".\\objectes\\skins\\classica\\preview.png",  CreaClassica  },
-		{ "Armadillo", L"ARMADILLO", L"Es enrotlla quan apuntes i roda com una bola.",
+		{ "Armadillo", L"ARMADILLO", L"",
 		  ".\\objectes\\skins\\armadillo\\preview.png", CreaArmadillo },
 	};
 
