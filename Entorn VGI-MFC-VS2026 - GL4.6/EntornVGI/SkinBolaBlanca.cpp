@@ -3,6 +3,7 @@
 #include "pch.h"
 #include "SkinBolaBlanca.h"
 #include "SkinArmadillo.h"
+#include "SkinPingui.h"
 #include "constants.h"
 #include "material.h"
 #include "glut_geometry.h"
@@ -51,6 +52,7 @@ namespace
 	/* ---------------------------------------------------------------------- */
 	ISkinBlanca* CreaClassica() { return new SkinClassica(); }
 	ISkinBlanca* CreaArmadillo() { return new SkinArmadillo(); }
+	ISkinBlanca* CreaPingui() { return new SkinPingui(); }
 
 	struct EntradaRegistre
 	{
@@ -67,6 +69,8 @@ namespace
 		  ".\\objectes\\skins\\classica\\preview.png",  CreaClassica  },
 		{ "Armadillo", L"ARMADILLO", L"",
 		  ".\\objectes\\skins\\armadillo\\preview.png", CreaArmadillo },
+		{ "Pingui", L"PINGU\x00CD", L"",
+		  ".\\objectes\\skins\\pingui\\preview.png", CreaPingui },
 	};
 
 	const char* const FITXER_PREFERENCIA = "skin_billar.txt";

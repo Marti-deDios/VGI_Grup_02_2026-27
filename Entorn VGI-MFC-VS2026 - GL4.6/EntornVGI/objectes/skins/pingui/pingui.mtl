@@ -1,0 +1,56 @@
+newmtl feather
+Ka 0.026 0.040 0.056
+Kd 0.075 0.115 0.160
+Ks 0.16 0.16 0.16
+Ns 24
+d 1.0
+illum 2
+
+newmtl belly
+Ka 0.329 0.332 0.311
+Kd 0.940 0.950 0.890
+Ks 0.16 0.16 0.16
+Ns 24
+d 1.0
+illum 2
+
+newmtl flipper
+Ka 0.019 0.030 0.042
+Kd 0.055 0.085 0.120
+Ks 0.16 0.16 0.16
+Ns 24
+d 1.0
+illum 2
+
+newmtl beak
+Ka 0.336 0.193 0.035
+Kd 0.960 0.550 0.100
+Ks 0.16 0.16 0.16
+Ns 24
+d 1.0
+illum 2
+
+newmtl feet
+Ka 0.301 0.133 0.019
+Kd 0.860 0.380 0.055
+Ks 0.16 0.16 0.16
+Ns 24
+d 1.0
+illum 2
+
+newmtl eye_white
+Ka 0.343 0.343 0.336
+Kd 0.980 0.980 0.960
+Ks 0.16 0.16 0.16
+Ns 24
+d 1.0
+illum 2
+
+newmtl eye
+Ka 0.009 0.012 0.015
+Kd 0.025 0.033 0.043
+Ks 0.16 0.16 0.16
+Ns 24
+d 1.0
+illum 2
+
