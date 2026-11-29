@@ -8019,7 +8019,8 @@ void CEntornVGIView::OnObjecteBillar()
 
 	// Skin de la bola blanca: es recupera l'ultima triada (per defecte, la normal) i se li diu al menu.
 	m_skinBlanca.CarregaPreferencia();
-	m_skinBlanca.Carrega();
+	if (!m_skinBlanca.SeleccionaSkin(m_skinBlanca.SkinActual()))
+		m_skinBlanca.SeleccionaSkin(0);
 	m_menu.EstableixSkinActiva(m_skinBlanca.SkinActual());
 
 	wglMakeCurrent(m_pDC->GetSafeHdc(), NULL);
@@ -8134,11 +8135,21 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 	case CMenuBillar::ACCIO_REINICIAR: ComencaPartida(); break;
 	case CMenuBillar::ACCIO_CONTINUAR: ContinuaPartida(); break;
 	case CMenuBillar::ACCIO_SELECCIONA_SKIN:
-		m_skinBlanca.SeleccionaSkin(m_menu.SkinMostrada());
-		m_skinBlanca.DesaPreferencia();
+	{
+		HGLRC contextAnterior = wglGetCurrentContext();
+		HDC dcAnterior = wglGetCurrentDC();
+		bool aplicada = false;
+		if (m_pDC != NULL && m_hRC != NULL && wglMakeCurrent(m_pDC->GetSafeHdc(), m_hRC))
+		{
+			aplicada = m_skinBlanca.SeleccionaSkin(m_menu.SkinMostrada());
+			wglMakeCurrent(dcAnterior, contextAnterior);
+		}
+		if (aplicada) m_skinBlanca.DesaPreferencia();
+		else OutputDebugStringA("VGI: no s'ha pogut aplicar la skin seleccionada.\n");
 		m_menu.EstableixSkinActiva(m_skinBlanca.SkinActual());
 		InvalidateRect(NULL, false);
 		break;
+	}
 	case CMenuBillar::ACCIO_MODALITATS:
 		TornaAlMenu(); m_menu.MostraModalitats(); SetFocus(); InvalidateRect(NULL, false);
 		break;

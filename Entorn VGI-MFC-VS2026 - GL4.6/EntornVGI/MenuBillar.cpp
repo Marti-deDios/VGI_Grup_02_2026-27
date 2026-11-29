@@ -20,7 +20,7 @@ namespace
 	const wchar_t* const SUBTITOL_JOC = L"UNA TAULA. INFINITES POSSIBILITATS.";
 	const wchar_t* const AJUDA_PRINCIPAL = L"F: PANTALLA COMPLETA / FINESTRA";
 
-	const wchar_t* const ETIQUETES_PRINCIPAL[7] = { L"MODALITATS", L"NORMES DEL JOC", L"CONTROLS I AJUDA", L"CREDITS", L"EL MEU PERFIL", L"SKINS", L"SORTIR DEL JOC" };
+	const wchar_t* const ETIQUETES_PRINCIPAL[7] = { L"MODALITATS", L"PERSONALITZACIO", L"NORMES DEL JOC", L"CONTROLS I AJUDA", L"EL MEU PERFIL", L"CREDITS", L"SORTIR DEL JOC" };
 	const wchar_t* const ETIQUETES_PAUSA[6] = { L"CONTINUAR", L"NORMES DEL JOC", L"REINICIAR PARTIDA", L"TORNAR A MODALITATS", L"MENU PRINCIPAL", L"SORTIR DEL JOC" };
 	const wchar_t* const ETIQUETES_FINAL[2] = { L"REVENJA", L"MENÚ PRINCIPAL" };
 	const wchar_t* const ETIQUETA_TORNAR = L"TORNAR";
@@ -303,7 +303,7 @@ void CMenuBillar::TornaEnrere()
         return;
     }
     if (m_pantalla == PANT_SELECTOR_NORMES || m_pantalla == PANT_MODALITATS) {
-        m_seleccio = m_pantalla == PANT_SELECTOR_NORMES ? 1 : 0;
+        m_seleccio = m_pantalla == PANT_SELECTOR_NORMES ? 2 : 0;
         m_pantalla = PANT_PRINCIPAL;
         m_premut = -1;
         for (float& a : m_anim) a = 0.0f;
@@ -388,12 +388,12 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 		if (index == 6) return ACCIO_SORTIR;
 		m_ultimaOpcio = index;
 		if (index == 0) { m_pantalla = PANT_MODALITATS; m_seleccio = 0; m_premut = -1; for (float& v : m_anim) v = 0.0f; return ACCIO_CAP; }
-		if (index == 1) { m_normesFutbol = false; m_normesEscacs = false; m_normesDesDeSelector = false; m_normesDesDePausa = false; m_pantalla = PANT_SELECTOR_NORMES; }
-		else if (index == 2) m_pantalla = PANT_CONTROLS;
-		else if (index == 3) m_pantalla = PANT_CREDITS;
+		if (index == 1) { m_pantalla = PANT_SKINS; m_skinMostrada = m_skinActiva; }
+		else if (index == 2) { m_normesFutbol = false; m_normesEscacs = false; m_normesDesDeSelector = false; m_normesDesDePausa = false; m_pantalla = PANT_SELECTOR_NORMES; }
+		else if (index == 3) m_pantalla = PANT_CONTROLS;
 		else if (index == 4) m_pantalla = PANT_PERFIL;
-		else if (index == 5) { m_pantalla = PANT_SKINS; m_skinMostrada = m_skinActiva; }
-		m_seleccio = 0;
+		else if (index == 5) m_pantalla = PANT_CREDITS;
+		m_seleccio = m_pantalla == PANT_SKINS ? 2 : 0;
 		m_premut = -1;
 		for (float& v : m_anim) v = 0.0f;
 		return ACCIO_CAP;
@@ -513,18 +513,15 @@ void CMenuBillar::CalculaDisseny(int w, int h, Disseny& d) const
 	}
 	else if (m_pantalla == PANT_SKINS)
 	{
-		const float amplada = 720.0f * s;
-		const float alcada = 650.0f * s;
+		const float amplada = 820.0f * s;
+		const float alcada = 490.0f * s;
 		d.panell = Rect{ (d.w - amplada) * 0.5f, (d.h - alcada) * 0.5f, amplada, alcada };
 		const Rect& p = d.panell;
-		const float cx = p.x + p.w * 0.5f;
-		const float yMarc = p.y + (138.0f + 140.0f) * s;			// centre vertical del marc de la previsualitzacio
 		d.nBotons = 4;
-		// Fletxes a cada costat de la skin (el marc fa 280 d'amplada, centrat)
-		d.boto[0] = Rect{ cx - (140.0f + 24.0f + 60.0f) * s, yMarc - 48.0f * s, 60.0f * s, 96.0f * s };
-		d.boto[1] = Rect{ cx + (140.0f + 24.0f) * s,         yMarc - 48.0f * s, 60.0f * s, 96.0f * s };
-		d.boto[2] = Rect{ cx - 150.0f * s, p.y + 516.0f * s, 300.0f * s, 46.0f * s };		// SELECCIONAR
-		d.boto[3] = Rect{ cx - 130.0f * s, p.y + 576.0f * s, 260.0f * s, 44.0f * s };		// TORNAR
+		d.boto[0] = Rect{ p.x + 20.0f * s, p.y + 226.0f * s, 52.0f * s, 76.0f * s };
+		d.boto[1] = Rect{ p.x + 372.0f * s, p.y + 226.0f * s, 52.0f * s, 76.0f * s };
+		d.boto[2] = Rect{ p.x + 478.0f * s, p.y + 292.0f * s, 284.0f * s, 46.0f * s };
+		d.boto[3] = Rect{ p.x + 478.0f * s, p.y + 354.0f * s, 284.0f * s, 44.0f * s };
 	}
 	else
 	{
@@ -1272,38 +1269,39 @@ void CMenuBillar::DibuixaSkins(const Disseny& d)
 	const int n = ControladorSkinBlanca::NumSkins();
 
 	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);
-	DibuixaText(L"SKINS", cx, p.y + 48.0f * s, Px(50.0f, s), true, COLOR_DAURAT, 1);
-	Pla(p.x + 40.0f * s, p.y + 90.0f * s, p.w - 80.0f * s, 2.0f * s, COLOR_LINIA);
-	DibuixaText(L"BOLA BLANCA", cx, p.y + 117.0f * s, Px(16.0f, s), true, COLOR_GRIS, 1);
+	DibuixaText(L"PERSONALITZACIO", cx, p.y + 40.0f * s, Px(42.0f, s), true, COLOR_DAURAT, 1);
+	DibuixaText(L"Tria la teva bola de tir", cx, p.y + 76.0f * s, Px(18.0f, s), false, COLOR_GRIS, 1);
+	Pla(p.x + 40.0f * s, p.y + 102.0f * s, p.w - 80.0f * s, 2.0f * s, COLOR_LINIA);
+	Pla(p.x + 445.0f * s, p.y + 128.0f * s, 1.0f * s, 280.0f * s, COLOR_LINIA);
+	const float infoX = p.x + 620.0f * s;
 
 	// ---- Marc amb la previsualitzacio de la skin (nomes se'n veu una) ----
 	const bool triada = (m_skinMostrada == m_skinActiva);
-	const Rect marc = { cx - 140.0f * s, p.y + 138.0f * s, 280.0f * s, 280.0f * s };
+	const Rect marc = { p.x + 82.0f * s, p.y + 124.0f * s, 280.0f * s, 280.0f * s };
 	const float fonsMarc[4] = { 0.04f, 0.11f, 0.08f, 1.0f };
 	RectArrodonit(marc, fonsMarc, triada ? COLOR_VORA_SEL : COLOR_VORA_BOTO, 16.0f * s, 3.0f * s);
 	const GLuint tex = ObtePreviewSkin(m_skinMostrada);
 	if (tex != 0)
 		DibuixaImatge(Rect{ marc.x + 6.0f * s, marc.y + 6.0f * s, marc.w - 12.0f * s, marc.h - 12.0f * s }, tex);
 	else
-		DibuixaText(L"SENSE PREVISUALITZACIO", cx, marc.y + marc.h * 0.5f, Px(16.0f, s), false, COLOR_GRIS, 1);
+		DibuixaText(L"SENSE PREVISUALITZACIO", marc.x + marc.w * 0.5f, marc.y + marc.h * 0.5f, Px(16.0f, s), false, COLOR_GRIS, 1);
 
 	// ---- Fletxes a cada costat de la skin ----
 	DibuixaFletxa(d.boto[0], -1, m_anim[0], s);
 	DibuixaFletxa(d.boto[1], +1, m_anim[1], s);
 
 	// ---- Nom, descripcio i posicio (1 / n) ----
-	DibuixaText(ControladorSkinBlanca::NomVisibleSkin(m_skinMostrada), cx, p.y + 448.0f * s, Px(30.0f, s), true, COLOR_BLANC, 1);
-	DibuixaText(ControladorSkinBlanca::DescripcioSkin(m_skinMostrada), cx, p.y + 478.0f * s, Px(15.0f, s), false, COLOR_GRIS, 1);
+	DibuixaText(ControladorSkinBlanca::NomVisibleSkin(m_skinMostrada), infoX, p.y + 159.0f * s, Px(34.0f, s), true, COLOR_BLANC, 1);
+	DibuixaText(m_skinMostrada == 0 ? L"Bola tradicional" : L"Personatge animat", infoX, p.y + 200.0f * s, Px(18.0f, s), false, COLOR_GRIS, 1);
+	DibuixaText(triada ? L"Equipada" : L"Disponible", infoX, p.y + 245.0f * s, Px(18.0f, s), true, COLOR_DAURAT, 1);
 	wchar_t pos[32];
 	swprintf_s(pos, L"%d / %d", m_skinMostrada + 1, n);
-	DibuixaText(pos, cx, p.y + 498.0f * s, Px(14.0f, s), true, COLOR_DAURAT, 1);
+	DibuixaText(pos, marc.x + marc.w * 0.5f, p.y + 432.0f * s, Px(16.0f, s), true, COLOR_DAURAT, 1);
 
 	// ---- Boto SELECCIONAR (o SELECCIONADA si ja es la skin triada) ----
 	if (triada)
 	{
-		RectArrodonit(d.boto[2], COLOR_VERD_CLAR, COLOR_VORA_SEL, 14.0f * s, 2.5f * s);
-		DibuixaText(L"SELECCIONADA", d.boto[2].x + d.boto[2].w * 0.5f, d.boto[2].y + d.boto[2].h * 0.5f,
-			Px(24.0f, s), true, COLOR_BLANC, 1);
+		DibuixaBoto(d.boto[2], L"APLICADA", 0.0f, s);
 	}
 	else
 	{

@@ -83,6 +83,7 @@ bool SkinArmadillo::Carrega()
 	if (!CarregaSequencia("armadillo_idle", m_idle))
 	{
 		COBJModel* estatic = CarregaModel(carpeta + "armadillo_idle.obj");
+		if (estatic == NULL) estatic = CarregaModel(carpeta + "armadillo_reserva_idle.obj");
 		if (estatic == NULL)
 		{
 			OutputDebugStringA("VGI: skin Armadillo: falta objectes\\skins\\armadillo\\armadillo_idle.obj\n");
@@ -96,6 +97,7 @@ bool SkinArmadillo::Carrega()
 	CarregaSequencia("armadillo_curl", m_curl);
 
 	m_ball = CarregaModel(carpeta + "armadillo_ball.obj");
+	if (m_ball == NULL) m_ball = CarregaModel(carpeta + "armadillo_reserva_ball.obj");
 	if (m_ball == NULL)
 	{
 		OutputDebugStringA("VGI: skin Armadillo: falta objectes\\skins\\armadillo\\armadillo_ball.obj\n");
@@ -153,6 +155,13 @@ void SkinArmadillo::Dibuixa(GLuint sh_programID, const EstatVisualSkin& ev, cons
 	// Els models estan fets amb la bola de radi 1: s'escalen al radi visual de la bola (el collider no es toca).
 	glm::mat4 base = glm::translate(c.matriuBase, c.centre) * glm::mat4_cast(q);
 	base = glm::scale(base, glm::vec3(c.radi, c.radi, c.radi));
+	// VGI_ARMADILLO_ESCALA_INICI
+	// Augment visual amb els peus sobre el tapet; el collider no canvia.
+	const float escalaPersonatge = 1.0f + (1.35f - 1.0f) * (1.0f - Suavitzat(0.0f, PLEC_CANVI_BOLA, plec));
+	base = glm::translate(base, glm::vec3(0.0f, 0.0f, -1.0f));
+	base = glm::scale(base, glm::vec3(escalaPersonatge));
+	base = glm::translate(base, glm::vec3(0.0f, 0.0f, 1.0f));
+	// VGI_ARMADILLO_ESCALA_FI
 
 	// ---- Estat OpenGL: materials del .mtl, sense textura ----
 	CColor blanc;

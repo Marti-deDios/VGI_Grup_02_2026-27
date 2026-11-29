@@ -123,6 +123,7 @@ void ControladorSkinBlanca::DesaPreferencia() const
 bool ControladorSkinBlanca::SeleccionaSkin(int index)
 {
 	if (index < 0 || index >= N_SKINS) return false;
+	if (ObteSkin(index) == NULL) return false;
 	m_actual = index;
 	Reinicia();
 	return true;
@@ -133,6 +134,8 @@ ISkinBlanca* ControladorSkinBlanca::ObteSkin(int index)
 	if (index < 0 || index >= N_SKINS) return NULL;
 	if (m_estatCarrega[index] == 0)
 	{
+		// Els VAO nomes es poden crear amb un context OpenGL actiu.
+		if (wglGetCurrentContext() == NULL) return NULL;
 		ISkinBlanca* skin = REGISTRE[index].crea();
 		if (skin->Carrega())
 		{
