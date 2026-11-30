@@ -1215,7 +1215,13 @@ void CEntornVGIView::OnPaint()
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
 		}
 		else if (objecte == BILLAR && modeJocActual == MODE_FUTBOL) {
-			ViewMatrix = futbol.camera == 2 ? glm::lookAt(glm::vec3(0, 0, 14), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0)) : glm::lookAt(glm::vec3(0, -8.8f, 9.5f), glm::vec3(0, 0, 0), glm::vec3(0, 0, 1));
+			if (futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0) {
+				ViewMatrix = glm::lookAt(glm::vec3(0,0,14), glm::vec3(0,0,0), glm::vec3(0,1,0));
+			} else {
+				float pos[3] = { futbol.p[futbol.seleccio].x, futbol.p[futbol.seleccio].y, 0.32f };
+				float centre[3] = { 0.0f, 0.0f, 0.1f };
+				ViewMatrix = configuracioCamera(CAM_TIR, pos, glm::degrees(futbol.angle), m_distanciaTir, m_distanciaPerSobre, centre);
+			}
 			glUseProgram(shader_programID);
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
 		}
@@ -1710,7 +1716,7 @@ BOOL CEntornVGIView::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 		CPoint pt; ::GetCursorPos(&pt); ScreenToClient(&pt);
 		// El cursor reapareix al menu, sobre PAUSA i per recol.locar la blanca.
 		const bool visible = MenuActiu() || m_menu.BotoPausa(pt.x, pt.y, w, h) ||
-			partidaDosJugadors.blancaEnMa();
+			partidaDosJugadors.blancaEnMa() || modeJocActual == MODE_FUTBOL;
 		::SetCursor(visible ? ::LoadCursor(NULL, IDC_ARROW) : NULL);
 		return TRUE;
 	}
@@ -3772,9 +3778,36 @@ void CEntornVGIView::OnLButtonDown(UINT nFlags, CPoint point)
 		SetFocus();
 		if (m_menu.BotoPausa(point.x, point.y, w, h)) { OnKeyDown(VK_ESCAPE, 1, 0);return; }
 
-		// La fitxa activa nomes es canvia amb les fletxes del teclat.
-		// El ratoli es reserva per ajustar la direccio i carregar el tir.
-		// Un segon clic sobre el camp inicia l'arrossegament del tir, nomes si ja hi ha fitxa triada.
+		// VGI_FUTBOL_CLIC: projectem el clic a un raig 3D, en coordenades locals de la taula.
+		if (!futbol.disponible()) return;
+		if (w > 0 && h > 0) {
+			const glm::vec4 vp(0.0f, 0.0f, (float)w, (float)h);
+			const glm::mat4 mv = ViewMatrix * GTMatrix;
+			const glm::vec3 a = glm::unProject(glm::vec3((float)point.x, (float)(h-point.y), 0.0f), mv, ProjectionMatrix, vp);
+			const glm::vec3 b = glm::unProject(glm::vec3((float)point.x, (float)(h-point.y), 1.0f), mv, ProjectionMatrix, vp);
+			const glm::vec3 d = glm::normalize(b-a);
+			float millor = glm::length(b-a);
+			int tocada = -1;
+			for (int i = 0; i < 11; ++i) {
+				const glm::vec3 centre(futbol.p[i].x, futbol.p[i].y, 0.32f);
+				const glm::vec3 dif = centre-a;
+				const float t = glm::dot(dif,d);
+				const float dist2 = glm::dot(dif,dif)-t*t;
+				const float radi = FutbolBillar::radi+0.025f;
+				if (t > 0.0f && dist2 <= radi*radi) {
+					const float entrada = t-std::sqrt((std::max)(0.0f,radi*radi-dist2));
+					if (entrada >= 0.0f && entrada < millor) { millor = entrada; tocada = i; }
+				}
+			}
+			if (tocada >= 0 && tocada != futbol.seleccio) {
+				if (futbol.seleccionaFitxa(tocada)) {
+					m_futbolFitxaSeleccionada = true;
+					ultimPuntRatoli = point; ratoliInicialitzat = true;
+					InvalidateRect(NULL, false);
+				}
+				return; // clicar rival o pilota no dispara
+			}
+		}
 		if (m_futbolFitxaSeleccionada && futbol.comencaRatoli()) {
 			puntIniciCarrega = point; ultimPuntRatoli = point; ratoliInicialitzat = true;
 			SetCapture(); InvalidateRect(NULL, false);
@@ -4433,10 +4466,17 @@ void CEntornVGIView::ReiniciaBolesBillar()
 	if (modeJocActual == MODE_ESCACS) {
 		partidaDosJugadors.reiniciaEscacs();
 		bolesColorActives[7] = false;
-		for (int i = 0;i < 7;++i) {
-			posicioBolesColor[i] = glm::vec2(1.0f + (i % 2) * 0.55f, (i / 2 - 1.5f) * 0.63f);
-			posicioBolesColor[i + 8] = glm::vec2(2.35f + (i % 2) * 0.55f, (i / 2 - 1.5f) * 0.63f);
+		// Formacio simetrica: dos peons, alfil, torre, cavall, dama i rei.
+		const glm::vec2 pos[7] = {
+			{-1.20f,-1.35f}, {-1.65f,-0.45f}, {-2.45f,-0.80f},
+			{-1.65f,0.45f}, {-2.45f,0.80f}, {-3.50f,0.0f}, {-1.20f,1.35f}
+		};
+		for (int i = 0; i < 7; ++i) {
+			posicioBolesColor[i] = pos[i];
+			posicioBolesColor[i+8] = -pos[i];
 		}
+		posicioBolaBlancaX = 0.0f;
+		posicioBolaBlancaY = 0.0f;
 	}
 	else partidaDosJugadors.reinicia();
 	passeigEscacs = false;
@@ -4637,10 +4677,8 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 		if (rapidesaInicial > 0.0f)
 		{
 			const glm::vec2 direccio = velocitats[i] / rapidesaInicial;
-			const float tempsEnMoviment = (std::min)(deltaTemps,
-				rapidesaInicial / desacceleracioRodolament);
-			const float distancia = rapidesaInicial * tempsEnMoviment -
-				0.5f * desacceleracioRodolament * tempsEnMoviment * tempsEnMoviment;
+			const auto pas = FisicaBillarComuna::integra(rapidesaInicial, deltaTemps, desacceleracioRodolament);
+			const float distancia = pas.distancia;
 			const glm::vec2 desplacament = direccio * distancia;
 			posicions[i] += desplacament;
 
@@ -4656,8 +4694,7 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 					rotacioBolesColor[i - 1] = glm::rotate(glm::mat4(1.0f), angleGir, eixGir) * rotacioBolesColor[i - 1];
 			}
 
-			const float rapidesaFinal = (std::max)(0.0f,
-				rapidesaInicial - desacceleracioRodolament * deltaTemps);
+			const float rapidesaFinal = pas.velocitatFinal;
 			velocitats[i] = (rapidesaFinal < velocitatMinima)
 				? glm::vec2(0.0f, 0.0f)
 				: direccio * rapidesaFinal;
@@ -5159,12 +5196,19 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 			}
 			else if (resultat == ReglesDosJugadors::Resultat::CanviTorn)
 				m_avisPartida = L"TORN DEL JUGADOR " + std::to_wstring(partidaDosJugadors.jugadorActual());
-			else if (resultat == ReglesDosJugadors::Resultat::Continua)
-				m_avisPartida = partidaDosJugadors.tirsDisponibles() > 1 ? L"ENCARA TENS 2 TIRS" : L"CONTINUES JUGANT";
+			else if (resultat == ReglesDosJugadors::Resultat::Continua) {
+				if (modeJocActual == MODE_ESCACS) {
+					const int bonus = partidaDosJugadors.bonusEscacs();
+					const int tipus = partidaDosJugadors.pecaBonusEscacs();
+					const wchar_t* noms[] = { L"PEO", L"ALFIL", L"TORRE", L"CAVALL", L"DAMA", L"REI", L"PEO" };
+					if (bonus > 0) m_avisPartida = std::wstring(tipus >= 0 && tipus < 7 ? noms[tipus] : L"CAPTURES") + L": +" + std::to_wstring(bonus) + L" TIRS";
+					else m_avisPartida = L"TIRS RESTANTS: " + std::to_wstring(partidaDosJugadors.tirsDisponibles());
+				} else m_avisPartida = partidaDosJugadors.tirsDisponibles() > 1 ? L"ENCARA TENS 2 TIRS" : L"CONTINUES JUGANT";
+			}
 			else if (resultat == ReglesDosJugadors::Resultat::Victoria)
 				m_avisPartida = L"VICTORIA!";
 			else if (resultat == ReglesDosJugadors::Resultat::Derrota)
-				m_avisPartida = L"NEGRA INCORRECTA: DERROTA";
+				m_avisPartida = modeJocActual == MODE_ESCACS ? L"REI EMBOCAT INCORRECTAMENT: DERROTA" : L"NEGRA INCORRECTA: DERROTA";
 			else m_avisPartida.clear();
 			if (modeJocActual == MODE_CLASSIC && grupPendent && partidaDosJugadors.grupJugador(1) != 0)
 				m_avisPartida = partidaDosJugadors.grupJugador(1) == 2 ?
@@ -8134,6 +8178,7 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 	case CMenuBillar::ACCIO_FUTBOL: modeJocActual = MODE_FUTBOL; ComencaPartida(); break;
 	case CMenuBillar::ACCIO_REINICIAR: ComencaPartida(); break;
 	case CMenuBillar::ACCIO_CONTINUAR: ContinuaPartida(); break;
+	case CMenuBillar::ACCIO_JUGAR_AMB_SKIN:
 	case CMenuBillar::ACCIO_SELECCIONA_SKIN:
 	{
 		HGLRC contextAnterior = wglGetCurrentContext();
@@ -8147,6 +8192,11 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 		if (aplicada) m_skinBlanca.DesaPreferencia();
 		else OutputDebugStringA("VGI: no s'ha pogut aplicar la skin seleccionada.\n");
 		m_menu.EstableixSkinActiva(m_skinBlanca.SkinActual());
+		if (accio == CMenuBillar::ACCIO_JUGAR_AMB_SKIN && aplicada)
+		{
+			modeJocActual = MODE_CLASSIC;
+			ComencaPartida();
+		}
 		InvalidateRect(NULL, false);
 		break;
 	}

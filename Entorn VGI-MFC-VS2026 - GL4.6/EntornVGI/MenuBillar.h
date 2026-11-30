@@ -21,7 +21,7 @@ class CMenuBillar
 {
 public:
 	enum Pantalla { PANT_PRINCIPAL, PANT_NORMES, PANT_CONTROLS, PANT_CREDITS, PANT_PAUSA, PANT_VICTORIA, PANT_MODALITATS, PANT_PERFIL, PANT_SELECTOR_NORMES, PANT_SKINS };
-	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, ACCIO_FUTBOL, ACCIO_SELECCIONA_SKIN };
+	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, ACCIO_FUTBOL, ACCIO_SELECCIONA_SKIN, ACCIO_JUGAR_AMB_SKIN };
 	struct PerfilJugador
 	{
 		std::wstring nom = L"Jugador";
@@ -170,6 +170,7 @@ private:
 	std::map<std::wstring, Text> m_textos;	// Cache de textures de text
 
 	// Skins: la que s'esta veient al menu i la que esta triada al joc
+	bool m_skinsAbansDeJugar = false;
 	int m_skinMostrada = 0;
 	int m_skinActiva = 0;
 	std::vector<GLuint> m_previewSkins;		// Textures de previsualitzacio (es carreguen quan es veuen)

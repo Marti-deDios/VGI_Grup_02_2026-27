@@ -17,6 +17,8 @@ public:
         reinicia(); escacs_ = true; grup_[0]=1; grup_[1]=2; trencada_=false;
     }
     int puntsEscacs(int j) const { return punts_[j-1]; }
+    int bonusEscacs() const { return bonusEscacs_; }
+    int pecaBonusEscacs() const { return pecaBonusEscacs_; }
     bool potTirar() const
     {
         return !enCurs_ && guanyador_ == 0;
@@ -64,21 +66,49 @@ public:
         if (!enCurs_) return Resultat::Cap;
         enCurs_ = false;
         if (escacs_) {
-            const bool falta = embocadesTir_[0] || primerContacte_ == 0;
-            int captures = 0;
-            for(int b=1;b<=15;++b) if(embocadesTir_[b] && esDelGrup(b, 3-jugador_)) ++captures;
-            if(!falta) punts_[jugador_-1] += captures;
-            if(comptaRestants(1)+comptaRestants(2)==0) {
-                guanyador_ = punts_[0]==punts_[1] ? 3 : (punts_[0]>punts_[1] ? 1 : 2);
-                return Resultat::Victoria;
+            // VGI_ESCACS_CAPTURA_REI: IDs coherents amb EscacsPeca (0..6).
+            const int rival = 3 - jugador_;
+            const int reiPropi = jugador_ == 1 ? 6 : 14;
+            const int reiRival = rival == 1 ? 6 : 14;
+            const bool contacteIncorrecte = primerContacte_ != 0 && !esDelGrup(primerContacte_, rival);
+            const bool falta = embocadesTir_[0] || primerContacte_ == 0 || contacteIncorrecte;
+            int captures = 0, bonus = 0;
+            bool pecaPropia = false;
+            bonusEscacs_ = 0; pecaBonusEscacs_ = -1;
+            for (int b = 1; b <= 15; ++b) {
+                if (!embocadesTir_[b]) continue;
+                if (esDelGrup(b, jugador_)) pecaPropia = true;
+                if (!esDelGrup(b, rival)) continue;
+                const int tipus = b <= 7 ? b - 1 : b - 9;
+                ++captures;
+                bonus += tipus == 4 ? 3 : tipus == 2 ? 2 : 1;
+                pecaBonusEscacs_ = tipus;
             }
-            if(falta) {
-                motiuUltimaFalta_ = embocadesTir_[0] ? MotiuFalta::BlancaEmbocada : MotiuFalta::SenseContacte;
-                jugador_=3-jugador_; blancaEnMa_=true; tirsDisponibles_=2; return Resultat::Falta;
+            // El rei propi te prioritat (dos reis al mateix tir = derrota).
+            // Capturar el rei rival amb falta o peca propia tambe es derrota.
+            if (embocadesTir_[reiPropi] || (embocadesTir_[reiRival] && (falta || pecaPropia))) {
+                guanyador_ = rival; return Resultat::Derrota;
             }
-            if(captures>0) return Resultat::Continua;
-            if(tirsDisponibles_>1) { --tirsDisponibles_; return Resultat::Continua; }
-            jugador_=3-jugador_; tirsDisponibles_=1; return Resultat::CanviTorn;
+            if (embocadesTir_[reiRival]) {
+                guanyador_ = jugador_; return Resultat::Victoria;
+            }
+            if (falta) {
+                motiuUltimaFalta_ = embocadesTir_[0] ? MotiuFalta::BlancaEmbocada :
+                    (primerContacte_ == 0 ? MotiuFalta::SenseContacte : MotiuFalta::ContacteIncorrecte);
+                jugador_ = rival; blancaEnMa_ = true; tirsDisponibles_ = 2; return Resultat::Falta;
+            }
+            if (pecaPropia) {
+                jugador_ = rival; tirsDisponibles_ = 1; return Resultat::CanviTorn;
+            }
+            punts_[jugador_-1] += captures;
+            if (captures != 1) pecaBonusEscacs_ = -1;
+            // Es consumeix el tir actual; les captures donen tirs nous.
+            const int restants = tirsDisponibles_ - 1;
+            const int total = restants + bonus;
+            tirsDisponibles_ = total > 4 ? 4 : total;
+            bonusEscacs_ = tirsDisponibles_ - restants;
+            if (tirsDisponibles_ > 0) return Resultat::Continua;
+            jugador_ = rival; tirsDisponibles_ = 1; return Resultat::CanviTorn;
         }
         const int jugadorAbans = jugador_;
         const int grupActual = grup_[jugadorAbans - 1];
@@ -190,6 +220,7 @@ private:
 
     bool escacs_ = false;
     int punts_[2] = {};
+    int bonusEscacs_ = 0, pecaBonusEscacs_ = -1;
     int jugador_ = 1;
     int tirsDisponibles_ = 1;
     MotiuFalta motiuUltimaFalta_ = MotiuFalta::Cap;

@@ -16,6 +16,7 @@
 #include "visualitzacio.h"
 #include "escena.h"
 #include <cmath>
+#include <cstring>
 
 // Prototip previ de dibuixa perqu? pugui rebre l'array de textures
 void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG,
@@ -486,6 +487,86 @@ static void EscacsTapet(GLuint sh, const glm::mat4& b, bool blender) {
 		UAB_Cub(sh, b, glm::vec3(-hx + (i + 0.5f) * hx / 4, -hy + (j + 0.5f) * hy / 4, 0.152f), glm::vec3(hx / 4, hy / 4, 0.006f), clar ? 0.80f : 0.12f, clar ? 0.73f : 0.15f, clar ? 0.58f : 0.22f);
 	}
 }
+// VGI_ENTORNS_SKINS_V1: decorats visuals, independents de la taula i la fisica.
+static void TemaForma(GLuint sh, const glm::mat4& base, glm::vec3 pos,
+    glm::vec3 mida, CColor color, bool esfera, float girZ = 0.0f, float girY = 0.0f)
+{
+    bool mat[5] = { false, true, true, false, true };
+    SeleccionaColorMaterial(sh, color, mat);
+    glUniform1i(glGetUniformLocation(sh, "textur"), GL_FALSE);
+    glUniform1i(glGetUniformLocation(sh, "modulate"), GL_TRUE);
+    glm::mat4 m = glm::translate(base, pos);
+    m = glm::rotate(m, girZ, glm::vec3(0, 0, 1));
+    m = glm::rotate(m, girY, glm::vec3(0, 1, 0));
+    // The existing sphere primitive has radius 0.2. mida specifies full size.
+    m = glm::scale(m, esfera ? mida * 2.5f : mida);
+    glUniformMatrix4fv(glGetUniformLocation(sh, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
+    draw_TriEBO_Object(esfera ? GLU_SPHERE : GLUT_CUBE);
+}
+
+static void DibuixaEntornSkin(GLuint sh, const glm::mat4& base, bool gel)
+{
+    static GLuint textures[2][3] = {};
+    static bool provat[2] = { false, false };
+    const int t = gel ? 0 : 1;
+    const char* noms[2][3] = {
+        { "textures/vgi_glacera_panorama_0.jpg", "textures/vgi_glacera_panorama_1.jpg", "textures/vgi_glacera_terra.jpg" },
+        { "textures/vgi_selva_panorama_0.jpg", "textures/vgi_selva_panorama_1.jpg", "textures/vgi_selva_terra.jpg" }
+    };
+    if (!provat[t]) {
+        for (int i = 0; i < 3; ++i) {
+            GLint id = loadIMA_SOIL(noms[t][i]);
+            textures[t][i] = id > 0 ? static_cast<GLuint>(id) : 0;
+        }
+        provat[t] = true;
+    }
+    const float z = -2.55f;
+    const CColor terra = gel ? CColor{0.78f,0.88f,0.92f,1} : CColor{0.34f,0.42f,0.22f,1};
+    UAB_Cub(sh, base, glm::vec3(0,0,z-0.22f), glm::vec3(30,23,0.4f), terra.r, terra.g, terra.b);
+    UAB_Panell(sh, base, textures[t][2], glm::vec3(-15,-11.5f,z), glm::vec3(30,0,0), glm::vec3(0,23,0));
+    // Four inward-facing landscape panels. No ceiling: overhead camera stays clear.
+    for (int s = -1; s <= 1; s += 2) {
+        const float f = static_cast<float>(s);
+        // Solid coloured fallback behind each panel (also hides any tiny seams).
+        const CColor cel = gel ? CColor{0.54f,0.76f,0.85f,1} : CColor{0.26f,0.45f,0.29f,1};
+        UAB_Cub(sh, base, glm::vec3(0,f*11.8f,4.4f), glm::vec3(30.5f,0.4f,14.0f), cel.r,cel.g,cel.b);
+        UAB_Cub(sh, base, glm::vec3(f*15.3f,0,4.4f), glm::vec3(0.4f,23.4f,14.0f), cel.r,cel.g,cel.b);
+        UAB_Panell(sh, base, textures[t][s > 0 ? 0 : 1], glm::vec3(-f*15,f*11.5f,z), glm::vec3(f*30,0,0), glm::vec3(0,0,14));
+        UAB_Panell(sh, base, textures[t][s > 0 ? 1 : 0], glm::vec3(f*15,f*11.5f,z), glm::vec3(0,-f*23,0), glm::vec3(0,0,14));
+    }
+    // Real 3D scenery, only at the perimeter. No decorative collision shapes.
+    for (int s = -1; s <= 1; s += 2) {
+        for (int i = 0; i < 5; ++i) {
+            float x = -11.5f + i*5.75f;
+            float y = s*(9.2f + 0.28f*(i%2));
+            if (gel) {
+                const float h = 0.85f + 0.32f*((i+2)%3);
+                TemaForma(sh,base,glm::vec3(x,y,z+0.24f),glm::vec3(2.5f,1.5f,0.48f),CColor{0.89f,0.95f,0.97f,1},true);
+                TemaForma(sh,base,glm::vec3(x-0.28f,y,z+h*0.5f),glm::vec3(0.75f,0.95f,h),CColor{0.53f,0.80f,0.91f,1},false,0.24f*i,0.22f*s);
+                TemaForma(sh,base,glm::vec3(x+0.55f,y+0.18f,z+0.55f),glm::vec3(0.72f,0.62f,1.1f),CColor{0.73f,0.91f,0.96f,1},false,-0.28f*i,-0.34f*s);
+            } else {
+                const float h = 4.1f + 0.48f*((i+1)%3);
+                TemaForma(sh,base,glm::vec3(x,y,z+h*0.5f),glm::vec3(0.36f,0.42f,h),CColor{0.29f,0.19f,0.10f,1},false,0.18f*i,0.035f*s);
+                TemaForma(sh,base,glm::vec3(x-0.68f,y,z+h),glm::vec3(2.8f,2.2f,1.65f),CColor{0.15f,0.40f,0.17f,1},true);
+                TemaForma(sh,base,glm::vec3(x+0.72f,y+0.22f*s,z+h+0.4f),glm::vec3(2.6f,2.4f,1.5f),CColor{0.24f,0.51f,0.22f,1},true);
+                TemaForma(sh,base,glm::vec3(x,y-0.55f*s,z+0.42f),glm::vec3(1.65f,1.15f,0.92f),CColor{0.21f,0.46f,0.16f,1},true);
+            }
+        }
+        // Objects at each end, kept away from the aiming camera's central axis.
+        for (int i = -1; i <= 1; i += 2) {
+            float x = s*13.0f, y = i*5.8f;
+            if (gel) {
+                TemaForma(sh,base,glm::vec3(x,y,z+0.85f),glm::vec3(1.25f,1.55f,1.7f),CColor{0.60f,0.83f,0.94f,1},false,0.42f*i,0.18f*s);
+                TemaForma(sh,base,glm::vec3(x-0.42f*s,y+0.55f*i,z+0.4f),glm::vec3(0.8f,0.75f,0.8f),CColor{0.80f,0.93f,0.97f,1},false,-0.20f*i,0.28f*s);
+            } else {
+                TemaForma(sh,base,glm::vec3(x,y,z+1.8f),glm::vec3(0.42f,0.46f,3.6f),CColor{0.30f,0.21f,0.11f,1},false,0,0.07f*s);
+                TemaForma(sh,base,glm::vec3(x,y,z+3.8f),glm::vec3(3.2f,2.8f,1.8f),CColor{0.16f,0.42f,0.18f,1},true);
+                TemaForma(sh,base,glm::vec3(x-0.72f*s,y,z+0.45f),glm::vec3(1.7f,1.3f,0.9f),CColor{0.26f,0.52f,0.19f,1},true);
+            }
+        }
+    }
+}
+
 static void DibuixaClubClassicV2(GLuint sh, const glm::mat4& base)
 {
 	// VGI_ORBITAL_ARENA_V1: decorat independent de la taula i de la fisica.
@@ -1087,6 +1168,37 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 
 
 // dibuixa: Funci? que dibuixa objectes simples de la llibreria GLUT segons obj
+// VGI_TAC_COMU: mateix tac al classic i al futbol, amb separacio segons el radi.
+static void DibuixaTacComu(GLuint sh_programID, const glm::mat4& baseTac, float desplacamentTac, float extra, float altura)
+{
+    CColor blancPunta = { 0.88f, 0.91f, 0.86f, 1.0f };
+    CColor gomaTac = { 0.07f, 0.08f, 0.09f, 1.0f };
+    bool materialTac[5] = { false, true, true, true, true };
+    // Eix local Z del cilindre convertit a -X del tac.
+    auto segment = [&](float inici, float llarg, float radi, CColor c) {
+    	SeleccionaColorMaterial(sh_programID, c, materialTac);
+    	glm::mat4 m = glm::translate(baseTac, vec3(-inici - desplacamentTac - extra, 0.0f, altura));
+    	m = glm::rotate(m, radians(-90.0f), vec3(0, 1, 0));
+    	m = glm::scale(m, vec3(radi, radi, llarg));
+    	glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
+    	draw_TriEBO_Object(GLUT_CYLINDER);
+    	};
+    CColor guix = { 0.12f,0.36f,0.55f,1.0f };
+    CColor aur = { 0.72f,0.49f,0.20f,1.0f };
+    CColor noguera = { 0.43f,0.20f,0.075f,1.0f };
+    CColor maple = { 0.82f,0.64f,0.39f,1.0f };
+    segment(0.15f, 0.035f, 0.022f, guix);
+    segment(0.185f, 0.065f, 0.023f, blancPunta);
+    for (int k = 0;k < 10;++k)
+    	segment(0.25f + k * 0.115f, 0.115f, 0.024f + k * 0.0012f, maple);
+    segment(1.40f, 0.045f, 0.039f, aur);
+    segment(1.445f, 0.28f, 0.040f, noguera);
+    segment(1.725f, 0.38f, 0.045f, gomaTac);
+    for (int k = 0;k < 8;++k) segment(1.74f + k * 0.045f, 0.009f, 0.046f, noguera);
+    segment(2.105f, 0.045f, 0.047f, aur);
+    segment(2.15f, 0.07f, 0.046f, noguera);
+}
+
 static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBillar& f, bool mostrarTacFutbol)
 {
 	auto cub = [&](float x, float y, float z, float a, float b, float c, float r, float g, float bl, bool llum = false) {
@@ -1172,8 +1284,7 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 		const auto p = f.p[f.seleccio];
 		for (int i = 0;i < 24;++i) { float a = i * 6.2831853f / 24.f;cub(p.x + 0.22f * std::cos(a), p.y + 0.22f * std::sin(a), 0.158f, 0.047f, 0.047f, 0.015f, 1, 0.78f, 0.19f, true); }
 		glm::mat4 m = glm::rotate(glm::translate(base, glm::vec3(p.x, p.y, 0.32f)), f.angle, glm::vec3(0, 0, 1));
-		UAB_Cub(sh, m, glm::vec3(-0.82f - f.forca * 0.45f, 0, 0), glm::vec3(1.25f, 0.05f, 0.05f), 0.76f, 0.52f, 0.27f);
-		UAB_Cub(sh, m, glm::vec3(-1.59f - f.forca * 0.45f, 0, 0), glm::vec3(0.30f, 0.08f, 0.08f), 0.08f, 0.11f, 0.16f);
+		DibuixaTacComu(sh, m, f.forca * 0.45f, 0.05f, 0.0f);
 		for (int i = 0;i < 12;++i)UAB_Cub(sh, m, glm::vec3(0.25f + i * 0.14f, 0, -0.16f), glm::vec3(0.055f, 0.025f, 0.008f), 1, 0.82f, 0.2f, true);
 	}
 }
@@ -1205,7 +1316,12 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 	{
 		if (futbol) { DibuixaEstadiFutbol(sh_programID, MatriuTG, *futbol, mostrarTacFutbol); break; }
 		if (modeEscacs) EscacsSala(sh_programID, MatriuTG);
-		else DibuixaClubClassicV2(sh_programID, MatriuTG);
+		else {
+			const char* temaSkin = skinBlanca ? ControladorSkinBlanca::NomSkin(skinBlanca->SkinActual()) : "";
+			if (std::strcmp(temaSkin, "Pingui") == 0) DibuixaEntornSkin(sh_programID, MatriuTG, true);
+			else if (std::strcmp(temaSkin, "Armadillo") == 0) DibuixaEntornSkin(sh_programID, MatriuTG, false);
+			else DibuixaClubClassicV2(sh_programID, MatriuTG);
+		}
 
 		// Restablim l'estat del shader despres del decorat lluminos.
 
@@ -1539,29 +1655,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 
 			if (!modeEscacs)
 			{
-				// Eix local Z del cilindre convertit a -X del tac.
-				auto segment = [&](float inici, float llarg, float radi, CColor c) {
-					SeleccionaColorMaterial(sh_programID, c, materialTac);
-					glm::mat4 m = glm::translate(baseTac, vec3(-inici - desplacamentTac, 0.0f, 0.10f));
-					m = glm::rotate(m, radians(-90.0f), vec3(0, 1, 0));
-					m = glm::scale(m, vec3(radi, radi, llarg));
-					glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
-					draw_TriEBO_Object(GLUT_CYLINDER);
-					};
-				CColor guix = { 0.12f,0.36f,0.55f,1.0f };
-				CColor aur = { 0.72f,0.49f,0.20f,1.0f };
-				CColor noguera = { 0.43f,0.20f,0.075f,1.0f };
-				CColor maple = { 0.82f,0.64f,0.39f,1.0f };
-				segment(0.15f, 0.035f, 0.022f, guix);
-				segment(0.185f, 0.065f, 0.023f, blancPunta);
-				for (int k = 0;k < 10;++k)
-					segment(0.25f + k * 0.115f, 0.115f, 0.024f + k * 0.0012f, maple);
-				segment(1.40f, 0.045f, 0.039f, aur);
-				segment(1.445f, 0.28f, 0.040f, noguera);
-				segment(1.725f, 0.38f, 0.045f, gomaTac);
-				for (int k = 0;k < 8;++k) segment(1.74f + k * 0.045f, 0.009f, 0.046f, noguera);
-				segment(2.105f, 0.045f, 0.047f, aur);
-				segment(2.15f, 0.07f, 0.046f, noguera);
+				DibuixaTacComu(sh_programID, baseTac, desplacamentTac, 0.0f, 0.10f);
 			}
 			else {
 				SeleccionaColorMaterial(sh_programID, blancPunta, materialTac);

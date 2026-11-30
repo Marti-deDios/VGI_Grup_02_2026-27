@@ -1,6 +1,16 @@
 #pragma once
 #include <cmath>
 #include <random>
+// VGI_FISICA_COMUNA: integracio amb desacceleracio constant, compartida amb billar.
+namespace FisicaBillarComuna {
+    struct PasRodament { float distancia, velocitatFinal; };
+    inline PasRodament integra(float velocitat, float dt, float fre) {
+        const float tAturada = velocitat / fre;
+        const float t = dt < tAturada ? dt : tAturada;
+        const float vf = velocitat - fre * dt;
+        return { velocitat*t - 0.5f*fre*t*t, vf > 0.0f ? vf : 0.0f };
+    }
+}
 
 // Football Billiards: independent rules and fixed-step simulation.
 struct FutbolBillar {
@@ -20,11 +30,14 @@ struct FutbolBillar {
     static constexpr float rebotBoles = 0.84f;
     int ultimGol = 0;
 
-    // Cada torn comenca amb una fitxa aleatoria de l'equip corresponent.
-    static int seleccioAleatoria(int jugador) {
-        static std::mt19937 generador(std::random_device{}());
-        std::uniform_int_distribution<int> distribucio(0, 4);
-        return (jugador == 1 ? 1 : 6) + distribucio(generador);
+    // La fitxa inicial es estable; el jugador pot triar qualsevol fitxa del seu equip.
+    static int seleccioInicial(int jugador) { return jugador == 1 ? 1 : 6; }
+    bool seleccionaFitxa(int index) {
+        const int primera = seleccioInicial(torn);
+        if (!disponible() || index < primera || index >= primera+5) return false;
+        seleccio = index;
+        angle = std::atan2(p[0].y-p[index].y, p[0].x-p[index].x);
+        return true;
     }
 
     static float llarg(Vec a) { return std::sqrt(a.x * a.x + a.y * a.y); }
@@ -35,7 +48,7 @@ struct FutbolBillar {
         for (int i = 0;i < 5;++i) { p[i + 1] = pos[i];p[i + 6] = { -pos[i].x,-pos[i].y }; }
         for (auto& b : v)b = { 0,0 };
         moviment = false; carregant = false; ratoliCarrega = false; forca = 0; acumulador = 0; bloqueig = true;
-        seleccio = seleccioAleatoria(torn);
+        seleccio = seleccioInicial(torn);
         angle = std::atan2(p[0].y - p[seleccio].y, p[0].x - p[seleccio].x);
     }
     void reinicia() { *this = FutbolBillar();formacio(); }
@@ -64,7 +77,7 @@ struct FutbolBillar {
     }
     void canviaTorn() {
         torn = 3 - torn;
-        seleccio = seleccioAleatoria(torn);
+        seleccio = seleccioInicial(torn);
         angle = std::atan2(p[0].y - p[seleccio].y, p[0].x - p[seleccio].x);
         forca = 0;
     }
@@ -81,10 +94,9 @@ struct FutbolBillar {
         for (int i = 0;i < 11;++i) {
             float speed = llarg(v[i]);
             if (speed > 0) {
-                float t = speed / fregament; if (t > dt)t = dt;
-                float d = speed * t - 0.5f * fregament * t * t;
-                p[i].x += v[i].x / speed * d;p[i].y += v[i].y / speed * d;
-                float nou = speed - fregament * t;if (nou < 0.025f)nou = 0;
+                const auto pas = FisicaBillarComuna::integra(speed, dt, fregament);
+                p[i].x += v[i].x / speed * pas.distancia;p[i].y += v[i].y / speed * pas.distancia;
+                float nou = pas.velocitatFinal;if (nou < 0.025f)nou = 0;
                 v[i].x *= nou / speed;v[i].y *= nou / speed;
             }
             // Only the football can cross a goal mouth. Team balls rebound.
