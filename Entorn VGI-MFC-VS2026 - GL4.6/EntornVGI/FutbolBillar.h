@@ -20,7 +20,7 @@ struct FutbolBillar {
     static constexpr float limitY = 2.34f;
     static constexpr float porteria = 0.85f;
     Vec p[11]{}, v[11]{};
-    int gols[2]{}, torn = 1, seleccio = 1, guanyador = 0, camera = 2;
+    int gols[2]{}, torn = 1, seleccio = 1, guanyador = 0, camera = 1; // VGI_FUTBOL_CAMERA_V56
     float angle = 0, forca = 0, acumulador = 0, esperaGol = 0, temps = 0;
     bool moviment = false, carregant = false, bloqueig = true;
     bool qAnt = true, eAnt = true, rAnt = true;
@@ -40,6 +40,18 @@ struct FutbolBillar {
         return true;
     }
 
+    // Select the nearest teammate to the football, preserving all manual controls.
+    int fitxaMesPropera() const {
+        const int primera = seleccioInicial(torn);
+        int millor = primera;
+        float distMillor = 1.0e30f;
+        for (int i = primera; i < primera + 5; ++i) {
+            const float dx = p[0].x - p[i].x, dy = p[0].y - p[i].y;
+            const float dist = dx*dx + dy*dy;
+            if (dist < distMillor) { distMillor = dist; millor = i; }
+        }
+        return millor;
+    }
     static float llarg(Vec a) { return std::sqrt(a.x * a.x + a.y * a.y); }
     bool disponible() const { return !moviment && !carregant && esperaGol <= 0 && guanyador == 0; }
     void formacio() {
@@ -48,7 +60,7 @@ struct FutbolBillar {
         for (int i = 0;i < 5;++i) { p[i + 1] = pos[i];p[i + 6] = { -pos[i].x,-pos[i].y }; }
         for (auto& b : v)b = { 0,0 };
         moviment = false; carregant = false; ratoliCarrega = false; forca = 0; acumulador = 0; bloqueig = true;
-        seleccio = seleccioInicial(torn);
+        seleccio = fitxaMesPropera();
         angle = std::atan2(p[0].y - p[seleccio].y, p[0].x - p[seleccio].x);
     }
     void reinicia() { *this = FutbolBillar();formacio(); }
@@ -77,12 +89,12 @@ struct FutbolBillar {
     }
     void canviaTorn() {
         torn = 3 - torn;
-        seleccio = seleccioInicial(torn);
+        seleccio = fitxaMesPropera();
         angle = std::atan2(p[0].y - p[seleccio].y, p[0].x - p[seleccio].x);
         forca = 0;
     }
     void marca(int equip) {
-        ++gols[equip - 1];ultimGol = equip;esperaGol = 1.7f;
+        ++gols[equip - 1];ultimGol = equip;esperaGol = 3.2f;
         for (auto& b : v)b = { 0,0 };
         moviment = false;carregant = false;ratoliCarrega = false;forca = 0;bloqueig = true;
         if (gols[equip - 1] >= 5)guanyador = equip;
@@ -143,3 +155,34 @@ struct FutbolBillar {
         return so;
     }
 };
+
+// VGI_FUTBOL_PREDICCIO_V5: simulate only a copy of the real state.
+struct PrediccioFutbol {
+    enum { MAX_MOSTRES = 31 };
+    FutbolBillar::Vec fitxa[MAX_MOSTRES]{}, pilota[MAX_MOSTRES]{};
+    int n = 0;
+};
+inline PrediccioFutbol prediuFutbol(const FutbolBillar& estat)
+{
+    PrediccioFutbol r;
+    if (estat.moviment || estat.esperaGol > 0 || estat.guanyador ||
+        estat.seleccio < 1 || estat.seleccio > 10) return r;
+    FutbolBillar sim = estat;
+    sim.forca = estat.carregant ? estat.forca : 0.55f;
+    if (sim.dispara() == 0) return r;
+    r.fitxa[0] = sim.p[sim.seleccio]; r.pilota[0] = sim.p[0]; r.n = 1;
+    // 2.4 s, one sample every 0.08 s. Exact same collision solver as the game.
+    for (int k = 1; k <= 720 && sim.moviment; ++k) {
+        sim.pas(1.0f/300.0f);
+        if (k % 24 == 0 || !sim.moviment) {
+            r.fitxa[r.n] = sim.p[sim.seleccio];
+            r.pilota[r.n] = sim.p[0];
+            ++r.n;
+        }
+        bool quiet = true;
+        for (auto v : sim.v) if (FutbolBillar::llarg(v) > 0.025f) quiet = false;
+        if (quiet) break;
+    }
+    return r;
+}
+

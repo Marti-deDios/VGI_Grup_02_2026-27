@@ -270,6 +270,7 @@ public:
 
 	// Interficie original del menu i estat de la partida
 	CMenuBillar m_menu;
+	bool m_maEscacs = false; // VGI_ESCACS_SKIN_V53
 	bool m_enMenu = true;
 	bool m_menuPendentInicialitzar = true;
 	bool m_pausa = false;

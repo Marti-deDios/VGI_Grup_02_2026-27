@@ -39,6 +39,7 @@
 #include "escena.h"			// Entorn VGI: Include funcions d'objectes OpenGL
 #include <algorithm>
 #include <cmath>
+#include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 //#include "fractals.h"		// Entorn VGI: FRACTALS. Include funcions fractals
 
@@ -1215,13 +1216,19 @@ void CEntornVGIView::OnPaint()
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
 		}
 		else if (objecte == BILLAR && modeJocActual == MODE_FUTBOL) {
-			if (futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0) {
-				ViewMatrix = glm::lookAt(glm::vec3(0,0,14), glm::vec3(0,0,0), glm::vec3(0,1,0));
-			} else {
-				float pos[3] = { futbol.p[futbol.seleccio].x, futbol.p[futbol.seleccio].y, 0.32f };
-				float centre[3] = { 0.0f, 0.0f, 0.1f };
-				ViewMatrix = configuracioCamera(CAM_TIR, pos, glm::degrees(futbol.angle), m_distanciaTir, m_distanciaPerSobre, centre);
-			}
+            // VGI_FUTBOL_CAMERA_V58: mateix comportament que el billar, sense interpolacio.
+            const bool superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f;
+            if (superior) {
+                const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
+                ViewMatrix = glm::lookAt(glm::vec3(0,0,altura), glm::vec3(0,0,0), glm::vec3(0,1,0));
+            } else {
+                const auto p = futbol.p[futbol.seleccio];
+                float pos[3] = { p.x, p.y, 0.32f };
+                float centre[3] = { 0.0f, 0.0f, 0.1f };
+                // Reutilitzem la mateixa funcio de camera de tir del billar classic.
+                ViewMatrix = configuracioCamera(CAM_TIR, pos, glm::degrees(futbol.angle),
+                    m_distanciaTir, m_distanciaPerSobre, centre);
+            }
 			glUseProgram(shader_programID);
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
 		}
@@ -1235,9 +1242,10 @@ void CEntornVGIView::OnPaint()
 		{
 			float posicioBlanca[3] = { posicioBolaBlancaX, posicioBolaBlancaY, 0.25f };
 			float centreTaula[3] = { 0.0f, 0.0f, 0.1f };
-			ViewMatrix = configuracioCamera(m_cameraAct,
+			const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
+            ViewMatrix = configuracioCamera(m_cameraAct,
 				posicioBlanca, glm::degrees(angleTac),
-				m_distanciaTir, m_distanciaPerSobre, centreTaula);
+				m_distanciaTir, altura, centreTaula);
 			glUseProgram(shader_programID);
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"),
 				1, GL_FALSE, &ViewMatrix[0][0]);
@@ -1262,6 +1270,7 @@ void CEntornVGIView::OnPaint()
 			hud.tirsDisponibles = partidaDosJugadors.tirsDisponibles();
 			hud.missatge = m_tempsAvisPartida > 0.0f ? m_avisPartida : L"";
 			hud.missatgeFalta = m_avisEsFalta;
+            hud.tempsAvisEscacs = m_tempsAvisPartida;
 			for (int i = 1; i <= 15; ++i)
 				hud.embocades[i] = !bolesColorActives[i - 1];
 			hud.segons = (int)m_segonsPartida;
@@ -1270,8 +1279,9 @@ void CEntornVGIView::OnPaint()
 			hud.blancaEnMa = partidaDosJugadors.blancaEnMa();
 			if (modeJocActual == MODE_FUTBOL) {
 				hud.futbol = true; hud.punts1 = futbol.gols[0]; hud.punts2 = futbol.gols[1];
+                hud.superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f; // V58
 				hud.jugadorFutbol = futbol.torn; hud.seleccioFutbol = futbol.seleccio - (futbol.torn == 1 ? 0 : 5);
-				hud.forca = futbol.forca; hud.golFutbol = futbol.esperaGol > 0 ? futbol.ultimGol : 0;
+				hud.forca = futbol.forca; hud.golFutbol = futbol.esperaGol > 0 ? futbol.ultimGol : 0; hud.tempsGolFutbol = futbol.esperaGol;
 			}
 			m_menu.Dibuixa(w, h, &hud);
 		}
@@ -1402,7 +1412,7 @@ void CEntornVGIView::dibuixa_Escena()
 		(!MenuActiu() || m_pausa) && bolaBlancaActiva && (BolesAturadesBillar() || animantTir),
 		enfonsamentTronera,
 		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada,
-		&m_skinBlanca);
+		&m_skinBlanca, m_maEscacs);
 }
 
 
@@ -3789,14 +3799,17 @@ void CEntornVGIView::OnLButtonDown(UINT nFlags, CPoint point)
 			float millor = glm::length(b-a);
 			int tocada = -1;
 			for (int i = 0; i < 11; ++i) {
-				const glm::vec3 centre(futbol.p[i].x, futbol.p[i].y, 0.32f);
-				const glm::vec3 dif = centre-a;
-				const float t = glm::dot(dif,d);
-				const float dist2 = glm::dot(dif,dif)-t*t;
-				const float radi = FutbolBillar::radi+0.025f;
-				if (t > 0.0f && dist2 <= radi*radi) {
-					const float entrada = t-std::sqrt((std::max)(0.0f,radi*radi-dist2));
-					if (entrada >= 0.0f && entrada < millor) { millor = entrada; tocada = i; }
+				// El jugador 3D es seleccionable tambe pel cap.
+				for (int part = 0; part < (i == 0 ? 1 : 2); ++part) {
+					const glm::vec3 centre(futbol.p[i].x, futbol.p[i].y, part == 0 ? 0.32f : 0.53f);
+					const glm::vec3 dif = centre-a;
+					const float t = glm::dot(dif,d);
+					const float dist2 = glm::dot(dif,dif)-t*t;
+					const float radi = part == 0 ? FutbolBillar::radi+0.025f : 0.105f;
+					if (t > 0.0f && dist2 <= radi*radi) {
+						const float entrada = t-std::sqrt((std::max)(0.0f,radi*radi-dist2));
+						if (entrada >= 0.0f && entrada < millor) { millor = entrada; tocada = i; }
+					}
 				}
 			}
 			if (tocada >= 0 && tocada != futbol.seleccio) {
@@ -4635,6 +4648,9 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 	const float restitucioBoles = modeJocActual == MODE_CLASSIC ? 0.94f : 0.86f;
 	const float restitucioBanda = modeJocActual == MODE_CLASSIC ? 0.88f : 0.74f;
 	const float fregamentTangencialBanda = modeJocActual == MODE_CLASSIC ? 0.985f : 0.93f;
+	// VGI_ESCACS_PERFILS_V4: classic conserva els seus valors originals.
+	const bool fisicaEscacs = modeJocActual != MODE_CLASSIC;
+	const auto massaPeca = [&](int i) { return fisicaEscacs ? EscacsFisica::perfil(i).massa : 0.170f; };
 	const float velocitatMinima = 0.010f;
 	const float radiCapturaTronera = modeJocActual == MODE_CLASSIC ? 0.30f : 0.29f; // VGI_POCKET_FIX_V3
 	const float margeContacte = 0.0015f;
@@ -4677,7 +4693,7 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 		if (rapidesaInicial > 0.0f)
 		{
 			const glm::vec2 direccio = velocitats[i] / rapidesaInicial;
-			const auto pas = FisicaBillarComuna::integra(rapidesaInicial, deltaTemps, desacceleracioRodolament);
+			const auto pas = FisicaBillarComuna::integra(rapidesaInicial, deltaTemps, fisicaEscacs ? EscacsFisica::perfil(i).fregament : desacceleracioRodolament);
 			const float distancia = pas.distancia;
 			const glm::vec2 desplacament = direccio * distancia;
 			posicions[i] += desplacament;
@@ -4711,6 +4727,23 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 				break;
 			}
 		}
+		if (indexTronera >= 0 && fisicaEscacs && EscacsFisica::reiProtegit(i, actives))
+		{
+			// Escut: la tronera actua com una banda circular; no afegim energia.
+			const glm::vec2 forat = troneres[indexTronera];
+			const glm::vec2 endins = glm::normalize(-forat);
+			posicions[i] = forat + endins * (radiCapturaTronera + 0.015f);
+			posicions[i].x = (std::max)(-limitX, (std::min)(limitX, posicions[i].x));
+			posicions[i].y = (std::max)(-limitY, (std::min)(limitY, posicions[i].y));
+			const float vn = glm::dot(velocitats[i], endins);
+			if (vn < 0.0f) velocitats[i] -= (1.0f + restitucioBanda) * vn * endins;
+			m_avisPartida = L"REI PROTEGIT: CAPTURA DUES PECES DEL SEU EQUIP";
+			m_tempsAvisPartida = 1.6f;
+			m_avisEsFalta = false;
+			partidaDosJugadors.registraBanda();
+			if (!soBandaAquestPas) { SoXocBanda(); soBandaAquestPas = true; }
+			indexTronera = -1;
+		}
 		if (indexTronera >= 0)
 		{
 			SoBolaForat();
@@ -4718,6 +4751,11 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 			m_entradaForat[i] = posicions[i];
 			m_centreForat[i] = troneres[indexTronera];
 			m_avisPartida = i == 0 ? L"BOLA BLANCA EMBOCADA!" : L"BOLA " + std::to_wstring(i) + L" EMBOCADA!";
+            if (modeJocActual == MODE_ESCACS && i != 0 && i != 8) {
+                const wchar_t* noms[] = {L"PEO",L"ALFIL",L"TORRE",L"CAVALL",L"DAMA",L"REI",L"PEO"};
+                const int tipus = i <= 7 ? i-1 : i-9;
+                m_avisPartida = std::wstring(L"CAPTURA: ") + noms[tipus];
+            }
 			m_tempsAvisPartida = 1.6f;
 			m_avisEsFalta = i == 0;
 			partidaDosJugadors.registraEmbocada(i);
@@ -4739,7 +4777,7 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 					soBandaAquestPas = true;
 				}
 
-				velocitats[i].x = -velocitats[i].x * restitucioBanda;
+				velocitats[i].x = -velocitats[i].x * (fisicaEscacs ? EscacsFisica::perfil(i).rebotBanda : restitucioBanda);
 				velocitats[i].y *= fregamentTangencialBanda;
 			}
 			alertaBandaDetectada = true;
@@ -4756,7 +4794,7 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 					soBandaAquestPas = true;
 				}
 
-				velocitats[i].x = -velocitats[i].x * restitucioBanda;
+				velocitats[i].x = -velocitats[i].x * (fisicaEscacs ? EscacsFisica::perfil(i).rebotBanda : restitucioBanda);
 				velocitats[i].y *= fregamentTangencialBanda;
 			}
 			alertaBandaDetectada = true;
@@ -4774,7 +4812,7 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 					soBandaAquestPas = true;
 				}
 
-				velocitats[i].y = -velocitats[i].y * restitucioBanda;
+				velocitats[i].y = -velocitats[i].y * (fisicaEscacs ? EscacsFisica::perfil(i).rebotBanda : restitucioBanda);
 				velocitats[i].x *= fregamentTangencialBanda;
 			}
 			alertaBandaDetectada = true;
@@ -4791,7 +4829,7 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 					soBandaAquestPas = true;
 				}
 
-				velocitats[i].y = -velocitats[i].y * restitucioBanda;
+				velocitats[i].y = -velocitats[i].y * (fisicaEscacs ? EscacsFisica::perfil(i).rebotBanda : restitucioBanda);
 				velocitats[i].x *= fregamentTangencialBanda;
 			}
 			alertaBandaDetectada = true;
@@ -4865,8 +4903,8 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 			const int j = contacte.b;
 			if (!actives[i] || !actives[j]) continue;
 
-			const float massaA = 0.170f;
-			const float massaB = 0.170f;
+			const float massaA = massaPeca(i);
+			const float massaB = massaPeca(j);
 			const float sumaInversesMassa = 1.0f / massaA + 1.0f / massaB;
 			const float velocitatNormal = glm::dot(
 				velocitats[j] - velocitats[i], contacte.normal);
@@ -4988,8 +5026,14 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 			const float magnitudCorreccio =
 				(percentatgeCorreccio * (penetracio - toleranciaPenetracio)) * 0.5f;
 			const glm::vec2 correccio = magnitudCorreccio * normal;
-			posicions[i] -= correccio;
-			posicions[j] += correccio;
+			if (fisicaEscacs) {
+				const float invA = 1.0f / massaPeca(i), invB = 1.0f / massaPeca(j);
+				posicions[i] -= correccio * (2.0f * invA / (invA + invB));
+				posicions[j] += correccio * (2.0f * invB / (invA + invB));
+			} else {
+				posicions[i] -= correccio;
+				posicions[j] += correccio;
+			}
 		}
 	}
 
@@ -5231,7 +5275,7 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 				{
 					m_enMenu = true;
 					m_pausa = false;
-					m_menu.MostraVictoria(partidaDosJugadors.guanyador());
+					m_menu.MostraVictoria(partidaDosJugadors.guanyador(), modeJocActual == MODE_ESCACS ? (resultat == ReglesDosJugadors::Resultat::Victoria ? 1 : 2) : 0);
 				}
 			}
 		}
@@ -8130,7 +8174,7 @@ void CEntornVGIView::ComencaPartida()
 {
 	m_menu.ModeEscacs(modeJocActual == MODE_ESCACS);
 	m_menu.ModeFutbol(modeJocActual == MODE_FUTBOL);
-	if (modeJocActual == MODE_FUTBOL) { futbol.reinicia(); m_futbolFitxaSeleccionada = true; }
+	if (modeJocActual == MODE_FUTBOL) { futbol.reinicia(); futbol.camera = 1; m_futbolFitxaSeleccionada = true; }
 	m_enMenu = false;
 	m_pausa = false;
 	m_segonsPartida = 0.0f;
@@ -8174,7 +8218,7 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 	switch (accio)
 	{
 	case CMenuBillar::ACCIO_JUGAR: modeJocActual = MODE_CLASSIC; ComencaPartida(); break;
-	case CMenuBillar::ACCIO_ESCACS: modeJocActual = MODE_ESCACS; ComencaPartida(); break;
+	case CMenuBillar::ACCIO_ESCACS: m_maEscacs = true; modeJocActual = MODE_ESCACS; ComencaPartida(); break;
 	case CMenuBillar::ACCIO_FUTBOL: modeJocActual = MODE_FUTBOL; ComencaPartida(); break;
 	case CMenuBillar::ACCIO_REINICIAR: ComencaPartida(); break;
 	case CMenuBillar::ACCIO_CONTINUAR: ContinuaPartida(); break;

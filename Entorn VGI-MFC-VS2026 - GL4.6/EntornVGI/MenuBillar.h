@@ -33,8 +33,10 @@ public:
 	struct HUDInfo
 	{
 		bool escacs = false;
+        float tempsAvisEscacs = 0.0f;
         bool futbol = false;
         int jugadorFutbol=1, seleccioFutbol=1, golFutbol=0;
+        float tempsGolFutbol=0.0f;
         int punts1 = 0, punts2 = 0;
         bool exploracio = false;
         int jugador = 1;
@@ -72,7 +74,7 @@ public:
     void ModeEscacs(bool actiu) { m_normesEscacs = actiu; }
     void ModeFutbol(bool actiu) { m_normesFutbol = actiu; }
 	void     MostraPausa();
-	void     MostraVictoria(int jugador);
+	void     MostraVictoria(int jugador, int finalEscacs = 0);
 	Pantalla PantallaActual() const { return m_pantalla; }
 
 	//per al perfil d'usuari 
@@ -153,6 +155,8 @@ private:
     bool m_normesEscacs = false;
     bool m_normesFutbol = false;
     bool m_normesDesDeSelector = false;
+	int m_finalEscacs = 0;
+	ULONGLONG m_iniciVictoriaEscacs = 0;
 	int   m_guanyador = 0;			// Opcio del menu principal d'on venim (per tornar-hi)
 	float m_anim[7] = {};	// Animacio de ressaltat de cada boto (0..1)
 	ULONGLONG m_ultimTemps = 0;
@@ -171,6 +175,7 @@ private:
 
 	// Skins: la que s'esta veient al menu i la que esta triada al joc
 	bool m_skinsAbansDeJugar = false;
+	bool m_triaSkinEscacs = false; // VGI_ESCACS_SKIN_V53
 	int m_skinMostrada = 0;
 	int m_skinActiva = 0;
 	std::vector<GLuint> m_previewSkins;		// Textures de previsualitzacio (es carreguen quan es veuen)
