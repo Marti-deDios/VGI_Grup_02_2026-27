@@ -11,6 +11,8 @@
 #include <fstream>
 #include <string>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <cmath>
 
 /* ------------------------------------------------------------------------- */
 /*   SKIN CLASSICA: la bola texturada de sempre (identica a la que dibuixava   */
@@ -50,9 +52,159 @@ namespace
 	/*   REGISTRE DE SKINS.  Per afegir-ne una: crear la classe i afegir una   */
 	/*   linia aqui. L'index 0 ha de ser sempre la classica (skin de reserva). */
 	/* ---------------------------------------------------------------------- */
+    // VGI_TORTUGA_V4 - natacio pausada i mida visual ampliada.
+    class SkinTortuga : public ISkinBlanca
+    {
+    public:
+        const char* Nom() const override { return "Tortuga"; }
+        bool Carrega() override { return true; }
+        float DuradaEnrotllat() const override { return 0.30f; }
+        float DuradaDesenrotllat() const override { return 0.44f; }
+        void Dibuixa(GLuint sh, const EstatVisualSkin& ev, const ContextVisualBlanca& c) override
+        {
+            const float p = (std::max)(0.0f,(std::min)(1.0f,ev.plec));
+            const float e = Suau(p);
+            const bool rodant = ev.estat == EstatSkinBlanca::Rolling;
+            const float ara = ev.tempsIdle;
+            const float dtBrut = ara - m_tempsAnterior;
+            const bool novaMostra = !m_teMostra || dtBrut < 0.0f || dtBrut > 0.25f;
+            const float dt = novaMostra ? 0.0f : (std::min)(0.10f,dtBrut);
+            if(novaMostra) {
+                m_teMostra=true; m_yaw=ev.yawBase; m_direccio=ev.yawApuntat;
+                m_velocitat=0; m_reaccio=0; m_fase=0; m_emissio=0;
+                for(auto& b:m_bombolles) b.vida=0;
+                m_centreAnterior=c.centre; m_tempsAnterior=ara;
+            }
+            // Inferim velocitat i direccio del desplacament real, nomes en XY.
+            // No fem servir la matriu de rodolament: la tortuga mai es capgira.
+            if(rodant && !m_rodant) m_direccio=ev.yawApuntat;
+            if(dt>0.0001f) {
+                const glm::vec3 d=c.centre-m_centreAnterior;
+                const float dist=std::sqrt(d.x*d.x+d.y*d.y);
+                float objectiuVel=0.0f;
+                m_reaccio=(std::max)(0.0f,m_reaccio-dt*3.0f);
+                if(rodant && dist>0.00001f && dist<0.7f && std::abs(d.z)<0.05f) {
+                    const float direccio=std::atan2(d.y,d.x);
+                    if(m_velocitat>0.2f && std::abs(Diferencia(m_direccio,direccio))>0.9f)
+                        m_reaccio=1.0f; // reaccio visual als canvis sobtats de trajectoria
+                    m_direccio=direccio;
+                    objectiuVel=(std::min)(5.0f,dist/dtBrut);
+                }
+                m_velocitat+=(objectiuVel-m_velocitat)*(1.0f-std::exp(-12.0f*dt));
+                const float objectiuYaw=rodant ? m_direccio : ev.yawBase+Diferencia(ev.yawBase,ev.yawApuntat)*e;
+                m_yaw+=Diferencia(m_yaw,objectiuYaw)*(1.0f-std::exp(-7.0f*dt));
+                m_yaw=std::atan2(std::sin(m_yaw),std::cos(m_yaw));
+                m_fase=std::fmod(m_fase+dt*(4.2f+2.1f*m_velocitat),6.2831853f);
+                for(auto& b:m_bombolles) {
+                    if(b.vida>0) { b.vida=(std::max)(0.0f,b.vida-dt); b.pos.z+=dt*0.12f; }
+                }
+                if(rodant && objectiuVel>0.15f) {
+                    m_emissio+=dt;
+                    if(m_emissio>=0.125f) {
+                        m_emissio=0;
+                        Bombolla& b=m_bombolles[m_propera];
+                        const float costat=(m_propera%2==0?1.0f:-1.0f)*c.radi*0.44f;
+                        const glm::vec3 dir(std::cos(m_direccio),std::sin(m_direccio),0);
+                        const glm::vec3 lateral(-dir.y,dir.x,0);
+                        b.pos=c.centre-dir*c.radi*1.15f+lateral*costat;
+                        b.vida=0.65f; b.radi=c.radi*(0.11f+0.035f*(m_propera%3));
+                        m_propera=(m_propera+1)%12;
+                    }
+                } else m_emissio=0;
+                m_centreAnterior=c.centre; m_tempsAnterior=ara;
+            }
+            m_rodant=rodant;
+            const float nedant=rodant?(std::min)(1.0f,m_velocitat/1.5f):0.0f;
+            const float escalaVisual=1.45f-0.208f*e;
+            const float respiracio=0.025f*std::sin(ev.tempsIdle*2.7f)*(1.0f-nedant);
+            const float balanceig=0.022f*std::sin(m_fase)*nedant;
+            const glm::vec3 centreVisual=c.centre+glm::vec3(0,0,c.radi*(escalaVisual-1.0f));
+            glm::mat4 base=glm::translate(c.matriuBase,centreVisual);
+            base=glm::rotate(base,m_yaw,glm::vec3(0,0,1));
+            base=glm::rotate(base,balanceig,glm::vec3(1,0,0));
+            base=glm::scale(base,glm::vec3(c.radi*escalaVisual));
+            const CColor closca={0.29f,0.19f,0.07f,1}, verd={0.31f,0.53f,0.19f,1};
+            const CColor clar={0.54f,0.70f,0.29f,1}, fosc={0.12f,0.25f,0.09f,1};
+            const CColor crema={0.78f,0.63f,0.32f,1}, ull={0.035f,0.045f,0.025f,1};
+            // Closca ovalada en tots els estats: no es converteix en una esfera.
+            const glm::mat4 shell=glm::scale(glm::translate(base,glm::vec3(0,0,-0.05f+respiracio)),glm::vec3(1.05f,0.82f,0.73f));
+            Esfera(sh,shell,glm::vec3(0),glm::vec3(1),closca);
+            for(int k=0;k<3;++k) {
+                const float elev=(k-1)*0.84f;
+                const int n=k==1?7:5;
+                for(int i=0;i<n;++i) {
+                    const float az=6.2831853f*(i+0.5f*(k%2))/n;
+                    Escut(sh,shell,az,elev,k==1?0.31f:0.29f,i+k);
+                }
+            }
+            Escut(sh,shell,0,1.5707963f,0.29f,1);
+            Escut(sh,shell,0,-1.5707963f,0.29f,2);
+            Esfera(sh,base,glm::vec3(0,0,-0.56f),glm::vec3(0.91f,0.69f,0.28f),crema);
+            // Quatre aletes: pivot al cos, rotacions locals i moviment alternat.
+            for(int s=-1;s<=1;s+=2) for(int j=-1;j<=1;j+=2) {
+                const float fase=m_fase+(s>0?0.0f:3.14159265f)+(j<0?1.15f:0.0f);
+                const float remada=std::sin(fase)*nedant;
+                const float pujada=std::cos(fase)*nedant;
+                glm::mat4 aleta=glm::translate(base,glm::vec3(j*0.64f,s*0.54f,-0.51f));
+                aleta=glm::rotate(aleta,s*(j*0.48f+0.52f*remada-0.22f*e*(1.0f-nedant)),glm::vec3(0,0,1));
+                aleta=glm::rotate(aleta,s*(0.08f+0.19f*pujada),glm::vec3(1,0,0));
+                const float llarg=j>0?0.56f:0.39f;
+                Esfera(sh,aleta,glm::vec3(0,s*llarg*0.51f,0),glm::vec3(j>0?0.25f:0.20f,llarg*0.67f,0.13f),verd);
+                Esfera(sh,aleta,glm::vec3(0,s*llarg*0.70f,0.07f),glm::vec3(0.16f,llarg*0.40f,0.075f),clar);
+            }
+            const float capZ=-0.23f+0.045f*std::sin(ev.tempsIdle*3.1f)*(1.0f-nedant)+0.085f*m_reaccio;
+            Esfera(sh,base,glm::vec3(0.96f,0,capZ),glm::vec3(0.40f,0.26f,0.28f),verd);
+            const glm::mat4 cap=glm::translate(base,glm::vec3(1.27f,0,capZ));
+            Esfera(sh,cap,glm::vec3(0),glm::vec3(0.36f,0.32f,0.32f),clar);
+            Esfera(sh,cap,glm::vec3(0.15f,0,-0.16f),glm::vec3(0.24f,0.23f,0.12f),verd);
+            for(int s=-1;s<=1;s+=2) {
+                Esfera(sh,cap,glm::vec3(0.12f,s*0.26f,0.14f),glm::vec3(0.095f,0.072f,0.11f+0.025f*m_reaccio),ull);
+                Esfera(sh,cap,glm::vec3(0.15f,s*0.30f,0.18f),glm::vec3(0.027f),CColor{1,1,0.92f,1});
+                Esfera(sh,cap,glm::vec3(0.32f,s*0.09f,0.015f),glm::vec3(0.025f),fosc);
+            }
+            Esfera(sh,base,glm::vec3(-1.06f,0,-0.37f),glm::vec3(0.27f,0.13f,0.12f),verd);
+            // Estela en coordenades de l'escena: no gira amb el personatge.
+            for(const auto& b:m_bombolles) if(b.vida>0 && c.radi>0.04f) {
+                const float r=b.radi*(0.25f+0.75f*b.vida/0.65f);
+                Esfera(sh,c.matriuBase,b.pos,glm::vec3(r),CColor{0.42f,0.81f,0.93f,1});
+                Esfera(sh,c.matriuBase,b.pos+glm::vec3(0,-r*0.48f,r*0.52f),glm::vec3(r*0.30f),CColor{0.94f,0.99f,1,1});
+            }
+            glUniform1i(glGetUniformLocation(sh,"textur"),GL_TRUE);
+        }
+    private:
+        struct Bombolla { glm::vec3 pos=glm::vec3(0); float vida=0, radi=0; };
+        Bombolla m_bombolles[12]{};
+        int m_propera=0;
+        bool m_teMostra=false, m_rodant=false;
+        glm::vec3 m_centreAnterior=glm::vec3(0);
+        float m_tempsAnterior=0, m_yaw=0, m_direccio=0, m_velocitat=0;
+        float m_reaccio=0, m_fase=0, m_emissio=0;
+        static float Diferencia(float a,float b) { return std::atan2(std::sin(b-a),std::cos(b-a)); }
+        static float Suau(float x) { return x*x*(3.0f-2.0f*x); }
+        static void Esfera(GLuint sh,const glm::mat4& base,glm::vec3 pos,glm::vec3 radi,CColor color)
+        {
+            bool mat[5]={false,true,true,false,true};
+            SeleccionaColorMaterial(sh,color,mat);
+            glUniform1i(glGetUniformLocation(sh,"textur"),GL_FALSE);
+            glUniform1i(glGetUniformLocation(sh,"modulate"),GL_TRUE);
+            const glm::mat4 m=glm::scale(glm::translate(base,pos),radi*5.0f);
+            glUniformMatrix4fv(glGetUniformLocation(sh,"modelMatrix"),1,GL_FALSE,&m[0][0]);
+            draw_TriEBO_Object(GLU_SPHERE);
+        }
+        static void Escut(GLuint sh,const glm::mat4& base,float az,float elev,float r,int k)
+        {
+            glm::mat4 m=glm::rotate(base,az,glm::vec3(0,0,1));
+            m=glm::rotate(m,1.5707963f-elev,glm::vec3(0,1,0));
+            const float f=0.035f*(k%3);
+            Esfera(sh,m,glm::vec3(0,0,0.965f),glm::vec3(r,r*0.85f,0.075f),CColor{0.60f+f,0.40f+f,0.15f,1});
+            Esfera(sh,m,glm::vec3(0,0,1.016f),glm::vec3(r*0.63f,r*0.53f,0.038f),CColor{0.38f+f,0.25f+f,0.08f,1});
+        }
+    };
+
 	ISkinBlanca* CreaClassica() { return new SkinClassica(); }
 	ISkinBlanca* CreaArmadillo() { return new SkinArmadillo(); }
 	ISkinBlanca* CreaPingui() { return new SkinPingui(); }
+	ISkinBlanca* CreaTortuga() { return new SkinTortuga(); }
 
 	struct EntradaRegistre
 	{
@@ -71,6 +223,8 @@ namespace
 		  ".\\objectes\\skins\\armadillo\\preview.png", CreaArmadillo },
 		{ "Pingui", L"PINGU\x00CD", L"",
 		  ".\\objectes\\skins\\pingui\\preview.png", CreaPingui },
+		{ "Tortuga", L"TORTUGA", L"Amaga el cap i roda amb la closca",
+		  ".\\objectes\\skins\\tortuga\\preview.png", CreaTortuga },
 	};
 
 	const char* const FITXER_PREFERENCIA = "skin_billar.txt";

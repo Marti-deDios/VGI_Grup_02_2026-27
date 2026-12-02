@@ -1427,7 +1427,7 @@ void CMenuBillar::DibuixaSkins(const Disseny& d)
 	// ---- Nom, descripcio i posicio (1 / n) ----
 	DibuixaText(ControladorSkinBlanca::NomVisibleSkin(m_skinMostrada), infoX, p.y + 159.0f * s, Px(34.0f, s), true, COLOR_BLANC, 1);
 	const std::string nomSkin = ControladorSkinBlanca::NomSkin(m_skinMostrada);
-	const wchar_t* entorn = nomSkin == "Armadillo" ? L"Entorn: Selva" : nomSkin == "Pingui" ? L"Entorn: Glacera" : L"Entorn: Sala espacial";
+	const wchar_t* entorn = nomSkin == "Armadillo" ? L"Entorn: Selva" : nomSkin == "Pingui" ? L"Entorn: Glacera" : nomSkin == "Tortuga" ? L"Entorn: Platja tropical" : L"Entorn: Sala espacial";
 	DibuixaText(entorn, infoX, p.y + 200.0f * s, Px(18.0f, s), false, COLOR_GRIS, 1);
 	DibuixaText(triada ? L"Equipada" : L"Disponible", infoX, p.y + 245.0f * s, Px(18.0f, s), true, COLOR_DAURAT, 1);
 	wchar_t pos[32];

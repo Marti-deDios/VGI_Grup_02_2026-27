@@ -535,6 +535,94 @@ static void TemaForma(GLuint sh, const glm::mat4& base, glm::vec3 pos,
     draw_TriEBO_Object(esfera ? GLU_SPHERE : GLUT_CUBE);
 }
 
+// VGI_TORTUGA_PLATJA_V2 - decorat independent del billar, sense col.lisions.
+static void DibuixaPlatjaTortuga(GLuint sh,const glm::mat4& base)
+{
+    static GLuint tex[3]={}; static bool provat=false;
+    if(!provat) {
+        const char* noms[]={"textures/vgi_platja_panorama_0.jpg","textures/vgi_platja_panorama_1.jpg","textures/vgi_platja_sorra.jpg"};
+        for(int i=0;i<3;++i) { const GLint id=loadIMA_SOIL(noms[i]); tex[i]=id>0?static_cast<GLuint>(id):0; }
+        provat=true;
+    }
+    const float z=-2.55f;
+    UAB_Cub(sh,base,glm::vec3(0,0,z-0.22f),glm::vec3(30,23,0.4f),0.84f,0.70f,0.45f);
+    UAB_Panell(sh,base,tex[2],glm::vec3(-15,-11.5f,z),glm::vec3(30,0,0),glm::vec3(0,23,0));
+    // Mar turquesa a un costat; escuma que avanca i retrocedeix suaument.
+    const float temps=float(GetTickCount64()%120000ULL)*0.001f;
+    UAB_Cub(sh,base,glm::vec3(0,10.95f,z+0.013f),glm::vec3(30,1.10f,0.025f),0.075f,0.56f,0.65f);
+    UAB_Cub(sh,base,glm::vec3(0,10.12f,z+0.019f),glm::vec3(30,0.58f,0.032f),0.22f,0.73f,0.73f);
+    UAB_Cub(sh,base,glm::vec3(0,9.76f,z+0.021f),glm::vec3(30,0.18f,0.035f),0.67f,0.79f,0.65f);
+    for(int i=0;i<30;++i) {
+        const float x=-14.5f+i;
+        const float onda=0.11f*std::sin(x*0.68f+temps*0.8f);
+        UAB_Cub(sh,base,glm::vec3(x,9.70f+onda,z+0.048f),glm::vec3(1.05f,0.065f,0.018f),0.90f,0.97f,0.88f,true);
+        if(i%2==0) UAB_Cub(sh,base,glm::vec3(x,10.75f+0.12f*std::sin(x+temps*0.65f),z+0.042f),glm::vec3(0.58f,0.035f,0.012f),0.40f,0.84f,0.84f,true);
+    }
+    for(int s=-1;s<=1;s+=2) {
+        const float f=static_cast<float>(s);
+        UAB_Cub(sh,base,glm::vec3(0,f*11.8f,4.4f),glm::vec3(30.5f,0.4f,14),0.35f,0.72f,0.83f);
+        UAB_Cub(sh,base,glm::vec3(f*15.3f,0,4.4f),glm::vec3(0.4f,23.4f,14),0.35f,0.72f,0.83f);
+        UAB_Panell(sh,base,tex[s>0?0:1],glm::vec3(-f*15,f*11.5f,z),glm::vec3(f*30,0,0),glm::vec3(0,0,14));
+        UAB_Panell(sh,base,tex[s>0?1:0],glm::vec3(f*15,f*11.5f,z),glm::vec3(0,-f*23,0),glm::vec3(0,0,14));
+        // Palmeres articulades per segments, fora de la zona de joc.
+        for(int i=0;i<3;++i) {
+            const float x=-11.0f+11.0f*i, y=f*(8.4f+0.5f*(i%2)), h=4.4f+0.6f*((i+1)%3);
+            // Ombra decorativa sobre la sorra, sense canviar les llums globals.
+            TemaForma(sh,base,glm::vec3(x+0.80f,y-0.45f*f,z+0.026f),glm::vec3(2.4f,1.1f,0.025f),CColor{0.56f,0.47f,0.31f,1},true,0.34f*f);
+            for(int j=0;j<10;++j) {
+                const float u=(j+0.5f)/10.0f;
+                TemaForma(sh,base,glm::vec3(x+0.60f*f*u*u,y,z+h*u),glm::vec3(0.52f-0.22f*u,0.52f-0.22f*u,h/10.0f+0.06f),CColor{0.43f+0.025f*(j%2),0.28f,0.13f,1},true,0,0.15f*f*u);
+            }
+            const glm::vec3 cim(x+0.60f*f,y,z+h);
+            TemaForma(sh,base,cim,glm::vec3(0.55f,0.55f,0.48f),CColor{0.30f,0.40f,0.12f,1},true);
+            for(int j=0;j<8;++j) {
+                const float a=j*6.2831853f/8+0.31f*i+0.025f*std::sin(temps*0.55f+i+j*0.4f);
+                const glm::vec3 d(std::cos(a),std::sin(a),0);
+                for(int k=0;k<4;++k) {
+                    const float u=(k+0.5f)/4.0f;
+                    const float zz=0.60f*std::sin(u*3.14159265f)-0.58f*u*u;
+                    TemaForma(sh,base,cim+d*(2.45f*u)+glm::vec3(0,0,zz),glm::vec3(0.83f,0.82f*(1-0.75f*u),0.12f),CColor{0.15f+0.05f*(j%2),0.43f+0.08f*(k%2),0.13f,1},true,a,0.28f*u);
+                }
+            }
+            for(int k=0;k<3;++k) TemaForma(sh,base,cim+glm::vec3(0.24f*std::cos(k*2.1f),0.24f*std::sin(k*2.1f),-0.27f),glm::vec3(0.30f),CColor{0.36f,0.22f,0.09f,1},true);
+            // Roques i vegetacio baixa, sense obstaculitzar la vista del tac.
+            for(int k=0;k<3;++k) TemaForma(sh,base,glm::vec3(x+0.72f*k,y-0.72f*f,z+0.23f),glm::vec3(0.96f,0.75f,0.47f),CColor{0.47f+0.05f*k,0.44f+0.04f*k,0.37f,1},true,0.5f*k);
+        }
+    }
+    // Vegetacio tropical baixa, situada fora del camp de joc.
+    for(int s=-1;s<=1;s+=2) for(int i=0;i<4;++i) {
+        const float x=-10.0f+6.6f*i, y=s*7.9f;
+        for(int j=0;j<5;++j) {
+            const float a=6.2831853f*j/5.0f+0.35f*i;
+            TemaForma(sh,base,glm::vec3(x+0.24f*std::cos(a),y+0.24f*std::sin(a),z+0.32f),glm::vec3(0.74f,0.24f,0.16f),CColor{0.16f+0.025f*j,0.43f+0.04f*(j%3),0.15f,1},true,a,-0.65f);
+        }
+        TemaForma(sh,base,glm::vec3(x,y,z+0.42f),glm::vec3(0.23f,0.23f,0.20f),CColor{0.90f,0.45f,0.17f,1},true);
+    }
+    // Para-sols de platja als extrems, tambe geometria 3D.
+    for(int s=-1;s<=1;s+=2) {
+        const glm::vec3 centre(s*12.5f,0,z+2.55f);
+        // Gandules i una tauleta sota cada para-sol.
+        for(int l=-1;l<=1;l+=2) {
+            glm::mat4 gandula=glm::rotate(glm::translate(base,glm::vec3(s*11.7f,l*1.35f,z)),s>0?3.14159265f:0.0f,glm::vec3(0,0,1));
+            const CColor fusta={0.57f,0.36f,0.18f,1};
+            const CColor tela=l>0?CColor{0.11f,0.55f,0.65f,1}:CColor{0.88f,0.41f,0.20f,1};
+            for(int i=-1;i<=1;i+=2) for(int j=-1;j<=1;j+=2)
+                TemaForma(sh,gandula,glm::vec3(i*0.64f,j*0.32f,0.19f),glm::vec3(0.10f,0.10f,0.38f),fusta,false);
+            TemaForma(sh,gandula,glm::vec3(0.20f,0,0.39f),glm::vec3(1.14f,0.78f,0.10f),tela,false);
+            TemaForma(sh,gandula,glm::vec3(-0.65f,0,0.68f),glm::vec3(0.80f,0.78f,0.10f),tela,false,0,0.78f);
+            TemaForma(sh,gandula,glm::vec3(-0.87f,0,0.91f),glm::vec3(0.21f,0.64f,0.11f),CColor{0.93f,0.89f,0.74f,1},true,0,0.78f);
+        }
+        UAB_Cub(sh,base,glm::vec3(s*13.4f,0,z+0.25f),glm::vec3(0.10f,0.10f,0.50f),0.57f,0.36f,0.18f);
+        TemaForma(sh,base,glm::vec3(s*13.4f,0,z+0.51f),glm::vec3(0.86f,0.86f,0.12f),CColor{0.72f,0.51f,0.29f,1},true);
+        UAB_Cub(sh,base,centre-glm::vec3(0,0,1.25f),glm::vec3(0.12f,0.12f,2.5f),0.81f,0.78f,0.67f);
+        for(int k=0;k<12;++k) {
+            const float a=k*6.2831853f/12;
+            TemaForma(sh,base,centre+glm::vec3(0.76f*std::cos(a),0.76f*std::sin(a),-0.15f),glm::vec3(1.68f,0.68f,0.16f),k%2?CColor{0.93f,0.91f,0.74f,1}:CColor{0.91f,0.35f,0.20f,1},true,a,0.21f);
+        }
+        TemaForma(sh,base,centre+glm::vec3(0,0,0.07f),glm::vec3(0.35f,0.35f,0.18f),CColor{0.90f,0.79f,0.44f,1},true);
+    }
+}
+
 static void DibuixaEntornSkin(GLuint sh, const glm::mat4& base, bool gel)
 {
     static GLuint textures[2][3] = {};
@@ -1504,6 +1592,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			const char* temaSkin = skinBlanca ? ControladorSkinBlanca::NomSkin(skinBlanca->SkinActual()) : "";
 			if (std::strcmp(temaSkin, "Pingui") == 0) DibuixaEntornSkin(sh_programID, MatriuTG, true);
 			else if (std::strcmp(temaSkin, "Armadillo") == 0) DibuixaEntornSkin(sh_programID, MatriuTG, false);
+			else if (std::strcmp(temaSkin, "Tortuga") == 0) DibuixaPlatjaTortuga(sh_programID, MatriuTG);
 			else DibuixaClubClassicV2(sh_programID, MatriuTG);
 		}
 

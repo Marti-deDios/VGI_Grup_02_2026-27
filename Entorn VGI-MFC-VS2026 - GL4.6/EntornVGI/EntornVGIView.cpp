@@ -5187,8 +5187,10 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 				const float velocitatBolaMetresSegon =
 					(forcaMitjanaTacN * tempsContacteTac) / massaBolaKg;
 				const float velocitatBolaUnitatsTaulaSenseClamp = velocitatBolaMetresSegon / metresPerUnitatTaula;
+				const bool tortugaLenta = modeJocActual == MODE_CLASSIC &&
+					m_skinBlanca.SkinActual() == 3; // Registre: Classica, Armadillo, Pingui, Tortuga
 				const float velocitatBolaUnitatsTaula = modeJocActual == MODE_CLASSIC ?
-					(std::min)(4.70f, velocitatBolaUnitatsTaulaSenseClamp) : velocitatBolaUnitatsTaulaSenseClamp;
+					(std::min)(4.70f, velocitatBolaUnitatsTaulaSenseClamp) * (tortugaLenta ? 0.80f : 1.0f) : velocitatBolaUnitatsTaulaSenseClamp;
 				const glm::vec2 direccioTir(std::cos(angleTac), std::sin(angleTac));
 				SoCopTac();
 				velocitatBolaBlancaX = direccioTir.x * velocitatBolaUnitatsTaula;
