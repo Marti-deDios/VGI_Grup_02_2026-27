@@ -87,6 +87,9 @@ public:
 	// Quan s'escull una skin, ExecutaAccioMenu rep ACCIO_SELECCIONA_SKIN i llegeix SkinMostrada().
 	int  SkinMostrada() const { return m_skinMostrada; }
 	void EstableixSkinActiva(int index) { m_skinActiva = index; m_skinMostrada = index; }
+	// Per previsualitzar l'entorn mentre es trien skins
+	bool EnSeleccioSkin() const { return m_pantalla == PANT_SKINS && !m_triaSkinEscacs; }
+	int  SkinActivaMenu() const { return m_skinActiva; }
 	void CarregaPerfils();
 	void DesaPerfils() const;
 
