@@ -1,4 +1,4 @@
-﻿//******** PRACTICA VISUALITZACIÓ GRÀFICA INTERACTIVA (Escola Enginyeria - UAB)
+﻿+//******** PRACTICA VISUALITZACIÓ GRÀFICA INTERACTIVA (Escola Enginyeria - UAB)
 //******** Entorn bàsic VS2026 MULTIFINESTRA amb OpenGL 4.6, interfície MFC i llibreries GLM
 //******** Ferran Poveda, Marc Vivet, Carme Julià, Débora Gil, Enric Martí Gòdia (Setembre 2026)
 // EntornVGIView.cpp: implementación de la clase CEntornVGIView
@@ -38,6 +38,7 @@
 #include "visualitzacio.h"	// Entorn VGI: Include funcions de projeció i il.luminació
 #include "escena.h"			// Entorn VGI: Include funcions d'objectes OpenGL
 #include <algorithm>
+#include <limits>
 #include <cmath>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -1228,19 +1229,20 @@ void CEntornVGIView::OnPaint()
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
 		}
 		else if (objecte == BILLAR && modeJocActual == MODE_FUTBOL) {
-            // VGI_FUTBOL_CAMERA_V58: mateix comportament que el billar, sense interpolacio.
-            const bool superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f;
-            if (superior) {
-                const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
-                ViewMatrix = glm::lookAt(glm::vec3(0,0,altura), glm::vec3(0,0,0), glm::vec3(0,1,0));
-            } else {
-                const auto p = futbol.p[futbol.seleccio];
-                float pos[3] = { p.x, p.y, 0.32f };
-                float centre[3] = { 0.0f, 0.0f, 0.1f };
-                // Reutilitzem la mateixa funcio de camera de tir del billar classic.
-                ViewMatrix = configuracioCamera(CAM_TIR, pos, glm::degrees(futbol.angle),
-                    m_distanciaTir, m_distanciaPerSobre, centre);
-            }
+			// VGI_FUTBOL_CAMERA_V58: mateix comportament que el billar, sense interpolacio.
+			const bool superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f;
+			if (superior) {
+				const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
+				ViewMatrix = glm::lookAt(glm::vec3(0, 0, altura), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+			}
+			else {
+				const auto p = futbol.p[futbol.seleccio];
+				float pos[3] = { p.x, p.y, 0.32f };
+				float centre[3] = { 0.0f, 0.0f, 0.1f };
+				// Reutilitzem la mateixa funcio de camera de tir del billar classic.
+				ViewMatrix = configuracioCamera(CAM_TIR, pos, glm::degrees(futbol.angle),
+					m_distanciaTir, m_distanciaPerSobre, centre);
+			}
 			glUseProgram(shader_programID);
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
 		}
@@ -1255,7 +1257,7 @@ void CEntornVGIView::OnPaint()
 			float posicioBlanca[3] = { posicioBolaBlancaX, posicioBolaBlancaY, 0.25f };
 			float centreTaula[3] = { 0.0f, 0.0f, 0.1f };
 			const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
-            ViewMatrix = configuracioCamera(m_cameraAct,
+			ViewMatrix = configuracioCamera(m_cameraAct,
 				posicioBlanca, glm::degrees(angleTac),
 				m_distanciaTir, altura, centreTaula);
 			glUseProgram(shader_programID);
@@ -1282,7 +1284,7 @@ void CEntornVGIView::OnPaint()
 			hud.tirsDisponibles = partidaDosJugadors.tirsDisponibles();
 			hud.missatge = m_tempsAvisPartida > 0.0f ? m_avisPartida : L"";
 			hud.missatgeFalta = m_avisEsFalta;
-            hud.tempsAvisEscacs = m_tempsAvisPartida;
+			hud.tempsAvisEscacs = m_tempsAvisPartida;
 			for (int i = 1; i <= 15; ++i)
 				hud.embocades[i] = !bolesColorActives[i - 1];
 			hud.segons = (int)m_segonsPartida;
@@ -1291,7 +1293,7 @@ void CEntornVGIView::OnPaint()
 			hud.blancaEnMa = partidaDosJugadors.blancaEnMa();
 			if (modeJocActual == MODE_FUTBOL) {
 				hud.futbol = true; hud.punts1 = futbol.gols[0]; hud.punts2 = futbol.gols[1];
-                hud.superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f; // V58
+				hud.superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f; // V58
 				hud.jugadorFutbol = futbol.torn; hud.seleccioFutbol = futbol.seleccio - (futbol.torn == 1 ? 0 : 5);
 				hud.forca = futbol.forca; hud.golFutbol = futbol.esperaGol > 0 ? futbol.ultimGol : 0; hud.tempsGolFutbol = futbol.esperaGol;
 			}
@@ -1413,6 +1415,128 @@ void CEntornVGIView::dibuixa_Escena()
 		}
 	}
 
+	// Trajectoria prevista: la guia d'entrada acaba al centre de la primera bola.
+	// La guia de sortida comparteix exactament aquest mateix punt de connexio.
+	PrediccioTirBillar prediccioTir;
+	const bool potPredirTir = objecte == BILLAR && modeJocActual == MODE_CLASSIC &&
+		!MenuActiu() && bolaBlancaActiva && BolesAturadesBillar() &&
+		!animantTir && !carregantTir && !m_carregantEspai && !partidaDosJugadors.blancaEnMa();
+	if (potPredirTir)
+	{
+		const float radiBola = 0.11f;
+		const float radiCombinat = 2.0f * radiBola;
+		const float infinit = (std::numeric_limits<float>::max)();
+		const glm::vec2 blanca(blancaVisualX, blancaVisualY);
+		const glm::vec2 direccio(std::cos(angleTac), std::sin(angleTac));
+		const float limitX = (ObTaulaBillar != nullptr ? 4.312f : 4.84f) - radiBola;
+		const float limitY = (ObTaulaBillar != nullptr ? 2.156f : 2.34f) - radiBola;
+
+		// Distancia fins al primer xoc amb una banda (centre de la bola).
+		auto distanciaFinsBanda = [&](const glm::vec2& origen, const glm::vec2& dir) -> float
+			{
+				float tx = infinit;
+				float ty = infinit;
+				if (dir.x > 0.000001f) tx = (limitX - origen.x) / dir.x;
+				else if (dir.x < -0.000001f) tx = (-limitX - origen.x) / dir.x;
+				if (dir.y > 0.000001f) ty = (limitY - origen.y) / dir.y;
+				else if (dir.y < -0.000001f) ty = (-limitY - origen.y) / dir.y;
+				return (std::max)(0.0f, (std::min)(tx, ty));
+			};
+
+		// Primer contacte entre la trajectoria del centre i una altra bola.
+		auto distanciaFinsBola = [&](const glm::vec2& origen, const glm::vec2& dir,
+			const glm::vec2& centre, float radi) -> float
+			{
+				const glm::vec2 relatiu = centre - origen;
+				const float projeccio = glm::dot(relatiu, dir);
+				if (projeccio <= 0.0f) return infinit;
+				const float distanciaCentre2 = glm::dot(relatiu, relatiu);
+				const float distanciaPerpendicular2 = distanciaCentre2 - projeccio * projeccio;
+				const float radi2 = radi * radi;
+				if (distanciaPerpendicular2 > radi2) return infinit;
+				const float arrel = std::sqrt((std::max)(0.0f, radi2 - distanciaPerpendicular2));
+				const float distancia = projeccio - arrel;
+				return distancia >= 0.0f ? distancia : infinit;
+			};
+
+		// Primer obstacle: la banda es el limit inicial i qualsevol bola anterior
+		// la substitueix. El radi combinat correspon al contacte entre dues boles.
+		float distanciaPrimerXoc = distanciaFinsBanda(blanca, direccio);
+		int indexObjectiu = -1;
+		for (int i = 0; i < 15; ++i)
+		{
+			if (!bolesVisuals[i] || m_tempsForat[i + 1] > 0.0f) continue;
+			const float distancia = distanciaFinsBola(blanca, direccio, posicionsVisuals[i], radiCombinat);
+			if (distancia < distanciaPrimerXoc)
+			{
+				distanciaPrimerXoc = distancia;
+				indexObjectiu = i;
+			}
+		}
+
+		prediccioTir.activa = true;
+		prediccioTir.iniciAproximacio = blanca;
+		prediccioTir.puntImpacte = blanca + direccio * distanciaPrimerXoc;
+
+		if (indexObjectiu >= 0)
+		{
+			const int numeroBola = indexObjectiu + 1;
+			const int jugador = partidaDosJugadors.jugadorActual();
+			const int grupJugador = partidaDosJugadors.grupJugador(jugador);
+			const int bolesRestants = partidaDosJugadors.bolesRestants(jugador);
+			bool contacteCorrecte = false;
+			if (numeroBola == 8)
+				contacteCorrecte = grupJugador != 0 && bolesRestants == 0;
+			else if (grupJugador == 0)
+				contacteCorrecte = true;
+			else if (bolesRestants > 0)
+				contacteCorrecte = (grupJugador == 1 && numeroBola >= 1 && numeroBola <= 7) ||
+				(grupJugador == 2 && numeroBola >= 9 && numeroBola <= 15);
+			else
+				contacteCorrecte = numeroBola == 8;
+
+			// Un unic punt de connexio: final de l'entrada = inici de la sortida.
+			const glm::vec2 centreObjectiu = posicionsVisuals[indexObjectiu];
+			prediccioTir.hiHaContacte = true;
+			prediccioTir.contacteCorrecte = contacteCorrecte;
+			prediccioTir.puntImpacte = centreObjectiu;
+
+			if (contacteCorrecte)
+			{
+				const glm::vec2 centreBlancaEnContacte = blanca + direccio * distanciaPrimerXoc;
+				const glm::vec2 separacioContacte = centreObjectiu - centreBlancaEnContacte;
+				const float longitudSeparacio = glm::length(separacioContacte);
+				const glm::vec2 direccioSortida = longitudSeparacio > 0.0001f
+					? separacioContacte / longitudSeparacio : direccio;
+
+				// La sortida es calcula des del centre de la bola colpejada.
+				float distanciaSortida = distanciaFinsBanda(centreObjectiu, direccioSortida);
+				for (int i = 0; i < 15; ++i)
+				{
+					if (i == indexObjectiu || !bolesVisuals[i] || m_tempsForat[i + 1] > 0.0f)
+						continue;
+					const float distancia = distanciaFinsBola(centreObjectiu, direccioSortida,
+						posicionsVisuals[i], radiCombinat);
+					if (distancia < distanciaSortida)
+					{
+						distanciaSortida = distancia;
+					}
+				}
+
+				// La sortida depen de l'angle de tall: a 0 graus te la llargada
+				// maxima (3.30). A mesura que augmenta l'angle, s'escurca de forma
+				// molt mes marcada; a 90 graus la longitud teorica es zero.
+				const float alineacio = (std::max)(0.0f, (std::min)(1.0f, glm::dot(direccio, direccioSortida)));
+				const float alineacio2 = alineacio * alineacio;
+				const float llargadaSegonsAngle = 1.20f * alineacio2 * alineacio2;
+
+				// Es conserva el tall pel primer obstacle, encara que sigui abans
+				// de la llargada que correspondria a l'angle. L'origen es el centre.
+				distanciaSortida = (std::min)(distanciaSortida, llargadaSegonsAngle);
+				prediccioTir.finalSortida = centreObjectiu + direccioSortida * distanciaSortida;
+			}
+		}
+	}
 	dibuixa_EscenaGL(shader_programID, eixos, eixos_Id, grid, hgrid, objecte, col_obj, sw_material,
 		textura, texturesID, textura_map, tFlag_invert_Y,
 		npts_T, PC_t, pas_CS, sw_Punts_Control, dibuixa_TriedreFrenet,
@@ -1424,7 +1548,7 @@ void CEntornVGIView::dibuixa_Escena()
 		(!MenuActiu() || m_pausa) && bolaBlancaActiva && (BolesAturadesBillar() || animantTir),
 		enfonsamentTronera,
 		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada,
-		&m_skinBlanca, m_maEscacs);
+		&prediccioTir, &m_skinBlanca, m_maEscacs);
 }
 
 
@@ -3805,21 +3929,21 @@ void CEntornVGIView::OnLButtonDown(UINT nFlags, CPoint point)
 		if (w > 0 && h > 0) {
 			const glm::vec4 vp(0.0f, 0.0f, (float)w, (float)h);
 			const glm::mat4 mv = ViewMatrix * GTMatrix;
-			const glm::vec3 a = glm::unProject(glm::vec3((float)point.x, (float)(h-point.y), 0.0f), mv, ProjectionMatrix, vp);
-			const glm::vec3 b = glm::unProject(glm::vec3((float)point.x, (float)(h-point.y), 1.0f), mv, ProjectionMatrix, vp);
-			const glm::vec3 d = glm::normalize(b-a);
-			float millor = glm::length(b-a);
+			const glm::vec3 a = glm::unProject(glm::vec3((float)point.x, (float)(h - point.y), 0.0f), mv, ProjectionMatrix, vp);
+			const glm::vec3 b = glm::unProject(glm::vec3((float)point.x, (float)(h - point.y), 1.0f), mv, ProjectionMatrix, vp);
+			const glm::vec3 d = glm::normalize(b - a);
+			float millor = glm::length(b - a);
 			int tocada = -1;
 			for (int i = 0; i < 11; ++i) {
 				// El jugador 3D es seleccionable tambe pel cap.
 				for (int part = 0; part < (i == 0 ? 1 : 2); ++part) {
 					const glm::vec3 centre(futbol.p[i].x, futbol.p[i].y, part == 0 ? 0.32f : 0.53f);
-					const glm::vec3 dif = centre-a;
-					const float t = glm::dot(dif,d);
-					const float dist2 = glm::dot(dif,dif)-t*t;
-					const float radi = part == 0 ? FutbolBillar::radi+0.025f : 0.105f;
-					if (t > 0.0f && dist2 <= radi*radi) {
-						const float entrada = t-std::sqrt((std::max)(0.0f,radi*radi-dist2));
+					const glm::vec3 dif = centre - a;
+					const float t = glm::dot(dif, d);
+					const float dist2 = glm::dot(dif, dif) - t * t;
+					const float radi = part == 0 ? FutbolBillar::radi + 0.025f : 0.105f;
+					if (t > 0.0f && dist2 <= radi * radi) {
+						const float entrada = t - std::sqrt((std::max)(0.0f, radi * radi - dist2));
 						if (entrada >= 0.0f && entrada < millor) { millor = entrada; tocada = i; }
 					}
 				}
@@ -4498,7 +4622,7 @@ void CEntornVGIView::ReiniciaBolesBillar()
 		};
 		for (int i = 0; i < 7; ++i) {
 			posicioBolesColor[i] = pos[i];
-			posicioBolesColor[i+8] = -pos[i];
+			posicioBolesColor[i + 8] = -pos[i];
 		}
 		posicioBolaBlancaX = 0.0f;
 		posicioBolaBlancaY = 0.0f;
@@ -4763,11 +4887,11 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 			m_entradaForat[i] = posicions[i];
 			m_centreForat[i] = troneres[indexTronera];
 			m_avisPartida = i == 0 ? L"BOLA BLANCA EMBOCADA!" : L"BOLA " + std::to_wstring(i) + L" EMBOCADA!";
-            if (modeJocActual == MODE_ESCACS && i != 0 && i != 8) {
-                const wchar_t* noms[] = {L"PEO",L"ALFIL",L"TORRE",L"CAVALL",L"DAMA",L"REI",L"PEO"};
-                const int tipus = i <= 7 ? i-1 : i-9;
-                m_avisPartida = std::wstring(L"CAPTURA: ") + noms[tipus];
-            }
+			if (modeJocActual == MODE_ESCACS && i != 0 && i != 8) {
+				const wchar_t* noms[] = { L"PEO",L"ALFIL",L"TORRE",L"CAVALL",L"DAMA",L"REI",L"PEO" };
+				const int tipus = i <= 7 ? i - 1 : i - 9;
+				m_avisPartida = std::wstring(L"CAPTURA: ") + noms[tipus];
+			}
 			m_tempsAvisPartida = 1.6f;
 			m_avisEsFalta = i == 0;
 			partidaDosJugadors.registraEmbocada(i);
@@ -5042,7 +5166,8 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 				const float invA = 1.0f / massaPeca(i), invB = 1.0f / massaPeca(j);
 				posicions[i] -= correccio * (2.0f * invA / (invA + invB));
 				posicions[j] += correccio * (2.0f * invB / (invA + invB));
-			} else {
+			}
+			else {
 				posicions[i] -= correccio;
 				posicions[j] += correccio;
 			}
@@ -5261,7 +5386,8 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 					const wchar_t* noms[] = { L"PEO", L"ALFIL", L"TORRE", L"CAVALL", L"DAMA", L"REI", L"PEO" };
 					if (bonus > 0) m_avisPartida = std::wstring(tipus >= 0 && tipus < 7 ? noms[tipus] : L"CAPTURES") + L": +" + std::to_wstring(bonus) + L" TIRS";
 					else m_avisPartida = L"TIRS RESTANTS: " + std::to_wstring(partidaDosJugadors.tirsDisponibles());
-				} else m_avisPartida = partidaDosJugadors.tirsDisponibles() > 1 ? L"ENCARA TENS 2 TIRS" : L"CONTINUES JUGANT";
+				}
+				else m_avisPartida = partidaDosJugadors.tirsDisponibles() > 1 ? L"ENCARA TENS 2 TIRS" : L"CONTINUES JUGANT";
 			}
 			else if (resultat == ReglesDosJugadors::Resultat::Victoria)
 				m_avisPartida = L"VICTORIA!";
