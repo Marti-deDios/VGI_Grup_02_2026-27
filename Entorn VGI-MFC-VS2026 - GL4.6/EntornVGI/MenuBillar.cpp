@@ -7,6 +7,13 @@
 #include <cmath>
 #include <vector>
 #include <fstream>
+#include <filesystem>
+#include <locale>
+#include <codecvt>
+#include <wincodec.h>
+
+
+#pragma comment(lib, "windowscodecs.lib")
 
 // Carrega una imatge PNG com a textura OpenGL (definida a visualitzacio.cpp). Retorna 0 si no existeix.
 GLint loadIMA_SOIL(const char* filename);
@@ -337,40 +344,44 @@ void CMenuBillar::TornaEnrere()
 	m_premut = -1;
 	for (float& a : m_anim) a = 0.0f;
 }
-
 CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 {
 	if (index < 0) return ACCIO_CAP;
-    if (m_pantalla == PANT_MODALITATS) {
-        if (index == 0) {
-            m_triaSkinEscacs = false;
-            m_skinsAbansDeJugar = true;
-            m_pantalla = PANT_SKINS;
-            m_skinMostrada = m_skinActiva;
-            m_seleccio = 2;
-            m_premut = -1;
-            for (float& a : m_anim) a = 0.0f;
-            return ACCIO_CAP;
-        }
-        if (index == 1) return ACCIO_ESCACS;
-        if (index == 2) return ACCIO_FUTBOL;
-        if (index == 3) TornaEnrere();
-        return ACCIO_CAP;
-    }
-    if (m_pantalla == PANT_SELECTOR_NORMES) {
-        if (index == 3) { TornaEnrere(); return ACCIO_CAP; }
-        if (index >= 0 && index < 3) {
-            m_normesEscacs = index == 1;
-            m_normesFutbol = index == 2;
-            m_normesDesDeSelector = true;
-            m_normesDesDePausa = false;
-            m_pantalla = PANT_NORMES;
-            m_seleccio = 0; m_premut = -1;
-            for (float& a : m_anim) a = 0.0f;
-        }
-        return ACCIO_CAP;
-    }
-
+	if (m_pantalla == PANT_MODALITATS) {
+		if (index == 0) {
+			m_triaSkinEscacs = false;
+			m_skinsAbansDeJugar = true;
+			m_pantalla = PANT_SKINS;
+			m_skinMostrada = m_skinActiva;
+			m_seleccio = 2;
+			m_premut = -1;
+			for (float& a : m_anim) a = 0.0f;
+			return ACCIO_CAP;
+		}
+		if (index == 1) return ACCIO_ESCACS;
+		if (index == 2) return ACCIO_FUTBOL;
+		if (index == 3) TornaEnrere();
+		return ACCIO_CAP;
+	}
+	if (m_pantalla == PANT_SELECTOR_NORMES) {
+		if (index == 3) { TornaEnrere(); return ACCIO_CAP; }
+		if (index >= 0 && index < 3) {
+			m_normesEscacs = index == 1;
+			m_normesFutbol = index == 2;
+			m_normesDesDeSelector = true;
+			m_normesDesDePausa = false;
+			m_pantalla = PANT_NORMES;
+			m_seleccio = 0; m_premut = -1;
+			for (float& a : m_anim) a = 0.0f;
+		}
+		return ACCIO_CAP;
+	}
+	if (m_pantalla == PANT_PERFIL)
+	{
+		if (index == 0) return ACCIO_PUJAR_FOTO;
+		if (index == 1) TornaEnrere();
+		return ACCIO_CAP;
+	}
 	if (m_pantalla == PANT_PAUSA)
 	{
 		if (index == 0) return ACCIO_CONTINUAR;
@@ -382,19 +393,18 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 			return ACCIO_CAP;
 		}
 		if (index == 2) return ACCIO_REINICIAR;
-        if (index == 3) return ACCIO_MODALITATS;
-        if (index == 4) return ACCIO_MENU;
-        return ACCIO_SORTIR;
+		if (index == 3) return ACCIO_MODALITATS;
+		if (index == 4) return ACCIO_MENU;
+		return ACCIO_SORTIR;
 	}
 	if (m_pantalla == PANT_SKINS)
 	{
-        if (m_triaSkinEscacs) {
-            if (index == 0 || index == 1) m_skinMostrada = 1 - m_skinMostrada;
-            else if (index == 2) return ACCIO_ESCACS;
-            else if (index == 3) TornaEnrere();
-            return ACCIO_CAP;
-        }
-		// 0 = fletxa esquerra, 1 = fletxa dreta, 2 = SELECCIONAR, 3 = TORNAR
+		if (m_triaSkinEscacs) {
+			if (index == 0 || index == 1) m_skinMostrada = 1 - m_skinMostrada;
+			else if (index == 2) return ACCIO_ESCACS;
+			else if (index == 3) TornaEnrere();
+			return ACCIO_CAP;
+		}
 		const int n = ControladorSkinBlanca::NumSkins();
 		if (index == 0 && n > 0) m_skinMostrada = (m_skinMostrada + n - 1) % n;
 		else if (index == 1 && n > 0) m_skinMostrada = (m_skinMostrada + 1) % n;
@@ -431,7 +441,6 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 	TornaEnrere();
 	return ACCIO_CAP;
 }
-
 int CMenuBillar::BotoSota(float x, float y, const Disseny& d) const
 {
 	for (int i = 0; i < d.nBotons; ++i)
@@ -552,6 +561,17 @@ void CMenuBillar::CalculaDisseny(int w, int h, Disseny& d) const
 		d.boto[2] = Rect{ p.x + 478.0f * s, p.y + 292.0f * s, 284.0f * s, 46.0f * s };
 		d.boto[3] = Rect{ p.x + 478.0f * s, p.y + 354.0f * s, 284.0f * s, 44.0f * s };
 	}
+	else if (m_pantalla == PANT_PERFIL)
+	{
+		const float amplada = 760.0f * s;
+		const float alcada = 460.0f * s;
+		d.panell = Rect{ (d.w - amplada) * 0.5f, (d.h - alcada) * 0.5f, amplada, alcada };
+		d.nBotons = 2;
+		const float ampladaBoto = 260.0f * s;
+		const float altBoto = 50.0f * s;
+		d.boto[0] = Rect{ d.panell.x + 64.0f * s, d.panell.y + 260.0f * s, 160.0f * s, 42.0f * s };
+		d.boto[1] = Rect{ (d.w - ampladaBoto) * 0.5f, d.panell.y + alcada - 76.0f * s, ampladaBoto, altBoto };
+	}
 	else
 	{
 		const bool controls = (m_pantalla == PANT_CONTROLS);
@@ -572,7 +592,6 @@ void CMenuBillar::CalculaDisseny(int w, int h, Disseny& d) const
 		}
 	}
 }
-
 namespace
 {
 	const wchar_t* const FITXER_PERFILS = L"perfils_billar.txt";
@@ -604,25 +623,26 @@ void CMenuBillar::RegistraPartida(int indexJugador, int duradaSegons, bool guany
 	if (guanyada) m_perfils[idx].partidesGuanyades += 1;
 	DesaPerfils();
 }
-
-void CMenuBillar::DesaPerfils() const
+namespace
 {
-	std::wofstream out(FITXER_PERFILS);
-	if (!out.is_open()) return;
-	for (int i = 0; i < 2; ++i)
+	std::locale LocaleUtf8()
 	{
-		out << m_perfils[i].nom << L"\n"
-			<< m_perfils[i].rutaFoto << L"\n"
-			<< m_perfils[i].partidesJugades << L"\n"
-			<< m_perfils[i].partidesGuanyades << L"\n"
-			<< m_perfils[i].segonsTotals << L"\n";
+		return std::locale(std::locale::classic(), new std::codecvt_utf8<wchar_t>());
 	}
+}
+
+void CMenuBillar::EstableixFotoPerfil(const std::wstring& ruta, int indexJugador)
+{
+	const int idx = (indexJugador == 1) ? 1 : 0;
+	m_perfils[idx].rutaFoto = ruta;
+	DesaPerfils();
 }
 
 void CMenuBillar::CarregaPerfils()
 {
 	std::wifstream in(FITXER_PERFILS);
 	if (!in.is_open()) return;
+	in.imbue(LocaleUtf8());
 	for (int i = 0; i < 2; ++i)
 	{
 		std::wstring nom, ruta;
@@ -639,6 +659,147 @@ void CMenuBillar::CarregaPerfils()
 		m_perfils[i].segonsTotals = (segons > 0) ? segons : 0;
 	}
 }
+
+void CMenuBillar::DesaPerfils() const
+{
+	std::wofstream out(FITXER_PERFILS);
+	if (!out.is_open()) return;
+	out.imbue(LocaleUtf8());
+	for (int i = 0; i < 2; ++i)
+	{
+		out << m_perfils[i].nom << L"\n"
+			<< m_perfils[i].rutaFoto << L"\n"
+			<< m_perfils[i].partidesJugades << L"\n"
+			<< m_perfils[i].partidesGuanyades << L"\n"
+			<< m_perfils[i].segonsTotals << L"\n";
+	}
+}
+
+GLuint CMenuBillar::CarregaTexturaPerfil(const std::wstring& rutaW)
+{
+	if (rutaW.empty()) return 0;
+
+	// 1. Llegeix el fitxer en binari amb Win32 (suporta espais i accents sense std::filesystem)
+	HANDLE hFitxer = CreateFileW(
+		rutaW.c_str(),
+		GENERIC_READ,
+		FILE_SHARE_READ,
+		nullptr,
+		OPEN_EXISTING,
+		FILE_ATTRIBUTE_NORMAL,
+		nullptr
+	);
+	if (hFitxer == INVALID_HANDLE_VALUE) return 0;
+
+	LARGE_INTEGER midaLI{};
+	if (!GetFileSizeEx(hFitxer, &midaLI) || midaLI.QuadPart <= 0 || midaLI.QuadPart > 50LL * 1024LL * 1024LL)
+	{
+		CloseHandle(hFitxer);
+		return 0;
+	}
+
+	std::vector<BYTE> buffer(static_cast<size_t>(midaLI.QuadPart));
+	DWORD llegitsTotals = 0;
+	while (llegitsTotals < static_cast<DWORD>(buffer.size()))
+	{
+		DWORD llegitsAra = 0;
+		if (!ReadFile(
+			hFitxer,
+			buffer.data() + llegitsTotals,
+			static_cast<DWORD>(buffer.size()) - llegitsTotals,
+			&llegitsAra,
+			nullptr
+		) || llegitsAra == 0)
+		{
+			CloseHandle(hFitxer);
+			return 0;
+		}
+		llegitsTotals += llegitsAra;
+	}
+	CloseHandle(hFitxer);
+
+	// 2. Descodifica PNG / JPG / BMP / etc. amb WIC des del buffer en memòria
+	HRESULT hrCom = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+	const bool calDesinicialitzarCom = SUCCEEDED(hrCom);
+
+	IWICImagingFactory* factory = nullptr;
+	HRESULT hr = CoCreateInstance(
+		CLSID_WICImagingFactory,
+		nullptr,
+		CLSCTX_INPROC_SERVER,
+		IID_PPV_ARGS(&factory)
+	);
+	if (FAILED(hr) || !factory)
+	{
+		if (calDesinicialitzarCom) CoUninitialize();
+		return 0;
+	}
+
+	IWICStream* stream = nullptr;
+	IWICBitmapDecoder* decoder = nullptr;
+	IWICBitmapFrameDecode* frame = nullptr;
+	IWICFormatConverter* converter = nullptr;
+	std::vector<BYTE> pixelsRGBA;
+	UINT ample = 0, alt = 0;
+	bool ok = false;
+
+	if (SUCCEEDED(factory->CreateStream(&stream)) &&
+		SUCCEEDED(stream->InitializeFromMemory(buffer.data(), static_cast<DWORD>(buffer.size()))) &&
+		SUCCEEDED(factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder)) &&
+		SUCCEEDED(decoder->GetFrame(0, &frame)) &&
+		SUCCEEDED(frame->GetSize(&ample, &alt)) &&
+		ample > 0 && alt > 0 &&
+		SUCCEEDED(factory->CreateFormatConverter(&converter)) &&
+		SUCCEEDED(converter->Initialize(
+			frame,
+			GUID_WICPixelFormat32bppRGBA,
+			WICBitmapDitherTypeNone,
+			nullptr,
+			0.0,
+			WICBitmapPaletteTypeCustom
+		)))
+	{
+		pixelsRGBA.resize(static_cast<size_t>(ample) * static_cast<size_t>(alt) * 4);
+		const UINT stride = ample * 4;
+		if (SUCCEEDED(converter->CopyPixels(nullptr, stride, static_cast<UINT>(pixelsRGBA.size()), pixelsRGBA.data())))
+		{
+			ok = true;
+		}
+	}
+
+	if (converter) converter->Release();
+	if (frame) frame->Release();
+	if (decoder) decoder->Release();
+	if (stream) stream->Release();
+	factory->Release();
+	if (calDesinicialitzarCom) CoUninitialize();
+
+	if (!ok) return 0;
+
+	// 3. Crea la textura OpenGL
+	GLuint texId = 0;
+	glGenTextures(1, &texId);
+	glBindTexture(GL_TEXTURE_2D, texId);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glTexImage2D(
+		GL_TEXTURE_2D,
+		0,
+		GL_RGBA,
+		static_cast<GLsizei>(ample),
+		static_cast<GLsizei>(alt),
+		0,
+		GL_RGBA,
+		GL_UNSIGNED_BYTE,
+		pixelsRGBA.data()
+	);
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	return texId;
+}
+
 
 /* ------------------------------------------------------------------------- */
 /*                                    DIBUIX                                 */
@@ -852,18 +1013,24 @@ void CMenuBillar::DibuixaPerfil(const Disseny& d)
 	const Rect& p = d.panell;
 	const float centreX = p.x + p.w * 0.5f;
 	const PerfilJugador& prof = m_perfils[m_perfilActiu];
+	const GLuint texFoto = m_texFotoPerfil[m_perfilActiu];
 
 	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);
 	DibuixaText(L"EL MEU PERFIL", centreX, p.y + 48.0f * s, Px(36.0f, s), true, COLOR_DAURAT, 1);
 	Pla(p.x + 44.0f * s, p.y + 82.0f * s, p.w - 88.0f * s, 1.0f * s, COLOR_LINIA);
 
-	// Marc provisional de la foto de perfil a l'esquerra
 	const Rect marcFoto = { p.x + 64.0f * s, p.y + 115.0f * s, 130.0f * s, 130.0f * s };
 	RectArrodonit(marcFoto, COLOR_BOTO, COLOR_VORA_BOTO, 12.0f * s, 2.0f * s);
-	DibuixaText(prof.rutaFoto.empty() ? L"SENSE FOTO" : L"FOTO OK",
-		marcFoto.x + marcFoto.w * 0.5f, marcFoto.y + marcFoto.h * 0.5f, Px(16.0f, s), true, COLOR_BLANC, 1);
+	if (texFoto != 0)
+	{
+		DibuixaImatge(marcFoto, texFoto);
+	}
+	else
+	{
+		DibuixaText(L"SENSE FOTO",
+			marcFoto.x + marcFoto.w * 0.5f, marcFoto.y + marcFoto.h * 0.5f, Px(16.0f, s), true, COLOR_BLANC, 1);
+	}
 
-	// Estadístiques del jugador a la dreta
 	const float textX = p.x + 225.0f * s;
 	DibuixaText(prof.nom, textX, p.y + 125.0f * s, Px(26.0f, s), true, COLOR_DAURAT, 0);
 	DibuixaText(L"Partides jugades: " + std::to_wstring(prof.partidesJugades),
@@ -873,7 +1040,8 @@ void CMenuBillar::DibuixaPerfil(const Disseny& d)
 	DibuixaText(L"Temps mitjà per partida: " + FormatTempsMitja(prof.segonsTotals, prof.partidesJugades),
 		textX, p.y + 231.0f * s, Px(20.0f, s), false, COLOR_BLANC, 0);
 
-	DibuixaBoto(d.boto[0], ETIQUETA_TORNAR, m_anim[0], s);
+	DibuixaBoto(d.boto[0], L"PUJAR FOTO", m_anim[0], s);
+	DibuixaBoto(d.boto[1], ETIQUETA_TORNAR, m_anim[1], s);
 }
 
 bool CMenuBillar::BotoPausa(int x, int y, int w, int h) const

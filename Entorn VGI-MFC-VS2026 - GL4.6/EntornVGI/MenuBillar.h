@@ -21,7 +21,8 @@ class CMenuBillar
 {
 public:
 	enum Pantalla { PANT_PRINCIPAL, PANT_NORMES, PANT_CONTROLS, PANT_CREDITS, PANT_PAUSA, PANT_VICTORIA, PANT_MODALITATS, PANT_PERFIL, PANT_SELECTOR_NORMES, PANT_SKINS };
-	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, ACCIO_FUTBOL, ACCIO_SELECCIONA_SKIN, ACCIO_JUGAR_AMB_SKIN };
+	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, 
+		ACCIO_FUTBOL, ACCIO_SELECCIONA_SKIN, ACCIO_JUGAR_AMB_SKIN, ACCIO_PUJAR_FOTO	};
 	struct PerfilJugador
 	{
 		std::wstring nom = L"Jugador";
@@ -82,6 +83,8 @@ public:
 	const PerfilJugador& ObtePerfil(int indexJugador) const;
 	void SeleccionaPerfil(int indexJugador) { if (indexJugador == 0 || indexJugador == 1) m_perfilActiu = indexJugador; }
 	int PerfilActiu() const { return m_perfilActiu; }
+	void EstableixFotoPerfil(const std::wstring& ruta, int indexJugador = 0);
+	GLuint CarregaTexturaPerfil(const std::wstring& rutaW);
 
 	// ---- Skins de la bola blanca (pantalla SKINS del menu principal) ----
 	// Quan s'escull una skin, ExecutaAccioMenu rep ACCIO_SELECCIONA_SKIN i llegeix SkinMostrada().
@@ -99,6 +102,7 @@ private:
 	//per al perfil d'usuari
 	PerfilJugador m_perfils[2];
 	int m_perfilActiu = 0;
+	GLuint m_texFotoPerfil[2] = { 0, 0 };
 
 	struct Rect
 	{

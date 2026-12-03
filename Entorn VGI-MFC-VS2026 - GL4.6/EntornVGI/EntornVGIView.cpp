@@ -8231,11 +8231,25 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 {
 	switch (accio)
 	{
-	case CMenuBillar::ACCIO_JUGAR: modeJocActual = MODE_CLASSIC; ComencaPartida(); break;
-	case CMenuBillar::ACCIO_ESCACS: m_maEscacs = true; modeJocActual = MODE_ESCACS; ComencaPartida(); break;
-	case CMenuBillar::ACCIO_FUTBOL: modeJocActual = MODE_FUTBOL; ComencaPartida(); break;
-	case CMenuBillar::ACCIO_REINICIAR: ComencaPartida(); break;
-	case CMenuBillar::ACCIO_CONTINUAR: ContinuaPartida(); break;
+	case CMenuBillar::ACCIO_JUGAR:
+		modeJocActual = MODE_CLASSIC;
+		ComencaPartida();
+		break;
+	case CMenuBillar::ACCIO_ESCACS:
+		m_maEscacs = true;
+		modeJocActual = MODE_ESCACS;
+		ComencaPartida();
+		break;
+	case CMenuBillar::ACCIO_FUTBOL:
+		modeJocActual = MODE_FUTBOL;
+		ComencaPartida();
+		break;
+	case CMenuBillar::ACCIO_REINICIAR:
+		ComencaPartida();
+		break;
+	case CMenuBillar::ACCIO_CONTINUAR:
+		ContinuaPartida();
+		break;
 	case CMenuBillar::ACCIO_JUGAR_AMB_SKIN:
 	case CMenuBillar::ACCIO_SELECCIONA_SKIN:
 	{
@@ -8247,8 +8261,10 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 			aplicada = m_skinBlanca.SeleccionaSkin(m_menu.SkinMostrada());
 			wglMakeCurrent(dcAnterior, contextAnterior);
 		}
-		if (aplicada) m_skinBlanca.DesaPreferencia();
-		else OutputDebugStringA("VGI: no s'ha pogut aplicar la skin seleccionada.\n");
+		if (aplicada)
+			m_skinBlanca.DesaPreferencia();
+		else
+			OutputDebugStringA("VGI: no s'ha pogut aplicar la skin seleccionada.\n");
 		m_menu.EstableixSkinActiva(m_skinBlanca.SkinActual());
 		if (accio == CMenuBillar::ACCIO_JUGAR_AMB_SKIN && aplicada)
 		{
@@ -8259,20 +8275,54 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 		break;
 	}
 	case CMenuBillar::ACCIO_MODALITATS:
-		TornaAlMenu(); m_menu.MostraModalitats(); SetFocus(); InvalidateRect(NULL, false);
+		TornaAlMenu();
+		m_menu.MostraModalitats();
+		SetFocus();
+		InvalidateRect(NULL, false);
 		break;
 	case CMenuBillar::ACCIO_MENU:
-		TornaAlMenu(); SetFocus(); InvalidateRect(NULL, false);
+		TornaAlMenu();
+		SetFocus();
+		InvalidateRect(NULL, false);
 		break;
+	case CMenuBillar::ACCIO_PUJAR_FOTO:
+	{
+		CFileDialog dlg(
+			TRUE,
+			nullptr,
+			nullptr,
+			OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY,
+			L"Imatges (*.jpg;*.jpeg;*.png;*.bmp;*.tga)|*.jpg;*.jpeg;*.png;*.bmp;*.tga|Tots els fitxers (*.*)|*.*||",
+			this
+		);
+		if (dlg.DoModal() == IDOK)
+		{
+			std::wstring ruta = dlg.GetPathName().GetString();
+			// 1. Guarda 'ruta' al perfil actiu i desa perfils_billar.txt
+			//    (p. ex. m_menu.EstableixFotoPerfil(ruta); o perfilActiu.rutaFoto = ruta; DesaPerfils();)
+			// 2. Carrega la textura OpenGL dins del context actiu i allibera l'anterior
+			//    (p. ex. CarregaTexturaPerfil(ruta);)
+			InvalidateRect(NULL, false);
+		}
+		break;
+	}
 	case CMenuBillar::ACCIO_SORTIR:
 	{
 		const bool eraCompleta = fullscreen;
-		if (eraCompleta) OnVistaFullScreen();
+		if (eraCompleta)
+			OnVistaFullScreen();
 		CWnd* marc = AfxGetMainWnd();
-		if (marc && marc->MessageBox(_T("Vols sortir del joc?"), _T("Billiards Arena"), MB_YESNO | MB_ICONQUESTION) == IDYES) marc->PostMessage(WM_CLOSE);
-		else { if (eraCompleta) OnVistaFullScreen(); SetFocus(); }
+		if (marc && marc->MessageBox(_T("Vols sortir del joc?"), _T("Billiards Arena"), MB_YESNO | MB_ICONQUESTION) == IDYES)
+			marc->PostMessage(WM_CLOSE);
+		else
+		{
+			if (eraCompleta)
+				OnVistaFullScreen();
+			SetFocus();
+		}
+		break;
 	}
-	break;
-	default: break;
+	default:
+		break;
 	}
 }
