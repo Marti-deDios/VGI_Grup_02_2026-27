@@ -151,6 +151,8 @@ private:
 
 	// Estat del menu
 	Pantalla m_pantalla = PANT_PRINCIPAL;
+	Pantalla m_pantallaAntesDeHelp = PANT_PRINCIPAL;
+	int m_pasoHelp = 0;
 	int   m_seleccio = 0;				// Boto ressaltat (ratoli o teclat)
 	int   m_premut = -1;				// Boto sobre el qual s'ha premut el ratoli
 	int   m_ultimaOpcio = 0;

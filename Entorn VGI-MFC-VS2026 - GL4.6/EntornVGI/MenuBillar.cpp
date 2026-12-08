@@ -472,6 +472,35 @@ CMenuBillar::Accio CMenuBillar::TeclaPremuda(UINT nChar)
 {
 	const int n = m_pantalla == PANT_PRINCIPAL ? 6 : m_pantalla == PANT_SKINS ? 4 : (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? 4 : m_pantalla == PANT_PAUSA ? 6 : m_pantalla == PANT_VICTORIA ? 2 : 1;
 
+	//per tecla de help 
+	if (nChar == 'H' || nChar == 'h')
+	{
+		switch (m_pasoHelp)
+		{
+		case 0:
+			// Guardamos la pantalla que estaba activa
+			m_pantallaAntesDeHelp = m_pantalla;
+
+			// Primera pulsación: mostrar normas
+			m_pantalla = PANT_NORMES;
+			m_pasoHelp = 1;
+			break;
+
+		case 1:
+			// Segunda pulsación: mostrar controles
+			m_pantalla = PANT_CONTROLS;
+			m_pasoHelp = 2; 
+			break;
+
+		case 2:
+			// Tercera pulsación: volver a la pantalla anterior
+			m_pantalla = m_pantallaAntesDeHelp;
+			m_pasoHelp = 0;
+			break;
+		}
+
+		return ACCIO_CAP;
+	}
 	switch (nChar)
 	{
 	case VK_UP:
