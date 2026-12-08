@@ -84,7 +84,7 @@ void dibuixa_Skybox(GLuint sk_programID, GLuint cmTexture, char eix_Polar, glm::
 // dibuixa_EscenaGL: Dibuix de l'escena amb comandes GL
 // VGI_AULA_UAB_V2: laboratori immersiu de la UAB. 4 parets i sostre fora de la camera superior.
 
-// Només afecta la geometria del decorat: la taula Blender, la fisica i el HUD son independents.
+// Nomï¿½s afecta la geometria del decorat: la taula Blender, la fisica i el HUD son independents.
 
 static GLuint UAB_CarregaTextura(const char* fitxer)
 
@@ -863,7 +863,7 @@ static void DibuixaAulaUAB(GLuint sh, const glm::mat4& base)
 
 
 
-	// Sostre alt: dona continuïtat al fons de qualsevol costat,
+	// Sostre alt: dona continuï¿½tat al fons de qualsevol costat,
 
 	// sense ocultar les boles a la vista superior (14 unitats d'altura).
 
@@ -1628,7 +1628,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &ModelMatrix[0][0]);
 			draw_TriEBO_Object(GLUT_CUBE);
 
-			// 1.5. Calaix / Base inferior de la taula (lleugerament més gran per tapar qualsevol escletxa)
+			// 1.5. Calaix / Base inferior de la taula (lleugerament mï¿½s gran per tapar qualsevol escletxa)
 			CColor fustaBase;
 			fustaBase.r = 0.35f; fustaBase.g = 0.17f; fustaBase.b = 0.05f; fustaBase.a = 1.0f;
 			SeleccionaColorMaterial(sh_programID, fustaBase, materialTapet);
@@ -1699,13 +1699,13 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 				draw_TriEBO_Object(GLUT_CUBE);
 			}
 
-			// 2.3. Cantonades i proteccions metàl·liques (en color gris RGB personalitzable)
+			// 2.3. Cantonades i proteccions metï¿½lï¿½liques (en color gris RGB personalitzable)
 			CColor grisEsquines;
-			grisEsquines.r = 0.5f; grisEsquines.g = 0.5f; grisEsquines.b = 0.5f; grisEsquines.a = 1.0f; // RGB de gris (pots modificar aquests tres números entre 0.0f i 1.0f)
+			grisEsquines.r = 0.5f; grisEsquines.g = 0.5f; grisEsquines.b = 0.5f; grisEsquines.a = 1.0f; // RGB de gris (pots modificar aquests tres nï¿½meros entre 0.0f i 1.0f)
 			bool materialMetal[5] = { false, true, true, true, true };
 			SeleccionaColorMaterial(sh_programID, grisEsquines, materialMetal);
 
-			// Peces metàl·liques en L per a les 4 cantonades exteriors
+			// Peces metï¿½lï¿½liques en L per a les 4 cantonades exteriors
 			float extX[4] = { -4.95f,  4.95f, -4.95f,  4.95f };
 			float extY[4] = { 2.7f,   2.7f,  -2.7f,  -2.7f };
 			for (int i = 0; i < 4; i++) {
@@ -1723,12 +1723,12 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 				draw_TriEBO_Object(GLUT_CUBE);
 			}
 
-			// 2 Peces metàl·liques per als forats centrals (A la seva posició original però en gris)
+			// 2 Peces metï¿½lï¿½liques per als forats centrals (A la seva posiciï¿½ original perï¿½ en gris)
 			CColor grisFosc;
 			grisFosc.r = 0.45f; grisFosc.g = 0.45f; grisFosc.b = 0.45f; grisFosc.a = 1.0f;
 			SeleccionaColorMaterial(sh_programID, grisFosc, materialMetal);
 
-			float centY[2] = { 2.8f, -2.8f }; // Posició original cap enrere
+			float centY[2] = { 2.8f, -2.8f }; // Posiciï¿½ original cap enrere
 			for (int i = 0; i < 2; i++) {
 				ModelMatrix = glm::translate(MatriuTG, vec3(0.0f, centY[i], 0.155f));
 				ModelMatrix = glm::scale(ModelMatrix, vec3(1.0f, 0.25f, 0.55f));
@@ -1737,7 +1737,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			}
 
 
-			// 2.4. Els 6 forats negres (Mida reduïda i vores suaus sense pics laterals)
+			// 2.4. Els 6 forats negres (Mida reduï¿½da i vores suaus sense pics laterals)
 			{
 				CColor negreTronera;
 				negreTronera.r = 0.0f; negreTronera.g = 0.0f; negreTronera.b = 0.0f; negreTronera.a = 1.0f;
@@ -1747,7 +1747,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 				float zForat = 0.18f;      // Lligerament per sobre del tapet verd
 				float gruixForat = 0.04f;  // Gruix pla
 
-				// A. 4 TRONERES DE LES CANTONADES (Més compactes i sense cantonades sortints)
+				// A. 4 TRONERES DE LES CANTONADES (Mï¿½s compactes i sense cantonades sortints)
 				float sigX[4] = { -1.0f,  1.0f, -1.0f,  1.0f };
 				float sigY[4] = { 1.0f,  1.0f, -1.0f, -1.0f };
 
@@ -1764,24 +1764,24 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 					glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &ModelMatrix[0][0]);
 					draw_TriEBO_Object(GLUT_CUBE);
 
-					// 3. Boca circular reduïda (escala 1.14f en lloc de 1.28f) amb contorn net
+					// 3. Boca circular reduï¿½da (escala 1.14f en lloc de 1.28f) amb contorn net
 					ModelMatrix = glm::translate(MatriuTG, vec3(sigX[i] * 4.72f, sigY[i] * 2.22f, zForat));
 					ModelMatrix = glm::scale(ModelMatrix, vec3(1.14f, 1.14f, gruixForat));
 					glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &ModelMatrix[0][0]);
 					draw_TriEBO_Object(GLU_SPHERE);
 				}
 
-				// B. 2 TRONERES LATERALS CENTRALS (Unió tangent sense esglaons laterals)
+				// B. 2 TRONERES LATERALS CENTRALS (Uniï¿½ tangent sense esglaons laterals)
 				float sigCentY[2] = { 1.0f, -1.0f };
 
 				for (int i = 0; i < 2; i++) {
-					// 1. Fons rectangular d'amplada idèntica al diàmetre de l'esfera (0.78f)
+					// 1. Fons rectangular d'amplada idï¿½ntica al diï¿½metre de l'esfera (0.78f)
 					ModelMatrix = glm::translate(MatriuTG, vec3(0.0f, sigCentY[i] * 2.51f, zForat));
 					ModelMatrix = glm::scale(ModelMatrix, vec3(0.78f, 0.34f, gruixForat));
 					glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &ModelMatrix[0][0]);
 					draw_TriEBO_Object(GLUT_CUBE);
 
-					// 2. Semicercle reduït (escala 1.56f = diàmetre 0.78f) centrat just a la vora del rectangle
+					// 2. Semicercle reduï¿½t (escala 1.56f = diï¿½metre 0.78f) centrat just a la vora del rectangle
 					ModelMatrix = glm::translate(MatriuTG, vec3(0.0f, sigCentY[i] * 2.34f, zForat));
 					ModelMatrix = glm::scale(ModelMatrix, vec3(1.56f, 1.40f, gruixForat));
 					glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &ModelMatrix[0][0]);
