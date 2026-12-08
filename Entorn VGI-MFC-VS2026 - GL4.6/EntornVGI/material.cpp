@@ -1,12 +1,12 @@
-//******** PRACTICA VISUALITZACIÓ GRÀFICA INTERACTIVA (Escola Enginyeria - UAB)
-//******** Entorn bàsic VS2026 MULTIFINESTRA amb OpenGL 4.6, interfície MFC i llibreries GLM
-//******** Ferran Poveda, Marc Vivet, Carme Julià, Débora Gil, Enric Martí Gòdia (Setembre 2026)
-// material.cpp : Funcions de definició de les propietats de reflectivitat dels objectes.
+//******** PRACTICA VISUALITZACIï¿½ GRï¿½FICA INTERACTIVA (Escola Enginyeria - UAB)
+//******** Entorn bï¿½sic VS2026 MULTIFINESTRA amb OpenGL 4.6, interfï¿½cie MFC i llibreries GLM
+//******** Ferran Poveda, Marc Vivet, Carme Juliï¿½, Dï¿½bora Gil, Enric Martï¿½ Gï¿½dia (Setembre 2026)
+// material.cpp : Funcions de definiciï¿½ de les propietats de reflectivitat dels objectes.
 
 #include "pch.h"
 #include "material.h"
 
-// Tipus de materials que es seleccionen a la funció SeleccionaMaterial
+// Tipus de materials que es seleccionen a la funciï¿½ SeleccionaMaterial
 MATERIAL  materials[MAX_MATERIALS] =
 {
 	{//Default
@@ -108,13 +108,13 @@ void SeleccionaMaterial(GLuint sh_programID, int quin,bool sw_mater[5])
 	//const float zeros[4]={0.0f,0.0f,0.0f,1.0f};
 	MATERIAL material;
 
-// Pas vector booleà sw_materials al Shader
+// Pas vector booleï¿½ sw_materials al Shader
 	//glUniform4uiv(glGetUniformLocation(sh_programID, "sw_intensity"), 1, sw_mater);
 	glUniform4i(glGetUniformLocation(sh_programID, "sw_intensity"), sw_mater[0], sw_mater[1], sw_mater[2], sw_mater[3]);
 	glUniform1i(glGetUniformLocation(sh_programID, "sw_material"), sw_mater[4]);
 	
 	if ((quin >= 0) && (quin<MAX_MATERIALS))
-		{	// Component d'emissió de llum del material
+		{	// Component d'emissiï¿½ de llum del material
 			// glColorMaterial(GL_FRONT, GL_EMISSION); // Codi OpenGL 1.1
 			if (sw_mater[0]) {	//glColor4fv(materials[quin].emission);	// Codi OpenGL 1.1
 								//glMaterialfv(GL_FRONT, GL_EMISSION, materials[quin].emission); // Codi OpenGL 1.1
@@ -156,7 +156,7 @@ void SeleccionaMaterial(GLuint sh_programID, int quin,bool sw_mater[5])
 			// Coeficient de reflectivitat difusa del material
 			//glColorMaterial(GL_FRONT, GL_DIFFUSE);	// Codi OpenGL 1.1
 			if (sw_mater[2]) {	//glColor4fv(materials[quin].diffuse);	// Codi OpenGL 1.1
-								//glMaterialfv(GL_FRONT, GL_DIFFUSE, materials[quin].diffuse);	// Coef. Reflexió Difusa	// Codi OpenGL 1.1
+								//glMaterialfv(GL_FRONT, GL_DIFFUSE, materials[quin].diffuse);	// Coef. Reflexiï¿½ Difusa	// Codi OpenGL 1.1
 								material.diffuse[0] = materials[quin].diffuse[0];
 								material.diffuse[1] = materials[quin].diffuse[1];
 								material.diffuse[2] = materials[quin].diffuse[2];
@@ -175,7 +175,7 @@ void SeleccionaMaterial(GLuint sh_programID, int quin,bool sw_mater[5])
 			// Coeficient de reflectivitat especular del material
 			//glColorMaterial(GL_FRONT, GL_SPECULAR);
 			if (sw_mater[3]){	//glColor4fv(materials[quin].specular);	// Codi OpenGL 1.1
-								//glMaterialfv(GL_FRONT, GL_SPECULAR, materials[quin].specular);	// Coef. Reflexió Especular	// Codi OpenGL 1.1
+								//glMaterialfv(GL_FRONT, GL_SPECULAR, materials[quin].specular);	// Coef. Reflexiï¿½ Especular	// Codi OpenGL 1.1
 								//glMaterialf(GL_FRONT, GL_SHININESS, materials[quin].shininess);	// Codi OpenGL 1.1
 								material.specular[0] = materials[quin].specular[0];
 								material.specular[1] = materials[quin].specular[1];
@@ -214,7 +214,7 @@ void SeleccionaColorMaterial(GLuint sh_programID, CColor c_obj, bool sw_mater[5]
 	glUniform4i(glGetUniformLocation(sh_programID, "sw_intensity"), sw_mater[0], sw_mater[1], sw_mater[2], sw_mater[3]);
 	glUniform1i(glGetUniformLocation(sh_programID, "sw_material"), sw_mater[4]);
 
-// Component de reflectivitat d'emissió de llum del material
+// Component de reflectivitat d'emissiï¿½ de llum del material
 //	glColorMaterial(GL_FRONT, GL_EMISSION);
 	if (sw_mater[0]) {	//glColor4fv(color);
 						//glMaterialfv(GL_FRONT, GL_EMISSION, color);
@@ -301,7 +301,7 @@ void SeleccionaColorMaterial(GLuint sh_programID, CColor c_obj, bool sw_mater[5]
 
 
 // llegir_Material: Llegir propietats de material de d'un fitxer segons l'estructura MATERIAL
-//			Retorna l'estructura MATERIAL llegida i un booleà si s'ha trobat el fitxer [TRUE] o no [FALSE].
+//			Retorna l'estructura MATERIAL llegida i un booleï¿½ si s'ha trobat el fitxer [TRUE] o no [FALSE].
 bool llegir_Material(GLuint sh_programID, char* filename,int index)
 { 
 	FILE *fd;

@@ -1,11 +1,11 @@
-//******** PRACTICA VISUALITZACIÓ GRÀFICA INTERACTIVA (Escola Enginyeria - UAB)
-//******** Entorn bàsic VS2026 MULTIFINESTRA amb OpenGL 4.6, interfície MFC i llibreries GLM
-//******** Enric Martí Gòdia (Setembre 2026)
+//******** PRACTICA VISUALITZACIï¿½ GRï¿½FICA INTERACTIVA (Escola Enginyeria - UAB)
+//******** Entorn bï¿½sic VS2026 MULTIFINESTRA amb OpenGL 4.6, interfï¿½cie MFC i llibreries GLM
+//******** Enric Martï¿½ Gï¿½dia (Setembre 2026)
 // objLoader.cpp: Implements the class COBJModel.
 //
-//	  Versió 2.0:	- Adaptació funcions a crear un VAO per a cada material del fitxer
+//	  Versiï¿½ 2.0:	- Adaptaciï¿½ funcions a crear un VAO per a cada material del fitxer
 //////////////////////////////////////////////////////////////////////////////////////
-//           Wavefront OBJ Loader (C) 2000 Tim C. Schröder
+//           Wavefront OBJ Loader (C) 2000 Tim C. Schrï¿½der
 // -------------------------------------------------------------------
 //    tcs_web@gmx.de / tcs_web@hotmail.com / tcs@thereisnofate.net
 //                 http://glvelocity.demonews.com
@@ -86,7 +86,7 @@ int _stdcall COBJModel::LoadModel(char* szFileName)
 // Open the OBJ file
 ////////////////////////////////////////////////////////////////////////
 	errno = 0;
-	errno = fopen_s(&hFile, szFileName, "r"); // Funció Visual 2005 i 2010
+	errno = fopen_s(&hFile, szFileName, "r"); // Funciï¿½ Visual 2005 i 2010
 	
 // Success ?
 	if (errno != 0)
@@ -487,7 +487,7 @@ CVAO _stdcall COBJModel::RenderToVAOList(const Face* pFaces,
 
 	objVAO.vaoId = 0;	objVAO.vboId = 0;	objVAO.eboId = 0; objVAO.nVertexs = 0; objVAO.nIndices = 0;
 
-	std::vector <double> vertices, colors, normals, textures;		// Definició vectors dinàmics per a vertexs i colors 
+	std::vector <double> vertices, colors, normals, textures;		// Definiciï¿½ vectors dinï¿½mics per a vertexs i colors 
 	vertices.resize(0);		colors.resize(0);	normals.resize(0);		textures.resize(0);// Reinicialitzar vectors
 	
 // Obtenir color actual definit en OpenGL amb glColor();
@@ -703,7 +703,7 @@ CVAO _stdcall COBJModel::RenderToVAOList(const Face* pFaces,
 	glPopAttrib();
 
 // ----------------------- VAO
-// Creació d'un VAO i un VBO i càrrega de la geometria. Guardar identificador VAO identificador VBO a struct CVAO.
+// Creaciï¿½ d'un VAO i un VBO i cï¿½rrega de la geometria. Guardar identificador VAO identificador VBO a struct CVAO.
 	objVAO = load_TRIANGLES_VAO(vertices, normals, colors, textures);
 
 	return objVAO;
@@ -727,7 +727,7 @@ void _stdcall COBJModel::loadToVAOList(const Face* pFaces,
 	CVAO objVAO;
 	objVAO.vaoId = 0;	objVAO.vboId = 0;	objVAO.eboId = 0;	 objVAO.nVertexs = 0; 	objVAO.nIndices = 0;
 
-	std::vector <double> vertices, colors, normals, textures;		// Definició vectors dinàmics per a vertexs i colors 
+	std::vector <double> vertices, colors, normals, textures;		// Definiciï¿½ vectors dinï¿½mics per a vertexs i colors 
 	vertices.resize(0);		colors.resize(0);	normals.resize(0);		textures.resize(0);// Reinicialitzar vectors
 
 	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
@@ -755,7 +755,7 @@ void _stdcall COBJModel::loadToVAOList(const Face* pFaces,
 				{	
 					// Canvi de material per a les cares del fitxer OBJ
 					if (nv > 0) {
-						// Creació d'un VAO i un VBO i càrrega de la geometria. Guardar identificador VAO identificador VBO a struct CVAO.
+						// Creaciï¿½ d'un VAO i un VBO i cï¿½rrega de la geometria. Guardar identificador VAO identificador VBO a struct CVAO.
 						objVAO = load_TRIANGLES_VAO(vertices, normals, colors, textures);
 						Set_VAOList_OBJ(index_VAO, objVAO);
 						index_VAO = index_VAO + 1;
@@ -947,7 +947,7 @@ void _stdcall COBJModel::loadToVAOList(const Face* pFaces,
 	nv = vertices.size();	// Tamany del vector vertices en elements.
 
 	if (nv != 0) 
-	{	// Creació del darrer VAO i un VBO i càrrega de la geometria. Guardar identificador VAO identificador VBO a struct CVAO.
+	{	// Creaciï¿½ del darrer VAO i un VBO i cï¿½rrega de la geometria. Guardar identificador VAO identificador VBO a struct CVAO.
 		objVAO = load_TRIANGLES_VAO(vertices, normals, colors, textures);
 		Set_VAOList_OBJ(index_VAO, objVAO);
 	}
@@ -1303,8 +1303,8 @@ int COBJModel::LoadTexture2(const char szFileName[_MAX_PATH])
 
 	
 // Open the image file for reading
-// file=fopen(filename,"r");					// Funció Visual Studio 6.0
-   errno=fopen_s(&file,szFileName,"r");			// Funció Visual 2005
+// file=fopen(filename,"r");					// Funciï¿½ Visual Studio 6.0
+   errno=fopen_s(&file,szFileName,"r");			// Funciï¿½ Visual 2005
 
 // If the file is empty (or non existent) print an error and return false
 // if (file == NULL)
@@ -1316,8 +1316,8 @@ int COBJModel::LoadTexture2(const char szFileName[_MAX_PATH])
 // Close the image file
  fclose(file);
 
-// SOIL_load_OGL_texture: Funció que llegeix la imatge del fitxer filename
-//				si és compatible amb els formats SOIL (BMP,JPG,GIF,TIF,TGA,etc.)
+// SOIL_load_OGL_texture: Funciï¿½ que llegeix la imatge del fitxer filename
+//				si ï¿½s compatible amb els formats SOIL (BMP,JPG,GIF,TIF,TGA,etc.)
 //				i defineix la imatge com a textura OpenGL retornant l'identificador 
 //				de textura OpenGL.
  iTexture = SOIL_load_OGL_texture
@@ -1366,7 +1366,7 @@ void _stdcall COBJModel::EliminaLlista(int prim_Id)
 	deleteVAOList(prim_Id);
 }
 
-// ------------------------ GESTIÓ VAOLIST
+// ------------------------ GESTIï¿½ VAOLIST
 void _stdcall COBJModel::initVAOList_OBJ()
 {
 	int i;
@@ -1475,8 +1475,9 @@ void _stdcall COBJModel::draw_TriVAO_OBJ(GLuint sh_programID)
 	int i;
 
 	for (i = 0; i <= numMaterials; i++)
-	{	UseMaterial_ShaderID(sh_programID, vMaterials[i]);	// Activació Material i-èssim
+	{	UseMaterial_ShaderID(sh_programID, vMaterials[i]);	// Activaciï¿½ Material i-ï¿½ssim
 		
-		draw_TriVAO_Object_OBJ(i);							// Dibuix objecte i-èssim
+		draw_TriVAO_Object_OBJ(i);							// Dibuix objecte i-ï¿½ssim
 	}
 }
+
