@@ -23,7 +23,7 @@ namespace
 	const wchar_t* const ETIQUETES_PRINCIPAL[6] = { L"MODALITATS", L"NORMES DEL JOC", L"CONTROLS I AJUDA", L"EL MEU PERFIL", L"CREDITS", L"SORTIR DEL JOC" };
 	const wchar_t* const ETIQUETES_PAUSA[6] = { L"CONTINUAR", L"NORMES DEL JOC", L"REINICIAR PARTIDA", L"TORNAR A MODALITATS", L"MENU PRINCIPAL", L"SORTIR DEL JOC" };
 	const wchar_t* const ETIQUETES_FINAL[2] = { L"REVENJA", L"MENÚ PRINCIPAL" };
-	const wchar_t* const ETIQUETA_TORNAR = L"TORNAR";
+	const wchar_t* const ETIQUETA_TORNAR = L"\u2190";
 
 	// ---- Pantalla CONTROLS: tecla / accio ----
 	struct FilaControl { const wchar_t* tecla; const wchar_t* accio; };
@@ -472,6 +472,35 @@ CMenuBillar::Accio CMenuBillar::TeclaPremuda(UINT nChar)
 {
 	const int n = m_pantalla == PANT_PRINCIPAL ? 6 : m_pantalla == PANT_SKINS ? 4 : (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? 4 : m_pantalla == PANT_PAUSA ? 6 : m_pantalla == PANT_VICTORIA ? 2 : 1;
 
+	//per tecla de help 
+	if (nChar == 'H' || nChar == 'h')
+	{
+		switch (m_pasoHelp)
+		{
+		case 0:
+			// Guardamos la pantalla que estaba activa
+			m_pantallaAntesDeHelp = m_pantalla;
+
+			// Primera pulsación: mostrar normas
+			m_pantalla = PANT_NORMES;
+			m_pasoHelp = 1;
+			break;
+
+		case 1:
+			// Segunda pulsación: mostrar controles
+			m_pantalla = PANT_CONTROLS;
+			m_pasoHelp = 2; 
+			break;
+
+		case 2:
+			// Tercera pulsación: volver a la pantalla anterior
+			m_pantalla = m_pantallaAntesDeHelp;
+			m_pasoHelp = 0;
+			break;
+		}
+
+		return ACCIO_CAP;
+	}
 	switch (nChar)
 	{
 	case VK_UP:
@@ -750,7 +779,7 @@ void CMenuBillar::DibuixaPrincipal(const Disseny& d)
 	DibuixaText((m_pantalla == PANT_SELECTOR_NORMES ? L"NORMES" : (m_pantalla == PANT_MODALITATS ? L"JOCS" : TITOL_JOC)), centreX, d.titolY, Px(71.0f, s), true, COLOR_BLANC, 1);
 	DibuixaText(m_pantalla == PANT_SELECTOR_NORMES ? L"TRIA LES NORMES QUE VOLS CONSULTAR" : SUBTITOL_JOC, centreX, d.subtitolY, Px(19.0f, s), true, COLOR_DAURAT, 1);
 	for (int i = 0; i < d.nBotons; ++i)
-		DibuixaBoto(d.boto[i], (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? (i==0 ? L"BILLAR CLASSIC" : i==1 ? L"CHESS BILLIARDS" : i==2 ? L"FOOTBALL BILLIARDS" : L"TORNAR") : ETIQUETES_PRINCIPAL[i], m_anim[i], s);
+		DibuixaBoto(d.boto[i], (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? (i==0 ? L"BILLAR CLASSIC" : i==1 ? L"CHESS BILLIARDS" : i==2 ? L"FOOTBALL BILLIARDS" : L"\u2190") : ETIQUETES_PRINCIPAL[i], m_anim[i], s);
 	Pla(p.x + 44.0f * s, p.y + p.h - 50.0f * s, p.w - 88.0f * s, 1.0f * s, COLOR_LINIA);
 	DibuixaText(AJUDA_PRINCIPAL, centreX, p.y + p.h - 26.0f * s, Px(14.0f, s), false, COLOR_GRIS, 1);
 }

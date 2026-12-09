@@ -87,6 +87,9 @@ public:
 	// Quan s'escull una skin, ExecutaAccioMenu rep ACCIO_SELECCIONA_SKIN i llegeix SkinMostrada().
 	int  SkinMostrada() const { return m_skinMostrada; }
 	void EstableixSkinActiva(int index) { m_skinActiva = index; m_skinMostrada = index; }
+	// Per previsualitzar l'entorn mentre es trien skins
+	bool EnSeleccioSkin() const { return m_pantalla == PANT_SKINS && !m_triaSkinEscacs; }
+	int  SkinActivaMenu() const { return m_skinActiva; }
 	void CarregaPerfils();
 	void DesaPerfils() const;
 
@@ -148,6 +151,8 @@ private:
 
 	// Estat del menu
 	Pantalla m_pantalla = PANT_PRINCIPAL;
+	Pantalla m_pantallaAntesDeHelp = PANT_PRINCIPAL;
+	int m_pasoHelp = 0;
 	int   m_seleccio = 0;				// Boto ressaltat (ratoli o teclat)
 	int   m_premut = -1;				// Boto sobre el qual s'ha premut el ratoli
 	int   m_ultimaOpcio = 0;

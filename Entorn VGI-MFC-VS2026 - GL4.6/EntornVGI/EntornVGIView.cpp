@@ -1062,6 +1062,18 @@ void CEntornVGIView::OnPaint()
 	// Entorn VGI: Activació el contexte OpenGL
 	wglMakeCurrent(m_pDC->GetSafeHdc(), m_hRC);
 
+	// Previsualitzacio en viu de la skin (i del seu entorn) mentre es tria al menu
+	if (MenuActiu() && m_menu.EnSeleccioSkin())
+	{
+		const int mostrada = m_menu.SkinMostrada();
+		if (m_skinBlanca.SkinActual() != mostrada)
+			m_skinBlanca.SeleccionaSkin(mostrada);          // sense DesaPreferencia()
+	}
+	else if (MenuActiu() && m_skinBlanca.SkinActual() != m_menu.SkinActivaMenu())
+	{
+		m_skinBlanca.SeleccionaSkin(m_menu.SkinActivaMenu());   // en sortir amb TORNAR
+	}
+
 	// EntornVGI: FPS
 	beginFrame = clock();	// Iniciar Rellotge per a FPS.
 
