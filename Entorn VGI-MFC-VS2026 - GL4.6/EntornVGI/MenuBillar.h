@@ -173,6 +173,7 @@ private:
     bool m_normesEscacs = false;
     bool m_normesFutbol = false;
     bool m_normesDesDeSelector = false;
+	int m_modalitatDespresNormes = -1;
 	int m_finalEscacs = 0;
 	ULONGLONG m_iniciVictoriaEscacs = 0;
 	int   m_guanyador = 0;			// Opcio del menu principal d'on venim (per tornar-hi)

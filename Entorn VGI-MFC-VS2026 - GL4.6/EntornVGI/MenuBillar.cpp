@@ -365,8 +365,19 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 			for (float& a : m_anim) a = 0.0f;
 			return ACCIO_CAP;
 		}
-		if (index == 1) return ACCIO_ESCACS;
-		if (index == 2) return ACCIO_FUTBOL;
+		if (index == 1 || index == 2)
+		{
+			m_normesEscacs = (index == 1);
+			m_normesFutbol = (index == 2);
+
+			m_modalitatDespresNormes = index;
+			m_pasoHelp = 1;
+			m_pantalla = PANT_NORMES;
+			m_seleccio = 0;
+			m_premut = -1;
+
+			return ACCIO_CAP;
+		}
 		if (index == 3) TornaEnrere();
 		return ACCIO_CAP;
 	}
@@ -384,7 +395,7 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 		return ACCIO_CAP;
 	}
 
-	if (m_pantalla == PANT_NORMES && m_normesEscacs)
+	if (m_pantalla == PANT_NORMES)
 	{
 		const bool desDePausa = m_pasoHelp >= 10;
 		int pagina = desDePausa ? m_pasoHelp - 10 : m_pasoHelp;
@@ -403,12 +414,35 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 			else { m_pasoHelp = 0; return ACCIO_CONTINUAR; }
 			return ACCIO_CAP;
 		}
-		if (index == 2) // Comencar / tancar guia
+		if (index == 2) // Comencar
 		{
 			m_pasoHelp = 0;
-			if (desDePausa) TornaEnrere();
-			else return ACCIO_CONTINUAR;
-			return ACCIO_CAP;
+
+			if (desDePausa)
+			{
+				TornaEnrere();
+				return ACCIO_CAP;
+			}
+
+			if (m_modalitatDespresNormes == 0)
+			{
+				m_modalitatDespresNormes = -1;
+				return ACCIO_JUGAR_AMB_SKIN;
+			}
+
+			if (m_modalitatDespresNormes == 1)
+			{
+				m_modalitatDespresNormes = -1;
+				return ACCIO_ESCACS;
+			}
+
+			if (m_modalitatDespresNormes == 2)
+			{
+				m_modalitatDespresNormes = -1;
+				return ACCIO_FUTBOL;
+			}
+
+			return ACCIO_CONTINUAR;
 		}
 		return ACCIO_CAP;
 	}
@@ -443,7 +477,21 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 		else if (index == 1 && n > 0) m_skinMostrada = (m_skinMostrada + 1) % n;
 		else if (index == 2)
 		{
-			if (m_skinsAbansDeJugar) return ACCIO_JUGAR_AMB_SKIN;
+			if (m_skinsAbansDeJugar)
+			{
+				m_modalitatDespresNormes = 0;
+				m_skinsAbansDeJugar = false;
+
+				m_normesEscacs = false;
+				m_normesFutbol = false;
+
+				m_pasoHelp = 1;
+				m_pantalla = PANT_NORMES;
+				m_seleccio = 0;
+				m_premut = -1;
+
+				return ACCIO_CAP;
+			}
 			if (m_skinMostrada != m_skinActiva)
 			{
 				m_skinActiva = m_skinMostrada;
@@ -548,7 +596,7 @@ CMenuBillar::Accio CMenuBillar::TeclaPremuda(UINT nChar)
 	case VK_ESCAPE:
 	case VK_BACK:
 		if (m_pantalla == PANT_PAUSA) return ACCIO_CONTINUAR;
-		if (m_pantalla == PANT_NORMES && m_normesEscacs && m_pasoHelp > 0 && m_pasoHelp < 10) {
+		if (m_pantalla == PANT_NORMES && m_pasoHelp > 0 && m_pasoHelp < 10) {
 			m_pasoHelp = 0; return ACCIO_CONTINUAR;
 		}
 		if (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES || m_pantalla == PANT_NORMES || m_pantalla == PANT_CONTROLS || m_pantalla == PANT_CREDITS || m_pantalla == PANT_PERFIL || m_pantalla == PANT_SKINS) TornaEnrere();
@@ -623,7 +671,7 @@ void CMenuBillar::CalculaDisseny(int w, int h, Disseny& d) const
 	{
 		const bool controls = (m_pantalla == PANT_CONTROLS);
 		const bool credits = (m_pantalla == PANT_CREDITS);
-		const bool guiaEscacs = m_pantalla == PANT_NORMES && m_normesEscacs;
+		const bool guiaEscacs = m_pantalla == PANT_NORMES; // guia paginada per a totes les modalitats
 		const float contingut = controls ? N_CONTROLS * ALTURA_FILA_CONTROLS :
 			credits ? AlturaContingutCredits() : m_pantalla == PANT_NORMES ? 330.0f : 250.0f;
 		const float amplada = (controls ? 1000.0f : guiaEscacs ? 900.0f : 760.0f) * s;
@@ -837,164 +885,298 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 {
 	const float s = d.s;
 	const Rect& p = d.panell;
-	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);
-	DibuixaText(L"GUIA DE JOC", d.w * 0.5f, p.y + 47.0f * s, Px(39.0f, s), true, COLOR_DAURAT, 1);
-	DibuixaText(L"ESCACS BILLAR", d.w * 0.5f, p.y + 76.0f * s, Px(14.0f, s), true, COLOR_GRIS, 1);
-	Pla(p.x + 42.0f * s, p.y + 101.0f * s, p.w - 84.0f * s, 2.0f * s, COLOR_LINIA);
+	const float cx = d.w * 0.5f;
+	const float gold[4] = { 0.91f,0.72f,0.36f,1.0f };
+	const float goldSoft[4] = { 0.53f,0.40f,0.20f,1.0f };
+	const float ivory[4] = { 0.94f,0.94f,0.88f,1.0f };
+	const float muted[4] = { 0.62f,0.70f,0.65f,1.0f };
+	const float deep[4] = { 0.035f,0.105f,0.080f,1.0f };
+	const float card[4] = { 0.065f,0.17f,0.13f,1.0f };
+	const float card2[4] = { 0.085f,0.205f,0.155f,1.0f };
+	const float edge[4] = { 0.22f,0.38f,0.29f,1.0f };
+	const float blue[4] = { 0.23f,0.43f,0.78f,1.0f };
+	const float red[4] = { 0.72f,0.25f,0.22f,1.0f };
+	const float verd[4] = { 0.43f,0.86f,0.57f,1.0f };
 
-	if (m_normesEscacs)
+	const bool chess = m_normesEscacs;
+	const bool football = m_normesFutbol;
+	const int page = (std::max)(1, (std::min)(4, m_pasoHelp >= 10 ? m_pasoHelp - 10 : m_pasoHelp));
+	const wchar_t* mode = chess ? L"CHESS BILLIARDS" : (football ? L"FOOTBALL BILLIARDS" : L"BILLAR CLÀSSIC");
+
+	// Main surface and subtle inset border.
+	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 24.0f * s, 2.0f * s);
+	Rect inner = { p.x + 8 * s,p.y + 8 * s,p.w - 16 * s,p.h - 16 * s };
+	RectArrodonit(inner, deep, edge, 19 * s, 0.8f * s);
+
+	// Header: brand, mode tag and title.
+	DibuixaText(L"GUIA DE JOC", p.x + 38 * s, p.y + 39 * s, Px(28 * s, 1), true, gold, 0);
+	RectArrodonit(Rect{ p.x + p.w - 218 * s,p.y + 20 * s,178 * s,28 * s }, card2, edge, 13 * s, 0.7f * s);
+	DibuixaText(mode, p.x + p.w - 129 * s, p.y + 34 * s, Px(10 * s, 1), true, ivory, 1);
+	DibuixaText(L"Tot el que necessites per jugar millor", p.x + 38 * s, p.y + 68 * s, Px(13 * s, 1), false, muted, 0);
+
+	// Four-stage progress navigation.
+	const float navY = p.y + 91 * s, navX = p.x + 38 * s, navW = p.w - 76 * s;
+	const float gap = 8 * s, tabW = (navW - 3 * gap) / 4;
+	const wchar_t* tabs[4] = { L"01  OBJECTIU",L"02  JUGADA",L"03  PUNTS",L"04  FALTES" };
+	for (int i = 0; i < 4; ++i) {
+		const bool active = (i + 1) == page;
+		const float* bg = active ? gold : card;
+		const float* fg = active ? deep : muted;
+		RectArrodonit(Rect{ navX + i * (tabW + gap),navY,tabW,30 * s }, bg, active ? gold : edge, 9 * s, 0.8 * s);
+		DibuixaText(tabs[i], navX + i * (tabW + gap) + tabW * 0.5f, navY + 15 * s, Px(10 * s, 1), true, fg, 1);
+	}
+
+	const wchar_t* chessTitle[4] = { L"COM ES GUANYA",L"LES PECES",L"PUNTUACIÓ",L"FALTES I PENALITZACIONS" };
+	const wchar_t* footballTitle[4] = { L"OBJECTIU DEL PARTIT",L"SELECCIÓ I TIR",L"COM MARCAR",L"CONTROLS DE CÀMERA" };
+	const wchar_t* classicTitle[4] = { L"OBJECTIU I BOLES",L"TORNS DE JOC",L"FALTES",L"BLANCA I BOLA NEGRA" };
+	const wchar_t* title = chess ? chessTitle[page - 1] : (football ? footballTitle[page - 1] : classicTitle[page - 1]);
+	DibuixaText(title, p.x + 40 * s, p.y + 151 * s, Px(22 * s, 1), true, ivory, 0);
+
+	// Content stage: a dedicated illustrated panel plus three concise rule cards.
+	const Rect body = { p.x + 32 * s,p.y + 172 * s,p.w - 64 * s,344 * s };
+	RectArrodonit(body, card, edge, 17 * s, 1 * s);
+	const Rect art = { body.x + 14 * s,body.y + 14 * s,196 * s,body.h - 28 * s };
+	RectArrodonit(art, card2, edge, 13 * s, 0.8 * s);
+
+	const float ax = art.x + art.w * 0.5f;
+	const float ay = art.y + art.h * 0.43f;
+
+	// Bespoke vector-style illustration for each mode.
+
+	// Il·lustracio diferent per a cadascuna de les quatre pestanyes.
+	const float pocket[4] = { 0.018f,0.035f,0.027f,1.0f };
+
+	if (page == 1)
 	{
-		const bool desDePausa = m_pasoHelp >= 10;
-		const int pagina = (std::max)(1, (std::min)(4, desDePausa ? m_pasoHelp - 10 : m_pasoHelp));
-		const wchar_t* titols[4] = {
-			L"OBJECTIU DE LA PARTIDA", L"CONEIX LES PECES", L"PUNTUACIÓ I TIRS", L"FALTES I PENALITZACIONS"
-		};
-		const Rect targeta{ p.x + 52.0f * s,p.y + 174.0f * s,p.w - 104.0f * s,354.0f * s };
-		const float fons[4] = { 0.055f,0.16f,0.12f,0.98f };
-		const float vora[4] = { 0.24f,0.39f,0.28f,1.0f };
-		RectArrodonit(targeta, fons, vora, 16.0f * s, 1.2f * s);
-		DibuixaText(titols[pagina - 1], d.w * 0.5f, p.y + 145.0f * s, Px(25.0f, s), true, COLOR_DAURAT, 1);
+		// OBJECTIU: representacio de la zona de joc.
+		if (chess)
+		{
+			const float sq = 25 * s;
+			const float bx = ax - 50 * s;
+			const float by = ay - 50 * s;
 
-		// Columna d'icona: pictogrames construïts amb primitives del mateix menú.
-		const Rect icona{ targeta.x + 28.0f * s,targeta.y + 34.0f * s,150.0f * s,286.0f * s };
-		const float fonsIcona[4] = { 0.08f,0.22f,0.16f,1.0f };
-		const float voraIcona[4] = { 0.35f,0.52f,0.36f,1.0f };
-		RectArrodonit(icona, fonsIcona, voraIcona, 14.0f * s, 1.0f * s);
-		const float daurat[4] = { 0.92f,0.72f,0.34f,1.0f };
-		const float clar[4] = { 0.94f,0.92f,0.82f,1.0f };
-		const float verd[4] = { 0.28f,0.66f,0.44f,1.0f };
-		const float gris[4] = { 0.48f,0.57f,0.52f,1.0f };
-		auto caixa = [&](float x, float y, float w, float h, const float c[4]) { Pla(x, y, w, h, c); };
-		const float cx = icona.x + icona.w * 0.5f;
-		if (pagina == 1) // Rei: corona, cos i base
-		{
-			caixa(cx - 34 * s, icona.y + 94 * s, 68 * s, 10 * s, daurat);
-			caixa(cx - 27 * s, icona.y + 69 * s, 54 * s, 27 * s, clar);
-			caixa(cx - 39 * s, icona.y + 58 * s, 78 * s, 8 * s, daurat);
-			caixa(cx - 29 * s, icona.y + 108 * s, 58 * s, 48 * s, clar);
-			caixa(cx - 43 * s, icona.y + 158 * s, 86 * s, 10 * s, daurat);
-			caixa(cx - 51 * s, icona.y + 174 * s, 102 * s, 12 * s, daurat);
-			caixa(cx - 5 * s, icona.y + 43 * s, 10 * s, 18 * s, daurat);
-			caixa(cx - 17 * s, icona.y + 48 * s, 34 * s, 7 * s, daurat);
-			DibuixaText(L"REI", cx, icona.y + 225 * s, Px(20 * s, 1), true, clar, 1);
-		}
-		else if (pagina == 2) // Quatre peces representades com fitxes
-		{
-			const wchar_t* peces[4] = { L"P",L"T",L"A",L"C" };
-			const wchar_t* noms[4] = { L"PEÓ",L"TORRE",L"ALFIL",L"CAVALL" };
-			for (int i = 0; i < 4; ++i)
-			{
-				const float yy = icona.y + (34.0f + i * 58.0f) * s;
-				RectArrodonit(Rect{ cx - 24 * s,yy,48 * s,42 * s }, i == 0 ? verd : daurat, gris, 8 * s, 1 * s);
-				DibuixaText(peces[i], cx, yy + 21 * s, Px(23 * s, 1), true, i == 0 ? clar : COLOR_PANELL, 1);
-				DibuixaText(noms[i], cx, yy + 51 * s, Px(10 * s, 1), true, clar, 1);
-			}
-		}
-		else if (pagina == 3) // Monedes / comptador de tirs
-		{
-			for (int i = 0; i < 3; ++i)
-			{
-				const float yy = icona.y + (52.0f + i * 70.0f) * s;
-				RectArrodonit(Rect{ cx - 34 * s,yy,68 * s,48 * s }, daurat, gris, 18 * s, 1.2f * s);
-				DibuixaText(i == 0 ? L"+3" : i == 1 ? L"+2" : L"+1", cx, yy + 24 * s, Px(22 * s, 1), true, COLOR_PANELL, 1);
-			}
-			DibuixaText(L"PUNTS", cx, icona.y + 278 * s, Px(14 * s, 1), true, clar, 1);
-		}
-		else // Senyal d'advertiment
-		{
-			RectArrodonit(Rect{ cx - 43 * s,icona.y + 78 * s,86 * s,112 * s }, daurat, gris, 18 * s, 1.2f * s);
-			caixa(cx - 5 * s, icona.y + 101 * s, 10 * s, 49 * s, COLOR_PANELL);
-			RectArrodonit(Rect{ cx - 6 * s,icona.y + 160 * s,12 * s,12 * s }, COLOR_PANELL, COLOR_PANELL, 6 * s, 0.5f * s);
-			DibuixaText(L"ATENCIÓ", cx, icona.y + 225 * s, Px(16 * s, 1), true, clar, 1);
-		}
+			for (int row = 0; row < 4; ++row)
+				for (int col = 0; col < 4; ++col)
+					Pla(bx + col * sq, by + row * sq, sq, sq,
+						((row + col) % 2 == 0) ? ivory : deep);
 
-		// Text de cada pas en blocs curts, alineats a l'esquerra i sense superposar-se.
-		const float tx = icona.x + icona.w + 30.0f * s;
-		const float tw = targeta.x + targeta.w - 30.0f * s - tx;
-		auto cap = [&](const wchar_t* t, float y) { DibuixaText(t, tx, y, Px(17.0f, s), true, COLOR_DAURAT, 0); };
-		auto lin = [&](const wchar_t* t, float y) { DibuixaText(t, tx, y, Px(16.0f, s), false, COLOR_BLANC, 0); };
-		auto fila = [&](float y, const wchar_t* etiqueta, const wchar_t* valor) {
-			RectArrodonit(Rect{ tx,y - 16 * s,tw,34 * s }, fonsIcona, voraIcona, 7 * s, 0.7f * s);
-			DibuixaText(etiqueta, tx + 12 * s, y, Px(15 * s, 1), true, clar, 0);
-			DibuixaText(valor, tx + tw - 12 * s, y, Px(16 * s, 1), true, daurat, 2);
-			};
-		if (pagina == 1)
-		{
-			cap(L"COM ES GUANYA", targeta.y + 62 * s);
-			lin(L"Has d'embocar el rei de l'equip rival", targeta.y + 108 * s);
-			lin(L"amb un tir legal.", targeta.y + 136 * s);
-			cap(L"PROTECCIÓ DEL REI", targeta.y + 202 * s);
-			lin(L"El rei queda protegit mentre el seu equip", targeta.y + 246 * s);
-			lin(L"conservi almenys dues peces al tauler.", targeta.y + 274 * s);
+			RectArrodonit(Rect{ ax - 12 * s,ay - 12 * s,24 * s,24 * s },
+				gold, gold, 12 * s, 0);
+			DibuixaText(L"REI", ax, by + 4 * sq + 28 * s,
+				Px(14 * s, 1), true, gold, 1);
 		}
-		else if (pagina == 2)
+		else if (football)
 		{
-			cap(L"CADA PEÇA ES MOU D'UNA MANERA", targeta.y + 55 * s);
-			fila(targeta.y + 112 * s, L"PEÓ", L"LLEUGER");
-			fila(targeta.y + 164 * s, L"TORRE", L"PESADA");
-			fila(targeta.y + 216 * s, L"ALFIL", L"LLISCANT");
-			fila(targeta.y + 268 * s, L"CAVALL", L"REBOTADOR");
-		}
-		else if (pagina == 3)
-		{
-			cap(L"PUNTS PER CADA PEÇA RIVAL QUE EMBOQUES", targeta.y + 55 * s);
-			fila(targeta.y + 112 * s, L"DAMA", L"+3 PUNTS");
-			fila(targeta.y + 164 * s, L"TORRE", L"+2 PUNTS");
-			fila(targeta.y + 216 * s, L"PEÓ · ALFIL · CAVALL", L"+1 PUNT");
-			cap(L"TENS UN MÀXIM DE 4 TIRS PER TORN", targeta.y + 286 * s);
+			RectArrodonit(Rect{ art.x + 18 * s,ay - 65 * s,art.w - 36 * s,130 * s },
+				deep, edge, 9 * s, 1 * s);
+			Pla(ax, ay - 63 * s, 2 * s, 126 * s, ivory);
+			RectArrodonit(Rect{ ax - 14 * s,ay - 14 * s,28 * s,28 * s },
+				gold, ivory, 14 * s, 1 * s);
+			RectArrodonit(Rect{ art.x + 22 * s,ay - 20 * s,15 * s,40 * s },
+				ivory, ivory, 3 * s, 0);
+			RectArrodonit(Rect{ art.x + art.w - 37 * s,ay - 20 * s,15 * s,40 * s },
+				ivory, ivory, 3 * s, 0);
+			DibuixaText(L"PORTERIA", ax, art.y + art.h - 36 * s,
+				Px(12 * s, 1), true, gold, 1);
 		}
 		else
 		{
-			cap(L"ÉS FALTA QUAN...", targeta.y + 52 * s);
-			lin(L"Emboces la bola blanca.", targeta.y + 91 * s);
-			lin(L"El primer contacte és amb una peça pròpia.", targeta.y + 120 * s);
-			cap(L"PENALITZACIÓ", targeta.y + 174 * s);
-			lin(L"El rival rep la blanca a la mà i té 2 tirs.", targeta.y + 213 * s);
-			cap(L"DERROTA IMMEDIATA", targeta.y + 267 * s);
-			lin(L"Si emboces el teu rei, o el rival fent falta.", targeta.y + 301 * s);
-		}
+			RectArrodonit(Rect{ art.x + 18 * s,ay - 58 * s,art.w - 36 * s,116 * s },
+				verd, edge, 12 * s, 2 * s);
 
-		// Progrés i botons ocupen una franja separada, sempre dins del panell.
-		const float amplePas = 30.0f * s, separacio = 9.0f * s;
-		const float ampleTotal = 4.0f * amplePas + 3.0f * separacio;
-		const float inici = d.w * 0.5f - ampleTotal * 0.5f;
-		for (int i = 0; i < 4; ++i)
-		{
-			const float c[4] = { i + 1 == pagina ? 0.95f : 0.22f,i + 1 == pagina ? 0.72f : 0.27f,i + 1 == pagina ? 0.28f : 0.22f,1.0f };
-			Pla(inici + i * (amplePas + separacio), p.y + 548.0f * s, amplePas, 4.0f * s, c);
+			const float pxs[4] = { art.x + 24 * s,art.x + art.w - 24 * s,
+				art.x + 24 * s,art.x + art.w - 24 * s };
+			const float pys[4] = { ay - 52 * s,ay - 52 * s,ay + 52 * s,ay + 52 * s };
+
+			for (int i = 0; i < 4; ++i)
+				RectArrodonit(Rect{ pxs[i] - 6 * s,pys[i] - 6 * s,12 * s,12 * s },
+					pocket, pocket, 6 * s, 0);
+
+			RectArrodonit(Rect{ ax - 40 * s,ay - 10 * s,20 * s,20 * s },
+				ivory, ivory, 10 * s, 0);
+			RectArrodonit(Rect{ ax + 4 * s,ay - 10 * s,20 * s,20 * s },
+				gold, gold, 10 * s, 0);
+			DibuixaText(L"OBJECTIU", ax, art.y + art.h - 36 * s,
+				Px(12 * s, 1), true, gold, 1);
 		}
-		DibuixaText(L"PAS " + std::to_wstring(pagina) + L" / 4", d.w * 0.5f, p.y + 563.0f * s, Px(12.0f, s), true, COLOR_GRIS, 1);
-		DibuixaBoto(d.boto[0], L"←", m_anim[0], s);
-		DibuixaBoto(d.boto[1], pagina < 4 ? L"SEGÜENT  →" : L"COMENÇAR", m_anim[1], s);
-		DibuixaBoto(d.boto[2], L"SALTAR", m_anim[2], s);
-		return;
+	}
+	else if (page == 2)
+	{
+		// JUGADA: representacio del moviment.
+		if (chess)
+		{
+			RectArrodonit(Rect{ ax - 55 * s,ay - 48 * s,110 * s,96 * s },
+				deep, edge, 10 * s, 1 * s);
+
+			Pla(ax - 35 * s, ay + 15 * s, 70 * s, 3 * s, gold);
+			RectArrodonit(Rect{ ax - 43 * s,ay - 38 * s,22 * s,22 * s },
+				ivory, ivory, 4 * s, 0);
+			RectArrodonit(Rect{ ax + 20 * s,ay + 10 * s,22 * s,22 * s },
+				gold, gold, 4 * s, 0);
+			DibuixaText(L"MOVIMENT", ax, art.y + art.h - 36 * s,
+				Px(12 * s, 1), true, gold, 1);
+		}
+		else if (football)
+		{
+			Pla(ax - 55 * s, ay, 110 * s, 3 * s, gold);
+			RectArrodonit(Rect{ ax - 55 * s,ay - 12 * s,24 * s,24 * s },
+				blue, ivory, 12 * s, 1 * s);
+			RectArrodonit(Rect{ ax + 30 * s,ay - 12 * s,24 * s,24 * s },
+				gold, ivory, 12 * s, 1 * s);
+			Pla(ax - 25 * s, ay - 28 * s, 50 * s, 2 * s, ivory);
+			DibuixaText(L"TIR", ax, art.y + art.h - 36 * s,
+				Px(14 * s, 1), true, gold, 1);
+		}
+		else
+		{
+			RectArrodonit(Rect{ art.x + 18 * s,ay - 48 * s,art.w - 36 * s,96 * s },
+				verd, edge, 10 * s, 1 * s);
+			RectArrodonit(Rect{ ax - 55 * s,ay - 10 * s,20 * s,20 * s },
+				ivory, ivory, 10 * s, 0);
+			RectArrodonit(Rect{ ax + 28 * s,ay - 10 * s,20 * s,20 * s },
+				gold, gold, 10 * s, 0);
+			Pla(ax - 65 * s, ay - 32 * s, 125 * s, 2 * s, gold);
+			DibuixaText(L"EL TORN", ax, art.y + art.h - 36 * s,
+				Px(12 * s, 1), true, gold, 1);
+		}
+	}
+	else if (page == 3)
+	{
+		// PUNTS: representacio de la puntuacio.
+		RectArrodonit(Rect{ ax - 65 * s,ay - 48 * s,130 * s,96 * s },
+			deep, edge, 12 * s, 1 * s);
+
+		DibuixaText(chess ? L"PUNTS" : (football ? L"GOLS" : L"MARCADOR"),
+			ax, ay - 25 * s, Px(15 * s, 1), true, gold, 1);
+
+		RectArrodonit(Rect{ ax - 48 * s,ay - 10 * s,40 * s,35 * s },
+			card2, edge, 7 * s, 1 * s);
+		RectArrodonit(Rect{ ax + 8 * s,ay - 10 * s,40 * s,35 * s },
+			card2, edge, 7 * s, 1 * s);
+
+		DibuixaText(L"1", ax - 28 * s, ay + 8 * s,
+			Px(20 * s, 1), true, ivory, 1);
+		DibuixaText(L"2", ax + 28 * s, ay + 8 * s,
+			Px(20 * s, 1), true, ivory, 1);
+
+		DibuixaText(chess ? L"VALOR DE PECES" :
+			(football ? L"MARCADOR" : L"PUNTUACIÓ"),
+			ax, art.y + art.h - 36 * s, Px(11 * s, 1), true, gold, 1);
+	}
+	else
+	{
+		// FALTES: senyal d'advertiment.
+		RectArrodonit(Rect{ ax - 55 * s,ay - 48 * s,110 * s,96 * s },
+			deep, edge, 12 * s, 1 * s);
+
+		RectArrodonit(Rect{ ax - 20 * s,ay - 35 * s,40 * s,60 * s },
+			red, red, 12 * s, 0);
+		Pla(ax - 3 * s, ay - 23 * s, 6 * s, 27 * s, ivory);
+		RectArrodonit(Rect{ ax - 3 * s,ay + 12 * s,6 * s,6 * s },
+			ivory, ivory, 3 * s, 0);
+
+		DibuixaText(chess ? L"PROTEGEIX EL REI" :
+			(football ? L"EVITA LA FALTA" : L"VIGILA LES FALTES"),
+			ax, art.y + art.h - 36 * s, Px(10 * s, 1), true, gold, 1);
 	}
 
-	const wchar_t* futbol[] = {
-		L"OBJECTIU: marca cinc gols a la porteria rival.",
-		L"Equip blau a l'esquerra, equip vermell a la dreta.",
-		L"Clic sobre fitxa pròpia, Q/E o fletxes: selecciona.",
-		L"Ratolí o A / D: apunta el tac.",
-		L"ESPAI o clic i arrossega: carrega. Deixa anar: tira.",
-		L"Només la pilota blanca i negra pot marcar gol.",
-		L"Després del tir, el torn passa al rival.",
-		L"Canvi de torn cada tir. Gol: formació inicial.",
-		L"1: càmera de tir. 2: superior. R: reiniciar. ESC: pausa."
-	};
-	const wchar_t* linies[] = {
-		L"OBJECTIU: emboca les boles del teu grup i la negra.",
-		L"Llises: 1-7. Ratllades: 9-15. Negra: 8.",
-		L"Si emboces una bola legal, continues tirant.",
-		L"FALTA: entra la blanca -> el rival té DOS TIRS.",
-		L"FALTA: no toques cap bola -> el rival té DOS TIRS.",
-		L"FALTA: primer contacte incorrecte -> DOS TIRS.",
-		L"FALTA: ni embocada ni banda posterior -> DOS TIRS.",
-		L"Si emboques la blanca: recol·locació a la línia (ratolí o I/K).",
-		L"Negra prematura o amb falta: partida perduda."
-	};
-	for (int i = 0; i < 9; ++i)
-		DibuixaText(m_normesFutbol ? futbol[i] : linies[i], p.x + 45.0f * s, p.y + (120.0f + i * 36.0f) * s, Px(20.0f, s), false, COLOR_BLANC, 0);
+	// Peu de la il·lustracio.
+	Pla(art.x + 18 * s, art.y + art.h - 64 * s,
+		art.w - 36 * s, 1 * s, edge);
+
+	DibuixaText(
+		page == 1 ? L"OBJECTIU DEL JOC" :
+		(page == 2 ? L"COM FER LA JUGADA" :
+			(page == 3 ? L"COM ACONSEGUIR PUNTS" : L"EVITA LES PENALITZACIONS")),
+		ax, art.y + art.h - 48 * s, Px(9 * s, 1), true, muted, 1);
+
+	const float tx = art.x + art.w + 16 * s;
+	const float tw = body.x + body.w - 14 * s - tx;
+	auto ruleCard = [&](float y, int number, const wchar_t* heading, const wchar_t* line1, const wchar_t* line2) {
+		Rect r = { tx,y,tw,94 * s };
+		RectArrodonit(Rect{ r.x,r.y + 3 * s,r.w,r.h }, deep, deep, 11 * s, 0);
+		RectArrodonit(r, card2, edge, 11 * s, 0.8 * s);
+		RectArrodonit(Rect{ r.x + 12 * s,r.y + 15 * s,30 * s,30 * s }, gold, gold, 9 * s, 0);
+		wchar_t n[3] = { (wchar_t)(L'0' + number),0,0 };
+		DibuixaText(n, r.x + 27 * s, r.y + 30 * s, Px(14 * s, 1), true, deep, 1);
+		DibuixaText(heading, r.x + 53 * s, r.y + 29 * s, Px(13 * s, 1), true, gold, 0);
+		DibuixaText(line1, r.x + 14 * s, r.y + 58 * s, Px(12 * s, 1), false, ivory, 0);
+		if (line2 && line2[0]) DibuixaText(line2, r.x + 14 * s, r.y + 77 * s, Px(12 * s, 1), false, muted, 0);
+		};
+
+	if (chess) {
+		if (page == 1) {
+			ruleCard(body.y + 14 * s, 1, L"OBJECTIU", L"Emboca el rei rival amb un tir legal.", L"");
+			ruleCard(body.y + 121 * s, 2, L"PROTECCIÓ", L"El rei queda protegit fins que el seu", L"equip perd dues peces.");
+			ruleCard(body.y + 228 * s, 3, L"CONSELL", L"Busca un contacte net abans de tirar.", L"Una falta pot decidir la partida.");
+		}
+		else if (page == 2) {
+			ruleCard(body.y + 14 * s, 1, L"PEÓ", L"És una peça lleugera.", L"");
+			ruleCard(body.y + 121 * s, 2, L"TORRE I ALFIL", L"La torre és pesada; l'alfil llisca.", L"");
+			ruleCard(body.y + 228 * s, 3, L"CAVALL", L"Rebota quan col·lideix amb altres peces.", L"");
+		}
+		else if (page == 3) {
+			ruleCard(body.y + 14 * s, 1, L"DAMA", L"Embotar-la suma 3 punts.", L"");
+			ruleCard(body.y + 121 * s, 2, L"TORRE", L"Embotar-la suma 2 punts.", L"");
+			ruleCard(body.y + 228 * s, 3, L"ALTRES PECES", L"Peó, alfil i cavall: 1 punt.", L"Màxim de 4 tirs per torn.");
+		}
+		else {
+			ruleCard(body.y + 14 * s, 1, L"ÉS FALTA SI...", L"Emboques la blanca o toques primer", L"una peça del teu equip.");
+			ruleCard(body.y + 121 * s, 2, L"PENALITZACIÓ", L"El rival rep la blanca en mà i té", L"dos tirs.");
+			ruleCard(body.y + 228 * s, 3, L"DERROTA", L"Si emboces el teu rei o el rival amb falta.", L"");
+		}
+	}
+	else if (football) {
+		if (page == 1) {
+			ruleCard(body.y + 14 * s, 1, L"OBJECTIU", L"Marca cinc gols a la porteria rival.", L"");
+			ruleCard(body.y + 121 * s, 2, L"ELS EQUIPS", L"Blau a l'esquerra i vermell a la dreta.", L"");
+			ruleCard(body.y + 228 * s, 3, L"QUI MARCA?", L"Només la pilota blanca i negra", L"pot entrar a porteria.");
+		}
+		else if (page == 2) {
+			ruleCard(body.y + 14 * s, 1, L"SELECCIONA", L"Clica una fitxa del teu equip.", L"");
+			ruleCard(body.y + 121 * s, 2, L"CANVIA DE JUGADOR", L"Fletxes amunt/avall o Q/E.", L"");
+			ruleCard(body.y + 228 * s, 3, L"APUNTA", L"Ratolí o A/D per orientar el tac.", L"");
+		}
+		else if (page == 3) {
+			ruleCard(body.y + 14 * s, 1, L"CARREGA", L"Mantén ESPAI o clica i arrossega.", L"");
+			ruleCard(body.y + 121 * s, 2, L"DISPARA", L"Deixa anar per executar el tir.", L"");
+			ruleCard(body.y + 228 * s, 3, L"CANVI DE TORN", L"Després de cada tir juga el rival.", L"El gol reinicia la formació.");
+		}
+		else {
+			ruleCard(body.y + 14 * s, 1, L"CÀMERA DE TIR", L"Prem 1 per veure la jugada des del tac.", L"");
+			ruleCard(body.y + 121 * s, 2, L"VISTA SUPERIOR", L"Prem 2 per veure tot el camp.", L"");
+			ruleCard(body.y + 228 * s, 3, L"ALTRES ACCIONS", L"R reinicia · ESC obre la pausa.", L"");
+		}
+	}
+	else {
+		if (page == 1) {
+			ruleCard(body.y + 14 * s, 1, L"OBJECTIU", L"Emboca les boles del teu grup i", L"acaba amb la bola negra (8).");
+			ruleCard(body.y + 121 * s, 2, L"LLISES", L"Boles de l'1 al 7.", L"");
+			ruleCard(body.y + 228 * s, 3, L"RATLLADES", L"Boles del 9 al 15.", L"");
+		}
+		else if (page == 2) {
+			ruleCard(body.y + 14 * s, 1, L"CONTINUES", L"Si emboces legalment una bola", L"del teu grup.");
+			ruleCard(body.y + 121 * s, 2, L"CANVIA EL TORN", L"Si no emboces cap bola del teu grup.", L"");
+			ruleCard(body.y + 228 * s, 3, L"FINAL", L"Quan no en queden, toca embocar", L"la bola negra.");
+		}
+		else if (page == 3) {
+			ruleCard(body.y + 14 * s, 1, L"BLANCA A LA TRONERA", L"Si la blanca cau dins una tronera.", L"");
+			ruleCard(body.y + 121 * s, 2, L"CONTACTE IL·LEGAL", L"No toques cap bola o toques primer", L"una bola de l'altre grup.");
+			ruleCard(body.y + 228 * s, 3, L"SENSE BANDA", L"Cap bola cau ni arriba a tocar banda.", L"");
+		}
+		else {
+			ruleCard(body.y + 14 * s, 1, L"RECOL·LOCA", L"Després d'embocar la blanca, posa-la", L"a la zona permesa amb el ratolí o I/K.");
+			ruleCard(body.y + 121 * s, 2, L"BOLA NEGRA", L"Només la pots embocar quan ja has", L"acabat amb el teu grup.");
+			ruleCard(body.y + 228 * s, 3, L"PARTIDA PERDUDA", L"Negra prematura o amb falta.", L"");
+		}
+	}
+
+	// Footer with page status and clean button row.
+	Pla(p.x + 32 * s, p.y + 530 * s, p.w - 64 * s, 1 * s, edge);
+	DibuixaText(L"GUIA  /  " + std::to_wstring(page) + L" DE 4", p.x + 38 * s, p.y + 555 * s, Px(11 * s, 1), true, muted, 0);
 	DibuixaBoto(d.boto[0], L"←", m_anim[0], s);
+	DibuixaBoto(d.boto[1], page < 4 ? L"SEGÜENT  →" : L"COMENÇAR", m_anim[1], s);
+	DibuixaBoto(d.boto[2], L"SALTAR", m_anim[2], s);
 }
 
 void CMenuBillar::DibuixaPausa(const Disseny& d)
