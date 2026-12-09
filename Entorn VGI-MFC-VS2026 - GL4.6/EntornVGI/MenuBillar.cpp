@@ -831,7 +831,7 @@ void CMenuBillar::DibuixaVictoria(const Disseny& d)
         const wchar_t* titol=m_finalEscacs==1?L"ESCAC I MAT!":L"PARTIDA DECIDIDA";
         DibuixaText(titol,d.w*.5f+4*s,y+6*s,font,true,ombra,1);
         DibuixaText(titol,d.w*.5f,y,font,true,orClar,1);
-        DibuixaText(m_guanyador==1?L"VICTORIA IVORI":L"VICTORIA OBSIDIANA",d.w*.5f,d.boto[0].y-36*s,Px(25,s),true,COLOR_BLANC,1);
+        DibuixaText(m_guanyador==1?L"VICTORIA DE LES BLANQUES":L"VICTORIA DE LES NEGRES",d.w*.5f,d.boto[0].y-36*s,Px(25,s),true,COLOR_BLANC,1);
         for(int i=0;i<2;++i) DibuixaBoto(d.boto[i],ETIQUETES_FINAL[i],m_anim[i],s);
         return;
     }
@@ -961,7 +961,7 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		const bool act = info.jugador == j;
 		const Rect r{ marge + (j - 1) * (ample + separacio), marge, ample, alt };
 		RectArrodonit(r, act ? actiu : COLOR_BARRA, act ? COLOR_DAURAT : voraFosca, 12.0f * s, act ? 2.0f * s : 1.0f * s);
-		DibuixaText(info.escacs ? (j == 1 ? L"IVORI" : L"OBSIDIANA") : (j == 1 ? L"JUGADOR 1" : L"JUGADOR 2"), r.x + 20.0f * s, r.y + 23.0f * s, Px(20.0f, s), true, COLOR_BLANC, 0);
+		DibuixaText(info.escacs ? (j == 1 ? L"BLANQUES" : L"NEGRES") : (j == 1 ? L"JUGADOR 1" : L"JUGADOR 2"), r.x + 20.0f * s, r.y + 23.0f * s, Px(20.0f, s), true, COLOR_BLANC, 0);
 		const int grup = j == 1 ? info.grup1 : info.grup2;
 		const int restants = j == 1 ? info.restants1 : info.restants2;
 		const wchar_t* grupText = grup == 1 ? L"LLISES" : grup == 2 ? L"RATLLADES" : (j==1 ? L"LLISES (PENDENT)" : L"RATLLADES (PENDENT)");

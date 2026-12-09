@@ -1243,9 +1243,17 @@ void CEntornVGIView::OnPaint()
 			float posicioBlanca[3] = { posicioBolaBlancaX, posicioBolaBlancaY, 0.25f };
 			float centreTaula[3] = { 0.0f, 0.0f, 0.1f };
 			const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
-            ViewMatrix = configuracioCamera(m_cameraAct,
-				posicioBlanca, glm::degrees(angleTac),
-				m_distanciaTir, altura, centreTaula);
+            // VGI_ESCACS_ZENITAL_V514: fixa, vertical i amb enquadrament adaptatiu.
+            if (modeJocActual == MODE_ESCACS && m_cameraAct == CAM_SUPERIOR) {
+                const float aspecte = (float)(std::max)(w,1) / (float)(std::max)(h,1);
+                const float dist = (std::max)(6.4f,10.6f/aspecte+0.45f);
+                ViewMatrix = configuracioCamera(CAM_SUPERIOR, posicioBlanca,
+                    glm::degrees(angleTac), m_distanciaTir, dist, centreTaula);
+            } else {
+                ViewMatrix = configuracioCamera(m_cameraAct,
+                    posicioBlanca, glm::degrees(angleTac),
+                    m_distanciaTir, altura, centreTaula);
+            }
 			glUseProgram(shader_programID);
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"),
 				1, GL_FALSE, &ViewMatrix[0][0]);
@@ -1412,7 +1420,8 @@ void CEntornVGIView::dibuixa_Escena()
 		(!MenuActiu() || m_pausa) && bolaBlancaActiva && (BolesAturadesBillar() || animantTir),
 		enfonsamentTronera,
 		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada,
-		&m_skinBlanca, m_maEscacs);
+		&m_skinBlanca, m_maEscacs, partidaDosJugadors.jugadorActual(),
+		modeJocActual == MODE_ESCACS && m_cameraAct == CAM_SUPERIOR && !passeigEscacs && !modeCameraBillar);
 }
 
 
@@ -4479,17 +4488,19 @@ void CEntornVGIView::ReiniciaBolesBillar()
 	if (modeJocActual == MODE_ESCACS) {
 		partidaDosJugadors.reiniciaEscacs();
 		bolesColorActives[7] = false;
-		// Formacio simetrica: dos peons, alfil, torre, cavall, dama i rei.
-		const glm::vec2 pos[7] = {
-			{-1.20f,-1.35f}, {-1.65f,-0.45f}, {-2.45f,-0.80f},
-			{-1.65f,0.45f}, {-2.45f,0.80f}, {-3.50f,0.0f}, {-1.20f,1.35f}
-		};
-		for (int i = 0; i < 7; ++i) {
-			posicioBolesColor[i] = pos[i];
-			posicioBolesColor[i+8] = -pos[i];
-		}
-		posicioBolaBlancaX = 0.0f;
-		posicioBolaBlancaY = 0.0f;
+        // VGI_ESCACS_FORMACIO_V513: coordenades de casella, no posicions arbitraries.
+        // Ordre existent: peo, alfil, torre, cavall, dama, rei, peo.
+        const float pas = PasCasellaEscacs(ObTaulaBillar != nullptr);
+        const glm::vec2 caselles[7] = {
+            {-2.0f,-2.0f}, {-3.0f,-1.0f}, {-5.0f,-2.0f},
+            {-3.0f,1.0f}, {-5.0f,2.0f}, {-6.0f,0.0f}, {-2.0f,2.0f}
+        };
+        for (int i = 0; i < 7; ++i) {
+            posicioBolesColor[i] = caselles[i] * pas;
+            posicioBolesColor[i+8] = -posicioBolesColor[i];
+        }
+        posicioBolaBlancaX = 0.0f;
+        posicioBolaBlancaY = 0.0f;
 	}
 	else partidaDosJugadors.reinicia();
 	passeigEscacs = false;

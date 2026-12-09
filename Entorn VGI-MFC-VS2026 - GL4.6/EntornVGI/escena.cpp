@@ -24,7 +24,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG,
 	glm::mat4 rotacioBolaBlanca, bool bolaBlancaActiva,
 	const glm::vec2 posicioBolesColor[15], const glm::mat4 rotacioBolesColor[15],
 	const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs);
+	ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs);
 
 // Dibuixa Eixos Coordenades M?n i Reixes, activant un shader propi.
 void dibuixa_Eixos(GLuint ax_programID, bool eix, GLuint axis_Id, CMask3D reixa, CPunt3D hreixa,
@@ -424,11 +424,12 @@ static void EscacsForma(GLuint sh, const glm::mat4& base, glm::vec3 pos, glm::ve
 	glUniformMatrix4fv(glGetUniformLocation(sh, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
 	if (tipus == 0) draw_TriEBO_Object(GLUT_CUBE); else draw_TriEBO_Object(GLU_SPHERE);
 }
-// VGI_ESCACS_MODELS_V5: distinct silhouettes, shared primitive VAOs.
+// VGI_ESCACS_MODELS_V512: original proportions, restrained contrast.
 static void EscacsPeca(GLuint sh, const glm::mat4& base, int tipus, bool blanca) {
     const CColor c=blanca?CColor{0.94f,0.89f,0.77f,1}:CColor{0.075f,0.10f,0.16f,1};
     const CColor detall=blanca?CColor{0.68f,0.49f,0.20f,1}:CColor{0.40f,0.61f,0.76f,1};
-    const CColor orC={0.92f,0.68f,0.24f,1};
+    const CColor orC={0.66f,0.52f,0.30f,1};
+    const CColor vora=blanca?CColor{0.14f,0.13f,0.12f,1}:CColor{0.78f,0.77f,0.70f,1};
     auto e=[&](float x,float y,float z,float a,float b,float h,CColor col) {
         EscacsForma(sh,base,glm::vec3(x,y,z),glm::vec3(a,b,h)*2.5f,col,1);
     };
@@ -443,7 +444,8 @@ static void EscacsPeca(GLuint sh, const glm::mat4& base, int tipus, bool blanca)
         glUniformMatrix4fv(glGetUniformLocation(sh,"modelMatrix"),1,GL_FALSE,&m[0][0]);
         draw_TriEBO_Object(GLUT_CYLINDER);
     };
-    disc(0.003f,0.110f,0.026f,c); disc(0.029f,0.103f,0.010f,detall);
+    disc(0.003f,0.110f,0.012f,vora);
+    disc(0.015f,0.103f,0.014f,c); disc(0.029f,0.098f,0.010f,detall);
     e(0,0,0.065f,0.183f,0.183f,0.065f,c);
     const float h=tipus==0?0.176f:tipus==2?0.217f:tipus==4?0.265f:tipus==5?0.285f:0.23f;
     e(0,0,(h+0.08f)*0.5f,tipus==2?0.139f:0.113f,tipus==2?0.139f:0.113f,h-0.058f,c);
@@ -474,9 +476,100 @@ static void EscacsPeca(GLuint sh, const glm::mat4& base, int tipus, bool blanca)
         for(int k=0;k<6;++k) { float a=k*1.04719755f;
             e(0.063f*std::cos(a),0.063f*std::sin(a),h+0.098f,0.033f,0.033f,0.068f,orC); }
         if(tipus==4) e(0,0,h+0.129f,0.062f,0.062f,0.062f,c);
-        else { cub(0,0,h+0.153f,0.030f,0.030f,0.105f,orC); cub(0,0,h+0.168f,0.102f,0.030f,0.026f,orC); }
+        else { cub(0,0,h+0.153f,0.030f,0.030f,0.085f,c); cub(0,0,h+0.168f,0.080f,0.030f,0.023f,c); }
     }
 }
+// VGI_ESCACS_SPRITES_V514: pictogrames plans amb alfa, sense llum 3D.
+// La posicio i l'escala venen de la mateixa matriu de la peca fisica.
+static bool EscacsSprite2D(GLuint sh, const glm::mat4& base, int tipus, bool blanca) {
+    if (tipus < 0 || tipus > 5) return false;
+    static GLuint programa=0, vao=0, vbo=0, textures[12]={};
+    static bool error=false;
+    if (error) return false;
+    const GLint locP=glGetUniformLocation(sh,"projectionMatrix");
+    const GLint locV=glGetUniformLocation(sh,"viewMatrix");
+    if (locP<0 || locV<0) return false;
+    GLint programaAnt=0, vaoAnt=0, vboAnt=0, unitatAnt=0, texAnt=0;
+    glGetIntegerv(GL_CURRENT_PROGRAM,&programaAnt);
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING,&vaoAnt);
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING,&vboAnt);
+    glGetIntegerv(GL_ACTIVE_TEXTURE,&unitatAnt);
+    glActiveTexture(GL_TEXTURE0);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D,&texAnt);
+    if (!programa) {
+        const char* vs=R"GLSL(#version 330 core
+layout(location=0) in vec2 pos;
+layout(location=1) in vec2 uv;
+uniform mat4 mvp;
+out vec2 texcoord;
+void main(){texcoord=uv; gl_Position=mvp*vec4(pos,0.0,1.0);}
+)GLSL";
+        const char* fs=R"GLSL(#version 330 core
+in vec2 texcoord;
+uniform sampler2D sprite;
+out vec4 color;
+void main(){vec4 c=texture(sprite,texcoord); if(c.a<0.45) discard; color=vec4(c.rgb,1.0);}
+)GLSL";
+        GLuint shaders[2]={glCreateShader(GL_VERTEX_SHADER),glCreateShader(GL_FRAGMENT_SHADER)};
+        const char* src[2]={vs,fs};
+        bool ok=true;
+        for(int i=0;i<2;++i){
+            glShaderSource(shaders[i],1,&src[i],nullptr); glCompileShader(shaders[i]);
+            GLint compilat=0; glGetShaderiv(shaders[i],GL_COMPILE_STATUS,&compilat);
+            if(!compilat) ok=false;
+        }
+        if(ok){
+            programa=glCreateProgram();
+            glAttachShader(programa,shaders[0]); glAttachShader(programa,shaders[1]);
+            glLinkProgram(programa); GLint enllacat=0;
+            glGetProgramiv(programa,GL_LINK_STATUS,&enllacat); ok=enllacat!=0;
+        }
+        for(int i=0;i<2;++i) glDeleteShader(shaders[i]);
+        if(!ok){
+            if(programa) glDeleteProgram(programa); programa=0; error=true;
+            OutputDebugStringA("VGI: shader de sprites no disponible; peces 3D de reserva.\n");
+            glBindTexture(GL_TEXTURE_2D,texAnt); glActiveTexture(unitatAnt); return false;
+        }
+        // SOIL carrega la primera fila de la imatge a v=0: invertim la V del quad.
+        const GLfloat quad[]={-.5f,-.5f,0,1, .5f,-.5f,1,1,
+            -.5f,.5f,0,0, .5f,.5f,1,0};
+        glGenVertexArrays(1,&vao); glGenBuffers(1,&vbo);
+        glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER,vbo);
+        glBufferData(GL_ARRAY_BUFFER,sizeof(quad),quad,GL_STATIC_DRAW);
+        glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),nullptr);
+        glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),reinterpret_cast<void*>(2*sizeof(GLfloat)));
+        glEnableVertexAttribArray(0); glEnableVertexAttribArray(1);
+    }
+    const int idx=(blanca?0:6)+tipus;
+    if(!textures[idx]) {
+        const char* noms[12]={
+            "textures/escacs2d_w_p.png","textures/escacs2d_w_b.png","textures/escacs2d_w_r.png",
+            "textures/escacs2d_w_n.png","textures/escacs2d_w_q.png","textures/escacs2d_w_k.png",
+            "textures/escacs2d_b_p.png","textures/escacs2d_b_b.png","textures/escacs2d_b_r.png",
+            "textures/escacs2d_b_n.png","textures/escacs2d_b_q.png","textures/escacs2d_b_k.png"};
+        GLint id=loadIMA_SOIL(noms[idx]);
+        if(id>0) textures[idx]=static_cast<GLuint>(id);
+    }
+    if(!textures[idx]) {
+        glBindVertexArray(vaoAnt); glBindBuffer(GL_ARRAY_BUFFER,vboAnt);
+        glBindTexture(GL_TEXTURE_2D,texAnt); glActiveTexture(unitatAnt); return false;
+    }
+    glm::mat4 proj(1.0f), vista(1.0f);
+    glGetUniformfv(sh,locP,&proj[0][0]); glGetUniformfv(sh,locV,&vista[0][0]);
+    // La icona no ocupa una casella sencera, i no modifica cap radi fisic.
+    const glm::mat4 model=glm::scale(glm::translate(base,glm::vec3(0,0,0.035f)),glm::vec3(0.38f,0.38f,1));
+    const glm::mat4 mvp=proj*vista*model;
+    const GLboolean cull=glIsEnabled(GL_CULL_FACE);
+    glDisable(GL_CULL_FACE); glUseProgram(programa); glBindVertexArray(vao);
+    glUniformMatrix4fv(glGetUniformLocation(programa,"mvp"),1,GL_FALSE,&mvp[0][0]);
+    glUniform1i(glGetUniformLocation(programa,"sprite"),0);
+    glBindTexture(GL_TEXTURE_2D,textures[idx]); glDrawArrays(GL_TRIANGLE_STRIP,0,4);
+    glBindTexture(GL_TEXTURE_2D,texAnt); glActiveTexture(unitatAnt);
+    glBindVertexArray(vaoAnt); glBindBuffer(GL_ARRAY_BUFFER,vboAnt);
+    glUseProgram(programaAnt); if(cull) glEnable(GL_CULL_FACE);
+    return true;
+}
+
 static void EscacsSala(GLuint sh, const glm::mat4& b) {
 	static GLuint pedra = 0, llibres = 0;
 	if (!pedra) pedra = UAB_CarregaTextura("textures/escacs_marbre.jpg");
@@ -512,11 +605,14 @@ static void EscacsSala(GLuint sh, const glm::mat4& b) {
 	for (int k = -3;k <= 3;++k) cub(k * 3.4f, 0, 17.7f, 0.12f, 15, 0.15f, 0.88f, 0.66f, 0.35f, true);
 }
 static void EscacsTapet(GLuint sh, const glm::mat4& b, bool blender) {
-	float hx = blender ? 4.02f : 4.45f, hy = blender ? 1.90f : 2.05f;
-	for (int i = 0;i < 8;++i)for (int j = 0;j < 8;++j) {
-		bool clar = (i + j) % 2 == 0;
-		UAB_Cub(sh, b, glm::vec3(-hx + (i + 0.5f) * hx / 4, -hy + (j + 0.5f) * hy / 4, 0.152f), glm::vec3(hx / 4, hy / 4, 0.006f), clar ? 0.80f : 0.12f, clar ? 0.73f : 0.15f, clar ? 0.58f : 0.22f);
-	}
+    // VGI_ESCACS_TAPET_V513: 15 x 7 caselles quadrades, amb una casella central.
+    const float pas = PasCasellaEscacs(blender);
+    for (int i = -7; i <= 7; ++i) for (int j = -3; j <= 3; ++j) {
+        const bool clar = (i + j) % 2 == 0;
+        UAB_Cub(sh, b, glm::vec3(i * pas, j * pas, 0.152f),
+            glm::vec3(pas, pas, 0.006f),
+            clar ? 0.72f : 0.22f, clar ? 0.69f : 0.24f, clar ? 0.62f : 0.28f);
+    }
 }
 // VGI_ENTORNS_SKINS_V1: decorats visuals, independents de la taula i la fisica.
 static void TemaForma(GLuint sh, const glm::mat4& base, glm::vec3 pos,
@@ -974,7 +1070,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs)
+	ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs)
 {
 	float altfar = 0;
 	GLint npunts = 0, nvertexs = 0;
@@ -1277,7 +1373,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 		dibuixa(sh_programID, objecte, MatriuTG, texturesBoles,
 			posicioBolaBlancaX, posicioBolaBlancaY, rotacioBolaBlanca,
 			bolaBlancaActiva, posicioBolesColor, rotacioBolesColor, bolesColorActives,
-			angleTac, desplacamentTac, mostrarTac, enfonsamentTronera, mostrarLiniaBlanca, taulaOBJ, modeEscacs, futbol, mostrarTacFutbol, skinBlanca, maEscacs);
+			angleTac, desplacamentTac, mostrarTac, enfonsamentTronera, mostrarLiniaBlanca, taulaOBJ, modeEscacs, futbol, mostrarTacFutbol, skinBlanca, maEscacs, tornEscacs, superiorEscacs);
 		break;
 	}
 
@@ -1565,7 +1661,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs)
+	ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs)
 {
 	glm::mat4 NormalMatrix(1.0), ModelMatrix(1.0); // TransMatrix(1.0); // ScaleMatrix(1.0), RotMatrix(1.0);
 	GLdouble tras[3]; //Sierpinski Sponge
@@ -1827,12 +1923,16 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
                 // VGI_BOLA_REIAL_V54: 15% mes gran visualment; collider original.
                 const float f = 1.0f - 0.80f * enfonsamentTronera[0];
                 const float radiExtra = 0.0165f;
-                static GLint texturaReial = -1;
-                if (texturaReial < 0) {
-                    const GLint id = loadIMA_SOIL("textures/escacs_bola_reial_v54.png");
-                    texturaReial = id > 0 ? id : 0;
+                // VGI_ESCACS_TORN_V59: jugador 1 blanc, jugador 2 negre.
+                static GLint texturesReials[2] = {-1,-1};
+                const int indexReial = tornEscacs == 2 ? 1 : 0;
+                if (texturesReials[indexReial] < 0) {
+                    const GLint id = loadIMA_SOIL(indexReial == 0 ? "textures/escacs_bola_reial_v54.png" : "textures/escacs_bola_reial_negra_v59.png");
+                    texturesReials[indexReial] = id > 0 ? id : 0;
                 }
-                CColor ivori = { 1.0f,0.98f,0.92f,1.0f };
+                const GLint texturaReial = texturesReials[indexReial];
+                CColor ivori = texturaReial > 0 ? CColor{1,1,1,1} :
+                    (indexReial == 0 ? CColor{1.0f,0.98f,0.92f,1} : CColor{0.055f,0.07f,0.10f,1});
                 SeleccionaColorMaterial(sh_programID, ivori, materialBola);
                 glActiveTexture(GL_TEXTURE0);
                 glUniform1i(glGetUniformLocation(sh_programID, "textur"), texturaReial > 0 ? GL_TRUE : GL_FALSE);
@@ -1845,8 +1945,51 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
                 reial = glm::rotate(reial, radians(90.0f), vec3(0,0,1));
                 reial = glm::rotate(reial, radians(180.0f), vec3(1,0,0));
                 reial = glm::scale(reial, glm::vec3(escalaBola*1.15f*f));
+                // VGI_ESCACS_V510: doble contorn de silueta, sense disc ni canvi de collider.
+                // Inverted hull: nomes cares posteriors, la bola real tapa el centre.
+                if (enfonsamentTronera[0] <= 0.0f && glIsEnabled(GL_DEPTH_TEST)) {
+                    const GLboolean cullActiu = glIsEnabled(GL_CULL_FACE);
+                    GLint modeCull = GL_BACK;
+                    glGetIntegerv(GL_CULL_FACE_MODE, &modeCull);
+                    glEnable(GL_CULL_FACE);
+                    glCullFace(GL_FRONT);
+                    glUniform1i(glGetUniformLocation(sh_programID,"textur"),GL_FALSE);
+                    bool matVora[5] = {true,false,false,false,true};
+                    const CColor colorsVora[2] = {{0.10f,0.08f,0.045f,1},{0.99f,0.76f,0.24f,1}};
+                    const float escalesVora[2] = {1.19f,1.11f};
+                    for (int k=0;k<2;++k) {
+                        CColor colorVora = colorsVora[k];
+                        SeleccionaColorMaterial(sh_programID,colorVora,matVora);
+                        glm::mat4 vora = glm::scale(reial,glm::vec3(escalesVora[k]));
+                        glUniformMatrix4fv(glGetUniformLocation(sh_programID,"modelMatrix"),1,GL_FALSE,&vora[0][0]);
+                        draw_TriEBO_Object(GLU_SPHERE);
+                    }
+                    glCullFace((GLenum)modeCull);
+                    if (!cullActiu) glDisable(GL_CULL_FACE);
+                    SeleccionaColorMaterial(sh_programID,ivori,materialBola);
+                    glUniform1i(glGetUniformLocation(sh_programID,"textur"),texturaReial>0?GL_TRUE:GL_FALSE);
+                    if (texturaReial>0) glBindTexture(GL_TEXTURE_2D,(GLuint)texturaReial);
+                }
                 glUniformMatrix4fv(glGetUniformLocation(sh_programID,"modelMatrix"),1,GL_FALSE,&reial[0][0]);
                 draw_TriEBO_Object(GLU_SPHERE);
+                // Pols daurat breu quan canvia el torn (nomes visual).
+                static int tornAnterior = 0;
+                static ULONGLONG iniciPols = 0;
+                const ULONGLONG ara = GetTickCount64();
+                if (tornAnterior != tornEscacs) {
+                    if (tornAnterior != 0) iniciPols = ara;
+                    tornAnterior = tornEscacs;
+                }
+                const float tPols = float(ara - iniciPols) / 650.0f;
+                if (iniciPols != 0 && tPols < 1.0f && enfonsamentTronera[0] <= 0.0f) {
+                    const float r = 0.15f + 0.13f*tPols;
+                    const float llum = 1.0f-tPols;
+                    for (int k=0;k<24;++k) {
+                        const float a = k*0.261799388f;
+                        UAB_Cub(sh_programID,MatriuTG,glm::vec3(posicioBolaBlancaX+r*std::cos(a),posicioBolaBlancaY+r*std::sin(a),0.17f),
+                            glm::vec3(0.020f*llum,0.020f*llum,0.010f),1.0f,0.78f,0.20f,true);
+                    }
+                }
                 // Deixem l'estat esperat per les altres peces.
                 glUniform1i(glGetUniformLocation(sh_programID,"textur"),GL_TRUE);
                 dibuixadaPerSkin = true;
@@ -1904,7 +2047,10 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 				int tipus = (numBola <= 7 ? numBola - 1 : numBola - 9); if (tipus == 6) tipus = 0;
 				glm::mat4 p = glm::translate(MatriuTG, glm::vec3(posicioBolesColor[indiceBola].x, posicioBolesColor[indiceBola].y, 0.15f - 0.30f * enfonsamentTronera[numBola]));
 				p = glm::scale(p, glm::vec3(1.0f - 0.80f * enfonsamentTronera[numBola]));
-				EscacsPeca(sh_programID, p, tipus, numBola <= 7);
+				// VGI_ESCACS_CONTRAST_V510: models 3D originals, una mica mes amples des de dalt.
+                // V512: la mida de les peces es la mateixa a totes les cameres.
+				if (!superiorEscacs || !EscacsSprite2D(sh_programID, p, tipus, numBola <= 7))
+                EscacsPeca(sh_programID, p, tipus, numBola <= 7);
                 // Shield indicator: luminous ring around the protected king.
                 if (tipus == 5 && enfonsamentTronera[numBola] <= 0.0f) {
                     const int inici = numBola <= 7 ? 1 : 9;
@@ -1912,7 +2058,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
                     for(int b=inici;b<inici+7;++b) if(b!=numBola && !bolesColorActives[b-1]) ++baixes;
                     if(baixes<2) for(int k=0;k<20;++k) {
                         const float a=k*0.31415927f;
-                        UAB_Cub(sh_programID,p,glm::vec3(0.139f*std::cos(a),0.139f*std::sin(a),0.012f),glm::vec3(0.027f,0.027f,0.012f),0.35f,0.85f,1.0f,true);
+                        UAB_Cub(sh_programID,p,glm::vec3((superiorEscacs?0.215f:0.139f)*std::cos(a),(superiorEscacs?0.215f:0.139f)*std::sin(a),0.012f),glm::vec3(0.027f,0.027f,0.012f),0.35f,0.85f,1.0f,true);
                     }
                 }
                 continue;
