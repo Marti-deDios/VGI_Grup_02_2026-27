@@ -1,6 +1,7 @@
 #pragma once
 #include <cmath>
 #include <random>
+#include <Windows.h>
 // VGI_FISICA_COMUNA: integracio amb desacceleracio constant, compartida amb billar.
 namespace FisicaBillarComuna {
     struct PasRodament { float distancia, velocitatFinal; };
@@ -29,6 +30,7 @@ struct FutbolBillar {
     float rotW = 1.0f;
 
     bool moviment = false, carregant = false, bloqueig = true;
+    // Estat anterior de les tecles de selecció (Q/E i fletxes).
     bool qAnt = true, eAnt = true, rAnt = true;
     bool ratoliCarrega = false;
     static constexpr float fregament = 1.05f;
@@ -172,12 +174,28 @@ struct FutbolBillar {
     }
     int actualitza(float dt, bool espai, bool esquerra, bool dreta, bool q, bool e, bool r) {
         int so = 0; temps += dt;
+
+        // Les fletxes canvien de jugador només una vegada per pulsació.
+        // Es mantenen també Q/E com a controls alternatius.
+        const bool amunt = (GetAsyncKeyState(VK_UP) & 0x8000) != 0;
+        const bool avall = (GetAsyncKeyState(VK_DOWN) & 0x8000) != 0;
+        const bool seleccionarAnterior = q || amunt;
+        const bool seleccionarSeguent = e || avall;
+
         if (r && !rAnt) { reinicia(); rAnt = true; return 0; }rAnt = r;
-        if (esperaGol > 0) { esperaGol -= dt; if (esperaGol <= 0 && !guanyador) { esperaGol = 0; formacio(); }qAnt = q; eAnt = e; bloqueig = espai; return 0; }
+        if (esperaGol > 0) {
+            esperaGol -= dt;
+            if (esperaGol <= 0 && !guanyador) { esperaGol = 0; formacio(); }
+            qAnt = seleccionarAnterior;
+            eAnt = seleccionarSeguent;
+            bloqueig = espai;
+            return 0;
+        }
         if (guanyador)return 0;
-        if (q && !qAnt)selecciona(-1);
-        if (e && !eAnt)selecciona(1);
-        qAnt = q; eAnt = e;
+        if (seleccionarAnterior && !qAnt)selecciona(-1);
+        if (seleccionarSeguent && !eAnt)selecciona(1);
+        qAnt = seleccionarAnterior;
+        eAnt = seleccionarSeguent;
         if (!moviment && !ratoliCarrega) {
             if (esquerra)angle += 1.45f * dt;
             if (dreta)angle -= 1.45f * dt;
