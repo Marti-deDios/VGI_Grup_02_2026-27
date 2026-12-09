@@ -178,6 +178,7 @@ public:
 	// Entorn VGI: Objecte OBJ:
 	COBJModel* ObOBJ;		// Variable d'objecte format OBJ (*.OBJ)
 	COBJModel* ObTaulaBillar = nullptr;
+	COBJModel* ObTacBillar = nullptr;
 	ControladorSkinBlanca m_skinBlanca;	// Skin visual de la bola blanca (Normal, Armadillo...). Nomes grafics.
 	CVAO vao_OBJ;			// Identificador VAO per a objecte OBJ
 

@@ -23,8 +23,8 @@ namespace
 	const wchar_t* const SUBTITOL_JOC = L"UNA TAULA. INFINITES POSSIBILITATS.";
 	const wchar_t* const AJUDA_PRINCIPAL = L"F: PANTALLA COMPLETA / FINESTRA";
 
-	const wchar_t* const ETIQUETES_PRINCIPAL[6] = { L"MODALITATS", L"NORMES DEL JOC", L"CONTROLS I AJUDA", L"EL MEU PERFIL", L"CREDITS", L"SORTIR DEL JOC" };
-	const wchar_t* const ETIQUETES_PAUSA[6] = { L"CONTINUAR", L"NORMES DEL JOC", L"REINICIAR PARTIDA", L"TORNAR A MODALITATS", L"MENU PRINCIPAL", L"SORTIR DEL JOC" };
+	const wchar_t* const ETIQUETES_PRINCIPAL[6] = { L"MODALITATS", L"NORMES DEL JOC", L"CONTROLS I AJUDA", L"EL MEU PERFIL", L"CR\u00c8DITS", L"SORTIR DEL JOC" };
+	const wchar_t* const ETIQUETES_PAUSA[6] = { L"CONTINUAR", L"NORMES DEL JOC", L"REINICIAR PARTIDA", L"TORNAR A MODALITATS", L"MEN\u00da PRINCIPAL", L"SORTIR DEL JOC" };
 	const wchar_t* const ETIQUETES_FINAL[2] = { L"REVENJA", L"MENÚ PRINCIPAL" };
 	const wchar_t* const ETIQUETA_TORNAR = L"TORNAR";
 
@@ -803,7 +803,7 @@ void CMenuBillar::DibuixaPrincipal(const Disseny& d)
 	DibuixaText((m_pantalla == PANT_SELECTOR_NORMES ? L"NORMES" : (m_pantalla == PANT_MODALITATS ? L"JOCS" : TITOL_JOC)), centreX, d.titolY, Px(71.0f, s), true, COLOR_BLANC, 1);
 	DibuixaText(m_pantalla == PANT_SELECTOR_NORMES ? L"TRIA LES NORMES QUE VOLS CONSULTAR" : SUBTITOL_JOC, centreX, d.subtitolY, Px(19.0f, s), true, COLOR_DAURAT, 1);
 	for (int i = 0; i < d.nBotons; ++i)
-		DibuixaBoto(d.boto[i], (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? (i==0 ? L"BILLAR CLASSIC" : i==1 ? L"CHESS BILLIARDS" : i==2 ? L"FOOTBALL BILLIARDS" : L"TORNAR") : ETIQUETES_PRINCIPAL[i], m_anim[i], s);
+		DibuixaBoto(d.boto[i], (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? (i==0 ? L"BILLAR CL\u00c0SSIC" : i==1 ? L"CHESS BILLIARDS" : i==2 ? L"FOOTBALL BILLIARDS" : L"TORNAR") : ETIQUETES_PRINCIPAL[i], m_anim[i], s);
 	Pla(p.x + 44.0f * s, p.y + p.h - 50.0f * s, p.w - 88.0f * s, 1.0f * s, COLOR_LINIA);
 	DibuixaText(AJUDA_PRINCIPAL, centreX, p.y + p.h - 26.0f * s, Px(14.0f, s), false, COLOR_GRIS, 1);
 }
@@ -818,34 +818,34 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 	const wchar_t* futbol[] = {
         L"OBJECTIU: marca cinc gols a la porteria rival.",
         L"Equip blau a l'esquerra, equip vermell a la dreta.",
-        L"Clic sobre fitxa propia, Q/E o fletxes: selecciona.",
-        L"Ratoli o A / D: apunta el tac.",
+        L"Clic sobre fitxa pr\u00f2pia, Q/E o fletxes: selecciona.",
+        L"Ratol\u00ed o A / D: apunta el tac.",
         L"ESPAI o clic i arrossega: carrega. Deixa anar: tira.",
-        L"Nomes la pilota blanca i negra pot marcar gol.",
-        L"Despres del tir, el torn passa al rival.",
-        L"Canvi de torn cada tir. Gol: formacio inicial.",
-        L"1: camera de tir. 2: superior. R: reiniciar. ESC: pausa."
+        L"Nom\u00e9s la pilota blanca i negra pot marcar gol.",
+        L"Despr\u00e9s del tir, el torn passa al rival.",
+        L"Canvi de torn cada tir. Gol: formaci\u00f3 inicial.",
+        L"1: c\u00e0mera de tir. 2: superior. R: reiniciar. ESC: pausa."
     };
     const wchar_t* escacs[] = {
     L"OBJECTIU: emboca el rei rival amb un tir legal.",
     L"Rei protegit fins que el seu equip perd dues peces.",
-    L"Peo lleuger; torre pesada; alfil llisca; cavall rebota.",
-    L"Dama +3, torre +2, altres +1 tir. Maxim 4 tirs.",
-    L"Peca propia embocada: perds torn i premis.",
+    L"Pe\u00f3 lleuger; torre pesada; alfil llisca; cavall rebota.",
+    L"Dama +3, torre +2, altres +1 tir. M\u00e0xim 4 tirs.",
+    L"Pe\u00e7a pr\u00f2pia embocada: perds torn i premis.",
     L"Falta: blanca embocada o primer contacte no rival.",
-    L"Falta: rival amb blanca en ma i dos tirs.",
-    L"Rei propi o rei rival amb falta/peca propia: derrota.",
+    L"Falta: rival amb blanca en m\u00e0 i dos tirs.",
+    L"Rei propi o rei rival amb falta/pe\u00e7a pr\u00f2pia: derrota.",
     L"Dos reis al mateix tir: derrota del jugador actiu."
 };
 const wchar_t* linies[] = {
 		L"OBJECTIU: emboca les boles del teu grup i la negra.",
 		L"Llises: 1-7. Ratllades: 9-15. Negra: 8.",
 		L"Si emboces una bola legal, continues tirant.",
-		L"FALTA: entra la blanca -> el rival te DOS TIRS.",
-		L"FALTA: no toques cap bola -> el rival te DOS TIRS.",
+		L"FALTA: entra la blanca -> el rival t\u00e9 DOS TIRS.",
+		L"FALTA: no toques cap bola -> el rival t\u00e9 DOS TIRS.",
 		L"FALTA: primer contacte incorrecte -> DOS TIRS.",
 		L"FALTA: ni embocada ni banda posterior -> DOS TIRS.",
-		L"Si embocues la blanca: recol.locacio a la linia (ratoli o I/K).",
+		L"Si emboques la blanca: recol\u00b7locaci\u00f3 a la l\u00ednia (ratol\u00ed o I/K).",
 		L"Negra prematura o amb falta: partida perduda."
 	};
 	for (int i = 0; i < 9; ++i)
@@ -892,7 +892,7 @@ void CMenuBillar::DibuixaVictoria(const Disseny& d)
 	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);
 	DibuixaText(L"CAMPIONS DEL TAPET", d.w * 0.5f, p.y + 49.0f * s, Px(36.0f, s), true, COLOR_DAURAT, 1);
 	Pla(p.x + 75.0f * s, p.y + 81.0f * s, p.w - 150.0f * s, 2.0f * s, COLOR_LINIA);
-	const std::wstring text = m_guanyador == 3 ? L"EMPAT" : L"VICTORIA DEL JUGADOR " + std::to_wstring(m_guanyador);
+	const std::wstring text = m_guanyador == 3 ? L"EMPAT" : L"VICT\u00d2RIA DEL JUGADOR " + std::to_wstring(m_guanyador);
 	DibuixaText(text, d.w * 0.5f, p.y + 106.0f * s, Px(30.0f, s), true, COLOR_BLANC, 1);
 	DibuixaText(L"UNA PARTIDA PER RECORDAR", d.w * 0.5f, p.y + 145.0f * s, Px(17.0f, s), false, COLOR_DAURAT, 1);
 	for (int i = 0; i < 2; ++i) DibuixaBoto(d.boto[i], ETIQUETES_FINAL[i], m_anim[i], s);
@@ -1175,7 +1175,7 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
         DibuixaText(info.jugadorFutbol==1?L"TORN BLAU":L"TORN VERMELL",peu.x+15*s,peu.y+15*s,Px(16,s),true,COLOR_BLANC,0);
         DibuixaText(L"Q/E o clic: FITXA " + std::to_wstring(info.seleccioFutbol) + L" | A/D: ANGLE | ESPAI: TIR",peu.x+15*s,peu.y+43*s,Px(13,s),false,COLOR_BLANC,0); // V56
         const float f=(std::max)(0.f,(std::min)(1.f,info.forca));
-        DibuixaText(L"POTENCIA " + std::to_wstring((int)(f*100.0f+0.5f)) + L"%",peu.x+peu.w*.65f,peu.y+42*s,Px(12,s),true,COLOR_DAURAT,1);
+        DibuixaText(L"POT\u00c8NCIA " + std::to_wstring((int)(f*100.0f+0.5f)) + L"%",peu.x+peu.w*.65f,peu.y+42*s,Px(12,s),true,COLOR_DAURAT,1);
         DibuixaText(info.superior?L"2: SUPERIOR  |  1: TIR":L"1: TIR  |  2: SUPERIOR",peu.x+peu.w*.84f,peu.y+42*s,Px(12,s),false,COLOR_BLANC,1);
         const float x=peu.x+peu.w*.53f,w=peu.w*.44f;
         Pla(x,peu.y+10*s,w,13*s,COLOR_VORA_PANELL);
@@ -1328,9 +1328,9 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 	swprintf_s(temps, 32, L"%02d:%02d", minuts, segons);
 	DibuixaText(temps, peu.x + peu.w - 22.0f * s, yPeu + 22.0f * s, Px(19.0f, s), true, COLOR_DAURAT, 2);
 	const wchar_t* indicacio = info.tirsDisponibles > 1 ?
-		(info.blancaEnMa ? L"FALTA: 2 TIRS. MOU LA BLANCA A LA LINIA" : L"TENS 2 TIRS - BLANCA ON HA QUEDAT") :
-		(info.blancaEnMa ? L"BLANCA EN MA: ARROSSEGA SOBRE LA LINIA (I/K)" : L"ESPAI: CARREGA I DEIXA ANAR PER TIRAR | ESC: PAUSA");
-	DibuixaText(info.exploracio ? L"WASD: CAMINAR | FLETXES: GIRAR | C: SORTIR" : (info.escacs ? (L"TIRS: " + std::to_wstring(info.tirsDisponibles) + (info.blancaEnMa ? L" | BLANCA EN MA (I/K)" : L" | R*: REI PROTEGIT | C: EXPLORAR")) : std::wstring(indicacio)), peu.x + 19.0f*s, yPeu + 43.0f*s, Px(13.0f,s), false, COLOR_GRIS, 0);
+		(info.blancaEnMa ? L"FALTA: 2 TIRS. MOU LA BLANCA A LA L\u00cdNIA" : L"TENS 2 TIRS - BLANCA ON HA QUEDAT") :
+		(info.blancaEnMa ? L"BLANCA EN M\u00c0: ARROSSEGA SOBRE LA L\u00cdNIA (I/K)" : L"ESPAI: CARREGA I DEIXA ANAR PER TIRAR | ESC: PAUSA");
+	DibuixaText(info.exploracio ? L"WASD: CAMINAR | FLETXES: GIRAR | C: SORTIR" : (info.escacs ? (L"TIRS: " + std::to_wstring(info.tirsDisponibles) + (info.blancaEnMa ? L" | BLANCA EN M\u00c0 (I/K)" : L" | R*: REI PROTEGIT | C: EXPLORAR")) : std::wstring(indicacio)), peu.x + 19.0f*s, yPeu + 43.0f*s, Px(13.0f,s), false, COLOR_GRIS, 0);
     const Rect pausa{d.w-132.0f*s,16.0f*s,116.0f*s,42.0f*s};
     RectArrodonit(pausa,COLOR_PANELL,COLOR_DAURAT,8.0f*s,1.5f*s);
     DibuixaText(L"II  PAUSA",pausa.x+pausa.w*0.5f,pausa.y+pausa.h*0.5f,Px(16.0f,s),true,COLOR_BLANC,1);
@@ -1641,7 +1641,7 @@ void CMenuBillar::DibuixaSkins(const Disseny& d)
         const float ivori[4]={0.96f,0.91f,0.79f,1}, fons[4]={0.045f,0.065f,0.10f,1};
         RectArrodonit(p,COLOR_PANELL,COLOR_VORA_PANELL,20*s,2*s);
         DibuixaText(L"CHESS BILLIARDS",cx,p.y+40*s,Px(39,s),true,COLOR_DAURAT,1);
-        DibuixaText(L"Tria la teva skin. El tac es mante.",cx,p.y+76*s,Px(18,s),false,COLOR_GRIS,1);
+        DibuixaText(L"Tria la teva skin. El tac es mant\u00e9.",cx,p.y+76*s,Px(18,s),false,COLOR_GRIS,1);
         Pla(p.x+40*s,p.y+102*s,p.w-80*s,2*s,COLOR_LINIA);
         const Rect marc{p.x+82*s,p.y+124*s,280*s,280*s};
         RectArrodonit(marc,fons,COLOR_DAURAT,16*s,2*s);
@@ -1664,7 +1664,7 @@ void CMenuBillar::DibuixaSkins(const Disseny& d)
         const float infoX=p.x+620*s;
         DibuixaText(ma?L"BOLA REIAL":L"BOLA BLANCA",infoX,p.y+159*s,Px(29,s),true,COLOR_BLANC,1);
         DibuixaText(ma?L"Marbre i or - mida +15%":L"Estil tradicional",infoX,p.y+200*s,Px(18,s),false,COLOR_GRIS,1);
-        DibuixaText(L"Mateixa fisica",infoX,p.y+232*s,Px(16,s),false,COLOR_GRIS,1);
+        DibuixaText(L"Mateixa f\u00edsica",infoX,p.y+232*s,Px(16,s),false,COLOR_GRIS,1);
         DibuixaText(ma?L"2 / 2":L"1 / 2",x,p.y+432*s,Px(16,s),true,COLOR_DAURAT,1);
         DibuixaBoto(d.boto[2],L"JUGAR",m_anim[2],s);
         DibuixaBoto(d.boto[3],ETIQUETA_TORNAR,m_anim[3],s);
@@ -1673,8 +1673,8 @@ void CMenuBillar::DibuixaSkins(const Disseny& d)
 	const int n = ControladorSkinBlanca::NumSkins();
 
 	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);
-	DibuixaText(m_skinsAbansDeJugar ? L"BILLAR CLASSIC" : L"PERSONALITZACIO", cx, p.y + 40.0f * s, Px(42.0f, s), true, COLOR_DAURAT, 1);
-	DibuixaText(m_skinsAbansDeJugar ? L"Tria el personatge i comenca la partida" : L"Tria la teva bola de tir", cx, p.y + 76.0f * s, Px(18.0f, s), false, COLOR_GRIS, 1);
+	DibuixaText(m_skinsAbansDeJugar ? L"BILLAR CL\u00c0SSIC" : L"PERSONALITZACI\u00d3", cx, p.y + 40.0f * s, Px(42.0f, s), true, COLOR_DAURAT, 1);
+	DibuixaText(m_skinsAbansDeJugar ? L"Tria el personatge i comen\u00e7a la partida" : L"Tria la teva bola de tir", cx, p.y + 76.0f * s, Px(18.0f, s), false, COLOR_GRIS, 1);
 	Pla(p.x + 40.0f * s, p.y + 102.0f * s, p.w - 80.0f * s, 2.0f * s, COLOR_LINIA);
 	Pla(p.x + 445.0f * s, p.y + 128.0f * s, 1.0f * s, 280.0f * s, COLOR_LINIA);
 	const float infoX = p.x + 620.0f * s;
@@ -1688,7 +1688,7 @@ void CMenuBillar::DibuixaSkins(const Disseny& d)
 	if (tex != 0)
 		DibuixaImatge(Rect{ marc.x + 6.0f * s, marc.y + 6.0f * s, marc.w - 12.0f * s, marc.h - 12.0f * s }, tex);
 	else
-		DibuixaText(L"SENSE PREVISUALITZACIO", marc.x + marc.w * 0.5f, marc.y + marc.h * 0.5f, Px(16.0f, s), false, COLOR_GRIS, 1);
+		DibuixaText(L"SENSE PREVISUALITZACI\u00d3", marc.x + marc.w * 0.5f, marc.y + marc.h * 0.5f, Px(16.0f, s), false, COLOR_GRIS, 1);
 
 	// ---- Fletxes a cada costat de la skin ----
 	DibuixaFletxa(d.boto[0], -1, m_anim[0], s);
