@@ -1556,7 +1556,9 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 	}
 	DibuixaCelebracioFutbol(sh, base, f);
 	if (mostrarTacFutbol && !f.moviment && f.esperaGol <= 0 && !f.guanyador) {
-		// VGI V5.2: no dibuixem cap trajectoria predictiva.
+		// Guia assistida: trajectoria de la fitxa seleccionada i del balo,
+		// calculades amb una copia de la simulacio fisica real.
+		DibuixaPrediccioFutbol(sh, base, f);
 		const auto p = f.p[f.seleccio];
 		// VGI_FUTBOL_ANELL_V56: anell continu, sense linia de trajectoria.
 		const float pulsacio = 0.82f + 0.18f * std::sin(f.temps * 5.0f);
@@ -2078,7 +2080,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 
 		// Dues linies independents: la blanca no gira cap al centre objectiu;
 		// la segona comenca al centre de la bola de color i prediu la seva sortida.
-		if (prediccioTir != NULL && prediccioTir->activa && !modeEscacs)
+		if (prediccioTir != NULL && prediccioTir->activa)
 		{
 			bool materialGuia[5] = { false, true, true, false, true };
 			const CColor daurat = { 0.95f, 0.81f, 0.38f, 1.0f };

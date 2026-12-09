@@ -1,6 +1,7 @@
 #pragma once
 #include <cmath>
 #include <random>
+
 // VGI_FISICA_COMUNA: integracio amb desacceleracio constant, compartida amb billar.
 namespace FisicaBillarComuna {
     struct PasRodament { float distancia, velocitatFinal; };
@@ -8,7 +9,7 @@ namespace FisicaBillarComuna {
         const float tAturada = velocitat / fre;
         const float t = dt < tAturada ? dt : tAturada;
         const float vf = velocitat - fre * dt;
-        return { velocitat*t - 0.5f*fre*t*t, vf > 0.0f ? vf : 0.0f };
+        return { velocitat * t - 0.5f * fre * t * t, vf > 0.0f ? vf : 0.0f };
     }
 }
 
@@ -34,9 +35,9 @@ struct FutbolBillar {
     static int seleccioInicial(int jugador) { return jugador == 1 ? 1 : 6; }
     bool seleccionaFitxa(int index) {
         const int primera = seleccioInicial(torn);
-        if (!disponible() || index < primera || index >= primera+5) return false;
+        if (!disponible() || index < primera || index >= primera + 5) return false;
         seleccio = index;
-        angle = std::atan2(p[0].y-p[index].y, p[0].x-p[index].x);
+        angle = std::atan2(p[0].y - p[index].y, p[0].x - p[index].x);
         return true;
     }
 
@@ -47,7 +48,7 @@ struct FutbolBillar {
         float distMillor = 1.0e30f;
         for (int i = primera; i < primera + 5; ++i) {
             const float dx = p[0].x - p[i].x, dy = p[0].y - p[i].y;
-            const float dist = dx*dx + dy*dy;
+            const float dist = dx * dx + dy * dy;
             if (dist < distMillor) { distMillor = dist; millor = i; }
         }
         return millor;
@@ -156,7 +157,7 @@ struct FutbolBillar {
     }
 };
 
-// VGI_FUTBOL_PREDICCIO_V5: simulate only a copy of the real state.
+// Simulate a copy of the real football state; the live match is never modified.
 struct PrediccioFutbol {
     enum { MAX_MOSTRES = 31 };
     FutbolBillar::Vec fitxa[MAX_MOSTRES]{}, pilota[MAX_MOSTRES]{};
@@ -173,8 +174,9 @@ inline PrediccioFutbol prediuFutbol(const FutbolBillar& estat)
     r.fitxa[0] = sim.p[sim.seleccio]; r.pilota[0] = sim.p[0]; r.n = 1;
     // 2.4 s, one sample every 0.08 s. Exact same collision solver as the game.
     for (int k = 1; k <= 720 && sim.moviment; ++k) {
-        sim.pas(1.0f/300.0f);
+        sim.pas(1.0f / 300.0f);
         if (k % 24 == 0 || !sim.moviment) {
+            if (r.n >= PrediccioFutbol::MAX_MOSTRES) break;
             r.fitxa[r.n] = sim.p[sim.seleccio];
             r.pilota[r.n] = sim.p[0];
             ++r.n;
@@ -185,4 +187,3 @@ inline PrediccioFutbol prediuFutbol(const FutbolBillar& estat)
     }
     return r;
 }
-

@@ -1418,7 +1418,8 @@ void CEntornVGIView::dibuixa_Escena()
 	// Dues trajectories independents: la blanca segueix la seva direccio real
 	// fins al primer contacte o banda; la bola objectiu surt des del seu centre.
 	PrediccioTirBillar prediccioTir;
-	const bool potPredirTir = objecte == BILLAR && modeJocActual == MODE_CLASSIC &&
+	const bool potPredirTir = objecte == BILLAR &&
+		(modeJocActual == MODE_CLASSIC || modeJocActual == MODE_ESCACS) &&
 		!MenuActiu() && bolaBlancaActiva && BolesAturadesBillar() &&
 		!animantTir && !carregantTir && !m_carregantEspai && !partidaDosJugadors.blancaEnMa();
 	if (potPredirTir)
@@ -1487,7 +1488,15 @@ void CEntornVGIView::dibuixa_Escena()
 			const int grupJugador = partidaDosJugadors.grupJugador(jugador);
 			const int bolesRestants = partidaDosJugadors.bolesRestants(jugador);
 			bool contacteCorrecte = false;
-			if (numeroBola == 8)
+			if (modeJocActual == MODE_ESCACS)
+			{
+				// En Chess Billar el primer contacte valid ha de ser una peca rival.
+				// Les peces 1..7 pertanyen al jugador 1 i les 9..15 al jugador 2.
+				const int grupObjectiu = numeroBola >= 1 && numeroBola <= 7 ? 1 :
+					(numeroBola >= 9 && numeroBola <= 15 ? 2 : 0);
+				contacteCorrecte = grupObjectiu != 0 && grupObjectiu == 3 - jugador;
+			}
+			else if (numeroBola == 8)
 				contacteCorrecte = grupJugador != 0 && bolesRestants == 0;
 			else if (grupJugador == 0)
 				contacteCorrecte = true;
