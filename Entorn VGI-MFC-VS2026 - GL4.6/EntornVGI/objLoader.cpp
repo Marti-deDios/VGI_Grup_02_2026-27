@@ -1480,3 +1480,4 @@ void _stdcall COBJModel::draw_TriVAO_OBJ(GLuint sh_programID)
 		draw_TriVAO_Object_OBJ(i);							// Dibuix objecte i-�ssim
 	}
 }
+

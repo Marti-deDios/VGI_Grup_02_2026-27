@@ -73,6 +73,7 @@ class OBJLOADER_CLASS_DECL COBJModel
 	void _stdcall netejaTextures_OBJ();
 	void _stdcall draw_TriVAO_OBJ(GLuint sh_programID);
 
+
   private:
 	void _stdcall ReadNextString(char szString[], FILE *hStream);
 	int _stdcall LoadTexture2(const char szFileName[_MAX_PATH]);

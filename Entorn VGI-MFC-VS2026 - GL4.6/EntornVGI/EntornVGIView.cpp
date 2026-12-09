@@ -991,8 +991,19 @@ void CEntornVGIView::OnDestroy()
 		wglMakeCurrent(m_pDC->GetSafeHdc(), m_hRC);
 		m_menu.Allibera();
 		m_skinBlanca.Allibera();
-		delete ObTaulaBillar;
-		ObTaulaBillar = nullptr;
+
+		if (ObTaulaBillar != nullptr)
+		{
+			delete ObTaulaBillar;
+			ObTaulaBillar = nullptr;
+		}
+
+		if (ObTacBillar != nullptr)
+		{
+			delete ObTacBillar;
+			ObTacBillar = nullptr;
+		}
+
 		wglMakeCurrent(m_pDC->GetSafeHdc(), NULL);
 	}
 
@@ -1424,7 +1435,7 @@ void CEntornVGIView::dibuixa_Escena()
 		(!MenuActiu() || m_pausa) && bolaBlancaActiva && (BolesAturadesBillar() || animantTir),
 		enfonsamentTronera,
 		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada,
-		&m_skinBlanca, m_maEscacs);
+		&m_skinBlanca, m_maEscacs, ObTacBillar);
 }
 
 
@@ -8118,6 +8129,25 @@ void CEntornVGIView::OnObjecteBillar()
 			OutputDebugStringA("No sha pogut carregar la taula Blender. Sutilitza la taula original.\\n");
 		}
 	}
+
+	if (ObTacBillar == nullptr)
+	{
+		COBJModel* modelTac = new COBJModel;
+		char rutaTac[] = ".\\objectes\\tac_de_billar.obj";
+		if (modelTac->LoadModel(rutaTac) != 0)
+		{
+			delete modelTac;
+			modelTac = new COBJModel;
+			char rutaTacRaiz[] = ".\\tac_de_billar.obj";
+			if (modelTac->LoadModel(rutaTacRaiz) != 0)
+			{
+				delete modelTac;
+				modelTac = nullptr;
+			}
+		}
+		ObTacBillar = modelTac;
+	}
+
 
 	// Skin de la bola blanca: es recupera l'ultima triada (per defecte, la normal) i se li diu al menu.
 	m_skinBlanca.CarregaPreferencia();

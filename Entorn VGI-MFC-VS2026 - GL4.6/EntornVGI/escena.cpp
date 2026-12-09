@@ -24,7 +24,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG,
 	glm::mat4 rotacioBolaBlanca, bool bolaBlancaActiva,
 	const glm::vec2 posicioBolesColor[15], const glm::mat4 rotacioBolesColor[15],
 	const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs);
+	ControladorSkinBlanca* skinBlanca, bool maEscacs, COBJModel* tacOBJ = nullptr);
 
 // Dibuixa Eixos Coordenades M?n i Reixes, activant un shader propi.
 void dibuixa_Eixos(GLuint ax_programID, bool eix, GLuint axis_Id, CMask3D reixa, CPunt3D hreixa,
@@ -974,7 +974,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs)
+	ControladorSkinBlanca* skinBlanca, bool maEscacs, COBJModel* tacOBJ)
 {
 	float altfar = 0;
 	GLint npunts = 0, nvertexs = 0;
@@ -1277,7 +1277,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 		dibuixa(sh_programID, objecte, MatriuTG, texturesBoles,
 			posicioBolaBlancaX, posicioBolaBlancaY, rotacioBolaBlanca,
 			bolaBlancaActiva, posicioBolesColor, rotacioBolesColor, bolesColorActives,
-			angleTac, desplacamentTac, mostrarTac, enfonsamentTronera, mostrarLiniaBlanca, taulaOBJ, modeEscacs, futbol, mostrarTacFutbol, skinBlanca, maEscacs);
+			angleTac, desplacamentTac, mostrarTac, enfonsamentTronera, mostrarLiniaBlanca, taulaOBJ, modeEscacs, futbol, mostrarTacFutbol, skinBlanca, maEscacs, tacOBJ);
 		break;
 	}
 
@@ -1326,34 +1326,52 @@ static void DibuixaMaEscacs(GLuint sh, const glm::mat4& baseTac, float reculada)
     oval(-0.343f,-0.095f,0.032f,0.065f,0.061f,0.064f,ivori);
 }
 
-static void DibuixaTacComu(GLuint sh_programID, const glm::mat4& baseTac, float desplacamentTac, float extra, float altura)
+static void DibuixaTacComu(GLuint sh_programID, const glm::mat4& baseTac, float desplacamentTac, float extra, float altura, COBJModel* tacOBJ = nullptr)
 {
-    CColor blancPunta = { 0.88f, 0.91f, 0.86f, 1.0f };
-    CColor gomaTac = { 0.07f, 0.08f, 0.09f, 1.0f };
-    bool materialTac[5] = { false, true, true, true, true };
-    // Eix local Z del cilindre convertit a -X del tac.
-    auto segment = [&](float inici, float llarg, float radi, CColor c) {
-    	SeleccionaColorMaterial(sh_programID, c, materialTac);
-    	glm::mat4 m = glm::translate(baseTac, vec3(-inici - desplacamentTac - extra, 0.0f, altura));
-    	m = glm::rotate(m, radians(-90.0f), vec3(0, 1, 0));
-    	m = glm::scale(m, vec3(radi, radi, llarg));
-    	glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
-    	draw_TriEBO_Object(GLUT_CYLINDER);
-    	};
-    CColor guix = { 0.12f,0.36f,0.55f,1.0f };
-    CColor aur = { 0.72f,0.49f,0.20f,1.0f };
-    CColor noguera = { 0.43f,0.20f,0.075f,1.0f };
-    CColor maple = { 0.82f,0.64f,0.39f,1.0f };
-    segment(0.15f, 0.035f, 0.022f, guix);
-    segment(0.185f, 0.065f, 0.023f, blancPunta);
-    for (int k = 0;k < 10;++k)
-    	segment(0.25f + k * 0.115f, 0.115f, 0.024f + k * 0.0012f, maple);
-    segment(1.40f, 0.045f, 0.039f, aur);
-    segment(1.445f, 0.28f, 0.040f, noguera);
-    segment(1.725f, 0.38f, 0.045f, gomaTac);
-    for (int k = 0;k < 8;++k) segment(1.74f + k * 0.045f, 0.009f, 0.046f, noguera);
-    segment(2.105f, 0.045f, 0.047f, aur);
-    segment(2.15f, 0.07f, 0.046f, noguera);
+	if (tacOBJ != nullptr)
+	{
+		glUniform1i(glGetUniformLocation(sh_programID, "sw_material"), 1);
+		glUniform1i(glGetUniformLocation(sh_programID, "textur"), GL_FALSE);
+		glUniform1i(glGetUniformLocation(sh_programID, "texturaActiva"), 0);
+		glUniform1i(glGetUniformLocation(sh_programID, "modulate"), GL_FALSE);
+
+		glm::mat4 m = glm::translate(baseTac, vec3(-2.45f - desplacamentTac - extra, 0.0f, altura));
+		float escalaTac = 1.8f;
+		m = glm::scale(m, vec3(escalaTac, escalaTac, escalaTac));
+
+		glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
+		tacOBJ->draw_TriVAO_OBJ(sh_programID);
+
+		glUniform1i(glGetUniformLocation(sh_programID, "sw_material"), 0);
+		return;
+	}
+
+	CColor blancPunta = { 0.88f, 0.91f, 0.86f, 1.0f };
+	CColor gomaTac = { 0.07f, 0.08f, 0.09f, 1.0f };
+	bool materialTac[5] = { false, true, true, true, true };
+	// Eix local Z del cilindre convertit a -X del tac.
+	auto segment = [&](float inici, float llarg, float radi, CColor c) {
+		SeleccionaColorMaterial(sh_programID, c, materialTac);
+		glm::mat4 m = glm::translate(baseTac, vec3(-inici - desplacamentTac - extra, 0.0f, altura));
+		m = glm::rotate(m, radians(-90.0f), vec3(0, 1, 0));
+		m = glm::scale(m, vec3(radi, radi, llarg));
+		glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
+		draw_TriEBO_Object(GLUT_CYLINDER);
+		};
+	CColor guix = { 0.12f,0.36f,0.55f,1.0f };
+	CColor aur = { 0.72f,0.49f,0.20f,1.0f };
+	CColor noguera = { 0.43f,0.20f,0.075f,1.0f };
+	CColor maple = { 0.82f,0.64f,0.39f,1.0f };
+	segment(0.15f, 0.035f, 0.022f, guix);
+	segment(0.185f, 0.065f, 0.023f, blancPunta);
+	for (int k = 0;k < 10;++k)
+		segment(0.25f + k * 0.115f, 0.115f, 0.024f + k * 0.0012f, maple);
+	segment(1.40f, 0.045f, 0.039f, aur);
+	segment(1.445f, 0.28f, 0.040f, noguera);
+	segment(1.725f, 0.38f, 0.045f, gomaTac);
+	for (int k = 0;k < 8;++k) segment(1.74f + k * 0.045f, 0.009f, 0.046f, noguera);
+	segment(2.105f, 0.045f, 0.047f, aur);
+	segment(2.15f, 0.07f, 0.046f, noguera);
 }
 
 // VGI_FUTBOL_JUGADORS_V4: figures procedurals sobre una base de radi 0.16.
@@ -1464,7 +1482,7 @@ static void DibuixaCelebracioFutbol(GLuint sh,const glm::mat4& base,const Futbol
     for(int s=-1;s<=1;s+=2) UAB_Cub(sh,base,glm::vec3(x,s*0.85f,0.60f),glm::vec3(0.11f,0.11f,0.90f),equip.r*llum,equip.g*llum,equip.b*llum,true);
 }
 
-static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBillar& f, bool mostrarTacFutbol)
+static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBillar& f, bool mostrarTacFutbol, COBJModel* tacOBJ = nullptr)
 {
 	auto cub = [&](float x, float y, float z, float a, float b, float c, float r, float g, float bl, bool llum = false) {
 		UAB_Cub(sh, base, glm::vec3(x, y, z), glm::vec3(a, b, c), r, g, bl, llum);
@@ -1544,19 +1562,19 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 		}
 		else DibuixaJugadorFutbol(sh, base, f, i);
 	}
-	DibuixaCelebracioFutbol(sh,base,f);
+	DibuixaCelebracioFutbol(sh, base, f);
 	if (mostrarTacFutbol && !f.moviment && f.esperaGol <= 0 && !f.guanyador) {
 		// VGI V5.2: no dibuixem cap trajectoria predictiva.
 		const auto p = f.p[f.seleccio];
-        // VGI_FUTBOL_ANELL_V56: anell continu, sense linia de trajectoria.
-        const float pulsacio = 0.82f + 0.18f*std::sin(f.temps*5.0f);
-        for (int k = 0; k < 40; ++k) {
-            const float a = k * 6.2831853f / 40.0f;
-            const glm::mat4 arc = glm::rotate(glm::translate(base,glm::vec3(p.x+0.22f*std::cos(a),p.y+0.22f*std::sin(a),0.161f)),a+1.5707963f,glm::vec3(0,0,1));
-            UAB_Cub(sh,arc,glm::vec3(0),glm::vec3(0.037f,0.021f,0.011f),1.0f,0.78f*pulsacio,0.19f,true);
-        }
+		// VGI_FUTBOL_ANELL_V56: anell continu, sense linia de trajectoria.
+		const float pulsacio = 0.82f + 0.18f * std::sin(f.temps * 5.0f);
+		for (int k = 0; k < 40; ++k) {
+			const float a = k * 6.2831853f / 40.0f;
+			const glm::mat4 arc = glm::rotate(glm::translate(base, glm::vec3(p.x + 0.22f * std::cos(a), p.y + 0.22f * std::sin(a), 0.161f)), a + 1.5707963f, glm::vec3(0, 0, 1));
+			UAB_Cub(sh, arc, glm::vec3(0), glm::vec3(0.037f, 0.021f, 0.011f), 1.0f, 0.78f * pulsacio, 0.19f, true);
+		}
 		glm::mat4 m = glm::rotate(glm::translate(base, glm::vec3(p.x, p.y, 0.32f)), f.angle, glm::vec3(0, 0, 1));
-		DibuixaTacComu(sh, m, f.forca * 0.45f, 0.05f, 0.0f);
+		DibuixaTacComu(sh, m, f.forca * 0.45f, 0.05f, 0.0f, tacOBJ);
 		// VGI V5: the simulated path replaces the straight aiming guide.
 	}
 }
@@ -1565,7 +1583,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs)
+	ControladorSkinBlanca* skinBlanca, bool maEscacs, COBJModel* tacOBJ)
 {
 	glm::mat4 NormalMatrix(1.0), ModelMatrix(1.0); // TransMatrix(1.0); // ScaleMatrix(1.0), RotMatrix(1.0);
 	GLdouble tras[3]; //Sierpinski Sponge
@@ -1586,7 +1604,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 		// Billar
 	case BILLAR:
 	{
-		if (futbol) { DibuixaEstadiFutbol(sh_programID, MatriuTG, *futbol, mostrarTacFutbol); break; }
+		if (futbol) { DibuixaEstadiFutbol(sh_programID, MatriuTG, *futbol, mostrarTacFutbol, tacOBJ); break; }
 		if (modeEscacs) EscacsSala(sh_programID, MatriuTG);
 		else {
 			const char* temaSkin = skinBlanca ? ControladorSkinBlanca::NomSkin(skinBlanca->SkinActual()) : "";
@@ -1966,7 +1984,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			bool materialTac[5] = { false, true, true, true, true };
 
             // Tac comu per a totes dues skins dels escacs i per al classic.
-            DibuixaTacComu(sh_programID, baseTac, desplacamentTac, modeEscacs ? 0.0165f : 0.0f, modeEscacs ? 0.0f : 0.10f);
+			DibuixaTacComu(sh_programID, baseTac, desplacamentTac, modeEscacs ? 0.0165f : 0.0f, modeEscacs ? 0.0f : 0.10f, tacOBJ);
 			CColor colorGuia = { 0.95f, 0.82f, 0.32f, 1.0f };
 			SeleccionaColorMaterial(sh_programID, colorGuia, materialTac);
 			ModelMatrix = glm::translate(baseTac, vec3(1.22f, 0.0f, -0.09f));
