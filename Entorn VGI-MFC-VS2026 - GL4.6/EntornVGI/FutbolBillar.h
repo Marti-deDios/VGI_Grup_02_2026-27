@@ -8,7 +8,7 @@ namespace FisicaBillarComuna {
         const float tAturada = velocitat / fre;
         const float t = dt < tAturada ? dt : tAturada;
         const float vf = velocitat - fre * dt;
-        return { velocitat*t - 0.5f*fre*t*t, vf > 0.0f ? vf : 0.0f };
+        return { velocitat * t - 0.5f * fre * t * t, vf > 0.0f ? vf : 0.0f };
     }
 }
 
@@ -22,6 +22,12 @@ struct FutbolBillar {
     Vec p[11]{}, v[11]{};
     int gols[2]{}, torn = 1, seleccio = 1, guanyador = 0, camera = 1; // VGI_FUTBOL_CAMERA_V56
     float angle = 0, forca = 0, acumulador = 0, esperaGol = 0, temps = 0;
+    // Rotació física de la pilota (quaternion)
+    float rotX = 0.0f;
+    float rotY = 0.0f;
+    float rotZ = 0.0f;
+    float rotW = 1.0f;
+
     bool moviment = false, carregant = false, bloqueig = true;
     bool qAnt = true, eAnt = true, rAnt = true;
     bool ratoliCarrega = false;
@@ -34,9 +40,9 @@ struct FutbolBillar {
     static int seleccioInicial(int jugador) { return jugador == 1 ? 1 : 6; }
     bool seleccionaFitxa(int index) {
         const int primera = seleccioInicial(torn);
-        if (!disponible() || index < primera || index >= primera+5) return false;
+        if (!disponible() || index < primera || index >= primera + 5) return false;
         seleccio = index;
-        angle = std::atan2(p[0].y-p[index].y, p[0].x-p[index].x);
+        angle = std::atan2(p[0].y - p[index].y, p[0].x - p[index].x);
         return true;
     }
 
@@ -47,7 +53,7 @@ struct FutbolBillar {
         float distMillor = 1.0e30f;
         for (int i = primera; i < primera + 5; ++i) {
             const float dx = p[0].x - p[i].x, dy = p[0].y - p[i].y;
-            const float dist = dx*dx + dy*dy;
+            const float dist = dx * dx + dy * dy;
             if (dist < distMillor) { distMillor = dist; millor = i; }
         }
         return millor;
@@ -56,26 +62,30 @@ struct FutbolBillar {
     bool disponible() const { return !moviment && !carregant && esperaGol <= 0 && guanyador == 0; }
     void formacio() {
         p[0] = { 0,0 };
+        rotX = 0.0f;
+        rotY = 0.0f;
+        rotZ = 0.0f;
+        rotW = 1.0f;
         const Vec pos[5] = { {-3.95f,0},{-2.65f,-1.35f},{-2.65f,1.35f},{-0.95f,-0.7f},{-0.95f,0.7f} };
-        for (int i = 0;i < 5;++i) { p[i + 1] = pos[i];p[i + 6] = { -pos[i].x,-pos[i].y }; }
+        for (int i = 0; i < 5; ++i) { p[i + 1] = pos[i]; p[i + 6] = { -pos[i].x,-pos[i].y }; }
         for (auto& b : v)b = { 0,0 };
         moviment = false; carregant = false; ratoliCarrega = false; forca = 0; acumulador = 0; bloqueig = true;
         seleccio = fitxaMesPropera();
         angle = std::atan2(p[0].y - p[seleccio].y, p[0].x - p[seleccio].x);
     }
-    void reinicia() { *this = FutbolBillar();formacio(); }
-    void pausa() { carregant = false;ratoliCarrega = false;forca = 0;bloqueig = true;qAnt = eAnt = rAnt = true; }
+    void reinicia() { *this = FutbolBillar(); formacio(); }
+    void pausa() { carregant = false; ratoliCarrega = false; forca = 0; bloqueig = true; qAnt = eAnt = rAnt = true; }
     bool comencaRatoli() {
         if (!disponible())return false;
-        carregant = true;ratoliCarrega = true;forca = 0;return true;
+        carregant = true; ratoliCarrega = true; forca = 0; return true;
     }
     void forcaRatoli(float fraccio) {
         if (ratoliCarrega && carregant)forca = fraccio < 0 ? 0 : (fraccio > 1 ? 1 : fraccio);
     }
     int dispara() {
-        carregant = false;ratoliCarrega = false;
-        if (forca < 0.025f) { forca = 0;return 0; }
-        moviment = true;acumulador = 0;
+        carregant = false; ratoliCarrega = false;
+        if (forca < 0.025f) { forca = 0; return 0; }
+        moviment = true; acumulador = 0;
         const float velocitat = 1.15f + 6.65f * forca;
         v[seleccio] = { std::cos(angle) * velocitat,std::sin(angle) * velocitat };
         return 8;
@@ -94,63 +104,93 @@ struct FutbolBillar {
         forca = 0;
     }
     void marca(int equip) {
-        ++gols[equip - 1];ultimGol = equip;esperaGol = 3.2f;
+        ++gols[equip - 1]; ultimGol = equip; esperaGol = 3.2f;
         for (auto& b : v)b = { 0,0 };
-        moviment = false;carregant = false;ratoliCarrega = false;forca = 0;bloqueig = true;
+        moviment = false; carregant = false; ratoliCarrega = false; forca = 0; bloqueig = true;
         if (gols[equip - 1] >= 5)guanyador = equip;
         torn = 3 - equip;
     }
     // Returns a bit mask: 1 ball contact, 2 wall, 4 goal, 8 shot.
     int pas(float dt) {
         int so = 0;
-        for (int i = 0;i < 11;++i) {
+        for (int i = 0; i < 11; ++i) {
             float speed = llarg(v[i]);
             if (speed > 0) {
-                const auto pas = FisicaBillarComuna::integra(speed, dt, fregament);
-                p[i].x += v[i].x / speed * pas.distancia;p[i].y += v[i].y / speed * pas.distancia;
-                float nou = pas.velocitatFinal;if (nou < 0.025f)nou = 0;
-                v[i].x *= nou / speed;v[i].y *= nou / speed;
+                const auto pas = FisicaBillarComuna::integra(
+                    speed, dt, fregament);
+
+                // Desplaçament real de la pilota
+                const float ux = v[i].x / speed;
+                const float uy = v[i].y / speed;
+
+                p[i].x += ux * pas.distancia;
+                p[i].y += uy * pas.distancia;
+
+                // Rotació física: distància recorreguda / radi
+                if (i == 0 && pas.distancia > 0.0f) {
+                    const float migAngle = pas.distancia / radi * 0.5f;
+
+                    const float dx = -uy * std::sin(migAngle);
+                    const float dy = ux * std::sin(migAngle);
+                    const float dw = std::cos(migAngle);
+
+                    const float x = dw * rotX + dx * rotW + dy * rotZ;
+                    const float y = dw * rotY - dx * rotZ + dy * rotW;
+                    const float z = dw * rotZ + dx * rotY - dy * rotX;
+                    const float w = dw * rotW - dx * rotX - dy * rotY;
+
+                    const float norma = std::sqrt(x * x + y * y + z * z + w * w);
+                    if (norma > 0.000001f) {
+                        rotX = x / norma;
+                        rotY = y / norma;
+                        rotZ = z / norma;
+                        rotW = w / norma;
+                    }
+                }
+
+                float nou = pas.velocitatFinal;
+                v[i].x *= nou / speed; v[i].y *= nou / speed;
             }
             // Only the football can cross a goal mouth. Team balls rebound.
-            if (i == 0 && std::fabs(p[i].y) < porteria - radi && std::fabs(p[i].x) >= limitX) { marca(p[i].x > 0 ? 1 : 2);return so | 4; }
+            if (i == 0 && std::fabs(p[i].y) < porteria - radi && std::fabs(p[i].x) >= limitX) { marca(p[i].x > 0 ? 1 : 2); return so | 4; }
             float lx = limitX - radi, ly = limitY - radi;
             bool boca = i == 0 && std::fabs(p[i].y) < porteria - radi;
-            if (!boca && std::fabs(p[i].x) > lx) { float s = p[i].x > 0 ? 1.f : -1.f;p[i].x = s * lx;if (v[i].x * s > 0) { v[i].x *= -rebotBanda;so |= 2; } }
-            if (std::fabs(p[i].y) > ly) { float s = p[i].y > 0 ? 1.f : -1.f;p[i].y = s * ly;if (v[i].y * s > 0) { v[i].y *= -rebotBanda;so |= 2; } }
+            if (!boca && std::fabs(p[i].x) > lx) { float s = p[i].x > 0 ? 1.f : -1.f; p[i].x = s * lx; if (v[i].x * s > 0) { v[i].x *= -rebotBanda; so |= 2; } }
+            if (std::fabs(p[i].y) > ly) { float s = p[i].y > 0 ? 1.f : -1.f; p[i].y = s * ly; if (v[i].y * s > 0) { v[i].y *= -rebotBanda; so |= 2; } }
         }
         // Equal-mass sphere impulses with positional correction.
-        for (int sweep = 0;sweep < 3;++sweep)for (int i = 0;i < 11;++i)for (int j = i + 1;j < 11;++j) {
+        for (int sweep = 0; sweep < 3; ++sweep)for (int i = 0; i < 11; ++i)for (int j = i + 1; j < 11; ++j) {
             float dx = p[j].x - p[i].x, dy = p[j].y - p[i].y, d = std::sqrt(dx * dx + dy * dy);
             if (d >= 2 * radi)continue;
             float nx = d > 0.00001f ? dx / d : 1.f, ny = d > 0.00001f ? dy / d : 0.f;
             float corr = (2 * radi - d) * 0.5f;
-            p[i].x -= nx * corr;p[i].y -= ny * corr;p[j].x += nx * corr;p[j].y += ny * corr;
+            p[i].x -= nx * corr; p[i].y -= ny * corr; p[j].x += nx * corr; p[j].y += ny * corr;
             float rel = (v[j].x - v[i].x) * nx + (v[j].y - v[i].y) * ny;
-            if (rel < 0) { float imp = -0.5f * (1.f + rebotBoles) * rel;v[i].x -= imp * nx;v[i].y -= imp * ny;v[j].x += imp * nx;v[j].y += imp * ny;if (imp > 0.10f)so |= 1; }
+            if (rel < 0) { float imp = -0.5f * (1.f + rebotBoles) * rel; v[i].x -= imp * nx; v[i].y -= imp * ny; v[j].x += imp * nx; v[j].y += imp * ny; if (imp > 0.10f)so |= 1; }
         }
         return so;
     }
     int actualitza(float dt, bool espai, bool esquerra, bool dreta, bool q, bool e, bool r) {
-        int so = 0;temps += dt;
-        if (r && !rAnt) { reinicia();rAnt = true;return 0; }rAnt = r;
-        if (esperaGol > 0) { esperaGol -= dt;if (esperaGol <= 0 && !guanyador) { esperaGol = 0;formacio(); }qAnt = q;eAnt = e;bloqueig = espai;return 0; }
+        int so = 0; temps += dt;
+        if (r && !rAnt) { reinicia(); rAnt = true; return 0; }rAnt = r;
+        if (esperaGol > 0) { esperaGol -= dt; if (esperaGol <= 0 && !guanyador) { esperaGol = 0; formacio(); }qAnt = q; eAnt = e; bloqueig = espai; return 0; }
         if (guanyador)return 0;
         if (q && !qAnt)selecciona(-1);
         if (e && !eAnt)selecciona(1);
-        qAnt = q;eAnt = e;
+        qAnt = q; eAnt = e;
         if (!moviment && !ratoliCarrega) {
             if (esquerra)angle += 1.45f * dt;
             if (dreta)angle -= 1.45f * dt;
-            if (espai && !bloqueig && !carregant) { carregant = true;forca = 0.12f; }
-            if (espai && carregant) { forca += dt / 0.95f;if (forca > 1)forca = 1; }
+            if (espai && !bloqueig && !carregant) { carregant = true; forca = 0.12f; }
+            if (espai && carregant) { forca += dt / 0.95f; if (forca > 1)forca = 1; }
             if (!espai && carregant)so |= dispara();
         }
         bloqueig = espai;
         if (moviment) {
-            acumulador += dt;const float pasFix = 1.f / 300.f;
-            while (acumulador >= pasFix && moviment) { acumulador -= pasFix;so |= pas(pasFix); }
-            bool quiet = true;for (auto b : v)if (llarg(b) > 0.025f)quiet = false;
-            if (quiet && moviment) { for (auto& b : v)b = { 0,0 };moviment = false;canviaTorn(); }
+            acumulador += dt; const float pasFix = 1.f / 300.f;
+            while (acumulador >= pasFix && moviment) { acumulador -= pasFix; so |= pas(pasFix); }
+            bool quiet = true; for (auto b : v)if (llarg(b) > 0.025f)quiet = false;
+            if (quiet && moviment) { for (auto& b : v)b = { 0,0 }; moviment = false; canviaTorn(); }
         }
         return so;
     }
@@ -173,7 +213,7 @@ inline PrediccioFutbol prediuFutbol(const FutbolBillar& estat)
     r.fitxa[0] = sim.p[sim.seleccio]; r.pilota[0] = sim.p[0]; r.n = 1;
     // 2.4 s, one sample every 0.08 s. Exact same collision solver as the game.
     for (int k = 1; k <= 720 && sim.moviment; ++k) {
-        sim.pas(1.0f/300.0f);
+        sim.pas(1.0f / 300.0f);
         if (k % 24 == 0 || !sim.moviment) {
             r.fitxa[r.n] = sim.p[sim.seleccio];
             r.pilota[r.n] = sim.p[0];
