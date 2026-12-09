@@ -65,20 +65,20 @@ namespace
 	const int N_CREDITS = (int)(sizeof(CREDITS) / sizeof(CREDITS[0]));
 
 	// ---- Colors (r,g,b,a) ----
-	const float COLOR_DAURAT[4]      = { 0.92f, 0.74f, 0.42f, 1.00f };
-	const float COLOR_BLANC[4]       = { 0.96f, 0.95f, 0.90f, 1.00f };
-	const float COLOR_GRIS[4]        = { 0.72f, 0.78f, 0.74f, 1.00f };
-	const float COLOR_OMBRA[4]       = { 0.00f, 0.00f, 0.00f, 0.65f };
-	const float COLOR_OMBRA_BOTO[4]  = { 0.00f, 0.00f, 0.00f, 0.40f };
-	const float COLOR_BOTO[4]        = { 0.08f, 0.27f, 0.20f, 0.96f };	// Verd tapet
-	const float COLOR_BOTO_SEL[4]    = { 0.15f, 0.44f, 0.31f, 1.00f };
-	const float COLOR_VORA_BOTO[4]   = { 0.55f, 0.42f, 0.15f, 1.00f };	// Fusta
-	const float COLOR_VORA_SEL[4]    = { 1.00f, 0.82f, 0.25f, 1.00f };	// Daurat
-	const float COLOR_PANELL[4]      = { 0.03f, 0.10f, 0.08f, 0.94f };
+	const float COLOR_DAURAT[4] = { 0.92f, 0.74f, 0.42f, 1.00f };
+	const float COLOR_BLANC[4] = { 0.96f, 0.95f, 0.90f, 1.00f };
+	const float COLOR_GRIS[4] = { 0.72f, 0.78f, 0.74f, 1.00f };
+	const float COLOR_OMBRA[4] = { 0.00f, 0.00f, 0.00f, 0.65f };
+	const float COLOR_OMBRA_BOTO[4] = { 0.00f, 0.00f, 0.00f, 0.40f };
+	const float COLOR_BOTO[4] = { 0.08f, 0.27f, 0.20f, 0.96f };	// Verd tapet
+	const float COLOR_BOTO_SEL[4] = { 0.15f, 0.44f, 0.31f, 1.00f };
+	const float COLOR_VORA_BOTO[4] = { 0.55f, 0.42f, 0.15f, 1.00f };	// Fusta
+	const float COLOR_VORA_SEL[4] = { 1.00f, 0.82f, 0.25f, 1.00f };	// Daurat
+	const float COLOR_PANELL[4] = { 0.03f, 0.10f, 0.08f, 0.94f };
 	const float COLOR_VORA_PANELL[4] = { 0.51f, 0.36f, 0.19f, 1.00f };
-	const float COLOR_LINIA[4]       = { 0.92f, 0.74f, 0.42f, 0.45f };
-	const float COLOR_BARRA[4]       = { 0.08f, 0.19f, 0.15f, 0.91f };
-	const float COLOR_VERD_CLAR[4]  = { 0.26f, 0.63f, 0.43f, 1.00f };
+	const float COLOR_LINIA[4] = { 0.92f, 0.74f, 0.42f, 0.45f };
+	const float COLOR_BARRA[4] = { 0.08f, 0.19f, 0.15f, 0.91f };
+	const float COLOR_VERD_CLAR[4] = { 0.26f, 0.63f, 0.43f, 1.00f };
 
 	// Mides (en unitats de disseny; es multipliquen per l'escala s)
 	const float CAPCALERA_PANELL = 100.0f;
@@ -261,16 +261,16 @@ void main()
 
 void CMenuBillar::MostraModalitats()
 {
-    MostraPrincipal();
-    m_pantalla = PANT_MODALITATS;
+	MostraPrincipal();
+	m_pantalla = PANT_MODALITATS;
 }
 
 void CMenuBillar::MostraPrincipal()
 {
 	m_skinsAbansDeJugar = false;
 	m_triaSkinEscacs = false;
-    m_normesFutbol=false; m_normesEscacs=false;
-    m_normesDesDeSelector = false;
+	m_normesFutbol = false; m_normesEscacs = false;
+	m_normesDesDeSelector = false;
 	m_normesDesDePausa = false;
 	m_pantalla = PANT_PRINCIPAL;
 	m_seleccio = 0;
@@ -283,6 +283,7 @@ void CMenuBillar::MostraPrincipal()
 void CMenuBillar::MostraPausa()
 {
 	m_normesDesDePausa = false;
+	m_pasoHelp = 0;
 	m_pantalla = PANT_PAUSA;
 	m_seleccio = 0;
 	m_premut = -1;
@@ -290,8 +291,8 @@ void CMenuBillar::MostraPausa()
 
 void CMenuBillar::MostraVictoria(int jugador, int finalEscacs)
 {
-    m_finalEscacs = finalEscacs;
-    m_iniciVictoriaEscacs = GetTickCount64();
+	m_finalEscacs = finalEscacs;
+	m_iniciVictoriaEscacs = GetTickCount64();
 	m_guanyador = jugador;
 	m_pantalla = PANT_VICTORIA;
 	m_seleccio = 0;
@@ -300,32 +301,32 @@ void CMenuBillar::MostraVictoria(int jugador, int finalEscacs)
 
 void CMenuBillar::TornaEnrere()
 {
-    if (m_pantalla == PANT_SKINS && m_skinsAbansDeJugar) {
-        m_skinsAbansDeJugar = false;
-        m_triaSkinEscacs = false;
-        m_skinMostrada = m_skinActiva;
-        m_pantalla = PANT_MODALITATS;
-        m_seleccio = 0;
-        m_premut = -1;
-        for (float& a : m_anim) a = 0.0f;
-        return;
-    }
-    if (m_normesDesDeSelector) {
-        m_normesDesDeSelector = false;
-        m_pantalla = PANT_SELECTOR_NORMES;
-        m_seleccio = m_normesFutbol ? 2 : (m_normesEscacs ? 1 : 0);
-        m_normesFutbol = false; m_normesEscacs = false;
-        m_premut = -1;
-        for (float& a : m_anim) a = 0.0f;
-        return;
-    }
-    if (m_pantalla == PANT_SELECTOR_NORMES || m_pantalla == PANT_MODALITATS) {
-        m_seleccio = m_pantalla == PANT_SELECTOR_NORMES ? 1 : 0;
-        m_pantalla = PANT_PRINCIPAL;
-        m_premut = -1;
-        for (float& a : m_anim) a = 0.0f;
-        return;
-    }
+	if (m_pantalla == PANT_SKINS && m_skinsAbansDeJugar) {
+		m_skinsAbansDeJugar = false;
+		m_triaSkinEscacs = false;
+		m_skinMostrada = m_skinActiva;
+		m_pantalla = PANT_MODALITATS;
+		m_seleccio = 0;
+		m_premut = -1;
+		for (float& a : m_anim) a = 0.0f;
+		return;
+	}
+	if (m_normesDesDeSelector) {
+		m_normesDesDeSelector = false;
+		m_pantalla = PANT_SELECTOR_NORMES;
+		m_seleccio = m_normesFutbol ? 2 : (m_normesEscacs ? 1 : 0);
+		m_normesFutbol = false; m_normesEscacs = false;
+		m_premut = -1;
+		for (float& a : m_anim) a = 0.0f;
+		return;
+	}
+	if (m_pantalla == PANT_SELECTOR_NORMES || m_pantalla == PANT_MODALITATS) {
+		m_seleccio = m_pantalla == PANT_SELECTOR_NORMES ? 1 : 0;
+		m_pantalla = PANT_PRINCIPAL;
+		m_premut = -1;
+		for (float& a : m_anim) a = 0.0f;
+		return;
+	}
 	if (m_normesDesDePausa)
 	{
 		m_normesDesDePausa = false;
@@ -344,44 +345,73 @@ void CMenuBillar::TornaEnrere()
 CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 {
 	if (index < 0) return ACCIO_CAP;
-    // VGI_PERFIL_V516: dos perfils locals i historial paginat.
-    if (m_pantalla == PANT_PERFIL) {
-        if (index == 0) return ACCIO_FOTO_PERFIL;
-        if (index == 1) { m_perfilActiu = 1 - m_perfilActiu; m_paginaPerfil = 0; }
-        if (index == 2 && m_paginaPerfil > 0) --m_paginaPerfil;
-        if (index == 3 && (size_t)(m_paginaPerfil + 1) * 5 < m_historial.size()) ++m_paginaPerfil;
-        if (index == 4) TornaEnrere();
-        return ACCIO_CAP;
-    }
-    if (m_pantalla == PANT_MODALITATS) {
-        if (index == 0) {
-            m_triaSkinEscacs = false;
-            m_skinsAbansDeJugar = true;
-            m_pantalla = PANT_SKINS;
-            m_skinMostrada = m_skinActiva;
-            m_seleccio = 2;
-            m_premut = -1;
-            for (float& a : m_anim) a = 0.0f;
-            return ACCIO_CAP;
-        }
-        if (index == 1) return ACCIO_ESCACS;
-        if (index == 2) return ACCIO_FUTBOL;
-        if (index == 3) TornaEnrere();
-        return ACCIO_CAP;
-    }
-    if (m_pantalla == PANT_SELECTOR_NORMES) {
-        if (index == 3) { TornaEnrere(); return ACCIO_CAP; }
-        if (index >= 0 && index < 3) {
-            m_normesEscacs = index == 1;
-            m_normesFutbol = index == 2;
-            m_normesDesDeSelector = true;
-            m_normesDesDePausa = false;
-            m_pantalla = PANT_NORMES;
-            m_seleccio = 0; m_premut = -1;
-            for (float& a : m_anim) a = 0.0f;
-        }
-        return ACCIO_CAP;
-    }
+	// VGI_PERFIL_V516: dos perfils locals i historial paginat.
+	if (m_pantalla == PANT_PERFIL) {
+		if (index == 0) return ACCIO_FOTO_PERFIL;
+		if (index == 1) { m_perfilActiu = 1 - m_perfilActiu; m_paginaPerfil = 0; }
+		if (index == 2 && m_paginaPerfil > 0) --m_paginaPerfil;
+		if (index == 3 && (size_t)(m_paginaPerfil + 1) * 5 < m_historial.size()) ++m_paginaPerfil;
+		if (index == 4) TornaEnrere();
+		return ACCIO_CAP;
+	}
+	if (m_pantalla == PANT_MODALITATS) {
+		if (index == 0) {
+			m_triaSkinEscacs = false;
+			m_skinsAbansDeJugar = true;
+			m_pantalla = PANT_SKINS;
+			m_skinMostrada = m_skinActiva;
+			m_seleccio = 2;
+			m_premut = -1;
+			for (float& a : m_anim) a = 0.0f;
+			return ACCIO_CAP;
+		}
+		if (index == 1) return ACCIO_ESCACS;
+		if (index == 2) return ACCIO_FUTBOL;
+		if (index == 3) TornaEnrere();
+		return ACCIO_CAP;
+	}
+	if (m_pantalla == PANT_SELECTOR_NORMES) {
+		if (index == 3) { TornaEnrere(); return ACCIO_CAP; }
+		if (index >= 0 && index < 3) {
+			m_normesEscacs = index == 1;
+			m_normesFutbol = index == 2;
+			m_normesDesDeSelector = true;
+			m_normesDesDePausa = false;
+			m_pantalla = PANT_NORMES;
+			m_seleccio = 0; m_premut = -1;
+			for (float& a : m_anim) a = 0.0f;
+		}
+		return ACCIO_CAP;
+	}
+
+	if (m_pantalla == PANT_NORMES && m_normesEscacs)
+	{
+		const bool desDePausa = m_pasoHelp >= 10;
+		int pagina = desDePausa ? m_pasoHelp - 10 : m_pasoHelp;
+		pagina = (std::max)(1, (std::min)(4, pagina));
+
+		if (index == 0) // Fletxa enrere
+		{
+			if (pagina > 1) m_pasoHelp = (desDePausa ? 10 : 0) + pagina - 1;
+			else if (desDePausa) TornaEnrere();
+			else { m_pasoHelp = 0; return ACCIO_CONTINUAR; }
+			return ACCIO_CAP;
+		}
+		if (index == 1) // Seguent
+		{
+			if (pagina < 4) m_pasoHelp = (desDePausa ? 10 : 0) + pagina + 1;
+			else { m_pasoHelp = 0; return ACCIO_CONTINUAR; }
+			return ACCIO_CAP;
+		}
+		if (index == 2) // Comencar / tancar guia
+		{
+			m_pasoHelp = 0;
+			if (desDePausa) TornaEnrere();
+			else return ACCIO_CONTINUAR;
+			return ACCIO_CAP;
+		}
+		return ACCIO_CAP;
+	}
 
 	if (m_pantalla == PANT_PAUSA)
 	{
@@ -389,23 +419,24 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 		if (index == 1)
 		{
 			m_normesDesDePausa = true;
+			m_pasoHelp = 11; // Guia d'escacs, pagina 1; 10 indica origen pausa.
 			m_pantalla = PANT_NORMES;
 			m_seleccio = 0;
 			return ACCIO_CAP;
 		}
 		if (index == 2) return ACCIO_REINICIAR;
-        if (index == 3) return ACCIO_MODALITATS;
-        if (index == 4) return ACCIO_MENU;
-        return ACCIO_SORTIR;
+		if (index == 3) return ACCIO_MODALITATS;
+		if (index == 4) return ACCIO_MENU;
+		return ACCIO_SORTIR;
 	}
 	if (m_pantalla == PANT_SKINS)
 	{
-        if (m_triaSkinEscacs) {
-            if (index == 0 || index == 1) m_skinMostrada = 1 - m_skinMostrada;
-            else if (index == 2) return ACCIO_ESCACS;
-            else if (index == 3) TornaEnrere();
-            return ACCIO_CAP;
-        }
+		if (m_triaSkinEscacs) {
+			if (index == 0 || index == 1) m_skinMostrada = 1 - m_skinMostrada;
+			else if (index == 2) return ACCIO_ESCACS;
+			else if (index == 3) TornaEnrere();
+			return ACCIO_CAP;
+		}
 		// 0 = fletxa esquerra, 1 = fletxa dreta, 2 = SELECCIONAR, 3 = TORNAR
 		const int n = ControladorSkinBlanca::NumSkins();
 		if (index == 0 && n > 0) m_skinMostrada = (m_skinMostrada + n - 1) % n;
@@ -484,33 +515,13 @@ CMenuBillar::Accio CMenuBillar::TeclaPremuda(UINT nChar)
 {
 	const int n = m_pantalla == PANT_PRINCIPAL ? 6 : m_pantalla == PANT_PERFIL ? 5 : m_pantalla == PANT_SKINS ? 4 : (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? 4 : m_pantalla == PANT_PAUSA ? 6 : m_pantalla == PANT_VICTORIA ? 2 : 1;
 
-	//per tecla de help 
+	// H obre la guia d'ajuda en una sola entrada.
 	if (nChar == 'H' || nChar == 'h')
 	{
-		switch (m_pasoHelp)
-		{
-		case 0:
-			// Guardamos la pantalla que estaba activa
-			m_pantallaAntesDeHelp = m_pantalla;
-
-			// Primera pulsación: mostrar normas
-			m_pantalla = PANT_NORMES;
-			m_pasoHelp = 1;
-			break;
-
-		case 1:
-			// Segunda pulsación: mostrar controles
-			m_pantalla = PANT_CONTROLS;
-			m_pasoHelp = 2; 
-			break;
-
-		case 2:
-			// Tercera pulsación: volver a la pantalla anterior
-			m_pantalla = m_pantallaAntesDeHelp;
-			m_pasoHelp = 0;
-			break;
-		}
-
+		m_pantallaAntesDeHelp = m_pantalla;
+		m_pantalla = PANT_NORMES;
+		m_pasoHelp = 1;
+		m_normesDesDePausa = false;
 		return ACCIO_CAP;
 	}
 	switch (nChar)
@@ -537,6 +548,9 @@ CMenuBillar::Accio CMenuBillar::TeclaPremuda(UINT nChar)
 	case VK_ESCAPE:
 	case VK_BACK:
 		if (m_pantalla == PANT_PAUSA) return ACCIO_CONTINUAR;
+		if (m_pantalla == PANT_NORMES && m_normesEscacs && m_pasoHelp > 0 && m_pasoHelp < 10) {
+			m_pasoHelp = 0; return ACCIO_CONTINUAR;
+		}
 		if (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES || m_pantalla == PANT_NORMES || m_pantalla == PANT_CONTROLS || m_pantalla == PANT_CREDITS || m_pantalla == PANT_PERFIL || m_pantalla == PANT_SKINS) TornaEnrere();
 		break;
 	}
@@ -593,35 +607,46 @@ void CMenuBillar::CalculaDisseny(int w, int h, Disseny& d) const
 		d.boto[2] = Rect{ p.x + 478.0f * s, p.y + 292.0f * s, 284.0f * s, 46.0f * s };
 		d.boto[3] = Rect{ p.x + 478.0f * s, p.y + 354.0f * s, 284.0f * s, 44.0f * s };
 	}
-    else if (m_pantalla == PANT_PERFIL)
-    {
-        const float pw = 1000.0f*s, ph = 676.0f*s;
-        d.panell = Rect{(d.w-pw)*0.5f,(d.h-ph)*0.5f,pw,ph};
-        const Rect& p = d.panell;
-        d.nBotons = 5;
-        d.boto[0] = Rect{p.x+650*s,p.y+87*s,150*s,42*s};
-        d.boto[1] = Rect{p.x+814*s,p.y+87*s,150*s,42*s};
-        d.boto[2] = Rect{p.x+36*s,p.y+618*s,126*s,38*s};
-        d.boto[3] = Rect{p.x+174*s,p.y+618*s,126*s,38*s};
-        d.boto[4] = Rect{p.x+814*s,p.y+618*s,150*s,38*s};
-    }
+	else if (m_pantalla == PANT_PERFIL)
+	{
+		const float pw = 1000.0f * s, ph = 676.0f * s;
+		d.panell = Rect{ (d.w - pw) * 0.5f,(d.h - ph) * 0.5f,pw,ph };
+		const Rect& p = d.panell;
+		d.nBotons = 5;
+		d.boto[0] = Rect{ p.x + 650 * s,p.y + 87 * s,150 * s,42 * s };
+		d.boto[1] = Rect{ p.x + 814 * s,p.y + 87 * s,150 * s,42 * s };
+		d.boto[2] = Rect{ p.x + 36 * s,p.y + 618 * s,126 * s,38 * s };
+		d.boto[3] = Rect{ p.x + 174 * s,p.y + 618 * s,126 * s,38 * s };
+		d.boto[4] = Rect{ p.x + 814 * s,p.y + 618 * s,150 * s,38 * s };
+	}
 	else
 	{
 		const bool controls = (m_pantalla == PANT_CONTROLS);
 		const bool credits = (m_pantalla == PANT_CREDITS);
+		const bool guiaEscacs = m_pantalla == PANT_NORMES && m_normesEscacs;
 		const float contingut = controls ? N_CONTROLS * ALTURA_FILA_CONTROLS :
 			credits ? AlturaContingutCredits() : m_pantalla == PANT_NORMES ? 330.0f : 250.0f;
-		const float amplada = (controls ? 1000.0f : 760.0f) * s;
-		const float alcada = m_pantalla == PANT_PAUSA ? 610.0f * s : (CAPCALERA_PANELL + contingut + PEU_PANELL) * s;
+		const float amplada = (controls ? 1000.0f : guiaEscacs ? 900.0f : 760.0f) * s;
+		const float alcada = guiaEscacs ? 650.0f * s : (m_pantalla == PANT_PAUSA ? 610.0f * s : (CAPCALERA_PANELL + contingut + PEU_PANELL) * s);
 		d.panell = Rect{ (d.w - amplada) * 0.5f, (d.h - alcada) * 0.5f, amplada, alcada };
 		const bool pausa = m_pantalla == PANT_PAUSA;
 		const bool final = m_pantalla == PANT_VICTORIA;
-		d.nBotons = pausa ? 6 : final ? 2 : 1;
-		const float ampladaBoto = (pausa || final ? 340.0f : 260.0f) * s;
-		for (int i = 0; i < d.nBotons; ++i)
+		d.nBotons = pausa ? 6 : final ? 2 : guiaEscacs ? 3 : 1;
+		if (guiaEscacs)
 		{
-			const float y = (pausa || final) ? d.panell.y + (136.0f + i * 68.0f) * s : d.panell.y + alcada - 82.0f * s;
-			d.boto[i] = Rect{ (d.w - ampladaBoto) * 0.5f, y, ampladaBoto, 54.0f * s };
+			const float yPeu = d.panell.y + 580.0f * s;
+			d.boto[0] = Rect{ d.panell.x + 42.0f * s, yPeu, 62.0f * s, 46.0f * s };
+			d.boto[1] = Rect{ d.panell.x + 124.0f * s, yPeu, 230.0f * s, 46.0f * s };
+			d.boto[2] = Rect{ d.panell.x + d.panell.w - 254.0f * s, yPeu, 212.0f * s, 46.0f * s };
+		}
+		else
+		{
+			const float ampladaBoto = (pausa || final ? 340.0f : 260.0f) * s;
+			for (int i = 0; i < d.nBotons; ++i)
+			{
+				const float y = (pausa || final) ? d.panell.y + (136.0f + i * 68.0f) * s : d.panell.y + alcada - 82.0f * s;
+				d.boto[i] = Rect{ (d.w - ampladaBoto) * 0.5f, y, ampladaBoto, 54.0f * s };
+			}
 		}
 	}
 }
@@ -803,7 +828,7 @@ void CMenuBillar::DibuixaPrincipal(const Disseny& d)
 	DibuixaText((m_pantalla == PANT_SELECTOR_NORMES ? L"NORMES" : (m_pantalla == PANT_MODALITATS ? L"JOCS" : TITOL_JOC)), centreX, d.titolY, Px(71.0f, s), true, COLOR_BLANC, 1);
 	DibuixaText(m_pantalla == PANT_SELECTOR_NORMES ? L"TRIA LES NORMES QUE VOLS CONSULTAR" : SUBTITOL_JOC, centreX, d.subtitolY, Px(19.0f, s), true, COLOR_DAURAT, 1);
 	for (int i = 0; i < d.nBotons; ++i)
-		DibuixaBoto(d.boto[i], (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? (i==0 ? L"BILLAR CL\u00c0SSIC" : i==1 ? L"CHESS BILLIARDS" : i==2 ? L"FOOTBALL BILLIARDS" : L"TORNAR") : ETIQUETES_PRINCIPAL[i], m_anim[i], s);
+		DibuixaBoto(d.boto[i], (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? (i == 0 ? L"BILLAR CL\u00c0SSIC" : i == 1 ? L"CHESS BILLIARDS" : i == 2 ? L"FOOTBALL BILLIARDS" : L"TORNAR") : ETIQUETES_PRINCIPAL[i], m_anim[i], s);
 	Pla(p.x + 44.0f * s, p.y + p.h - 50.0f * s, p.w - 88.0f * s, 1.0f * s, COLOR_LINIA);
 	DibuixaText(AJUDA_PRINCIPAL, centreX, p.y + p.h - 26.0f * s, Px(14.0f, s), false, COLOR_GRIS, 1);
 }
@@ -813,44 +838,163 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 	const float s = d.s;
 	const Rect& p = d.panell;
 	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);
-	DibuixaText(L"NORMES DEL JOC", d.w * 0.5f, p.y + 47.0f * s, Px(41.0f, s), true, COLOR_DAURAT, 1);
-	Pla(p.x + 42.0f * s, p.y + 87.0f * s, p.w - 84.0f * s, 2.0f * s, COLOR_LINIA);
+	DibuixaText(L"GUIA DE JOC", d.w * 0.5f, p.y + 47.0f * s, Px(39.0f, s), true, COLOR_DAURAT, 1);
+	DibuixaText(L"ESCACS BILLAR", d.w * 0.5f, p.y + 76.0f * s, Px(14.0f, s), true, COLOR_GRIS, 1);
+	Pla(p.x + 42.0f * s, p.y + 101.0f * s, p.w - 84.0f * s, 2.0f * s, COLOR_LINIA);
+
+	if (m_normesEscacs)
+	{
+		const bool desDePausa = m_pasoHelp >= 10;
+		const int pagina = (std::max)(1, (std::min)(4, desDePausa ? m_pasoHelp - 10 : m_pasoHelp));
+		const wchar_t* titols[4] = {
+			L"OBJECTIU DE LA PARTIDA", L"CONEIX LES PECES", L"PUNTUACIÓ I TIRS", L"FALTES I PENALITZACIONS"
+		};
+		const Rect targeta{ p.x + 52.0f * s,p.y + 174.0f * s,p.w - 104.0f * s,354.0f * s };
+		const float fons[4] = { 0.055f,0.16f,0.12f,0.98f };
+		const float vora[4] = { 0.24f,0.39f,0.28f,1.0f };
+		RectArrodonit(targeta, fons, vora, 16.0f * s, 1.2f * s);
+		DibuixaText(titols[pagina - 1], d.w * 0.5f, p.y + 145.0f * s, Px(25.0f, s), true, COLOR_DAURAT, 1);
+
+		// Columna d'icona: pictogrames construïts amb primitives del mateix menú.
+		const Rect icona{ targeta.x + 28.0f * s,targeta.y + 34.0f * s,150.0f * s,286.0f * s };
+		const float fonsIcona[4] = { 0.08f,0.22f,0.16f,1.0f };
+		const float voraIcona[4] = { 0.35f,0.52f,0.36f,1.0f };
+		RectArrodonit(icona, fonsIcona, voraIcona, 14.0f * s, 1.0f * s);
+		const float daurat[4] = { 0.92f,0.72f,0.34f,1.0f };
+		const float clar[4] = { 0.94f,0.92f,0.82f,1.0f };
+		const float verd[4] = { 0.28f,0.66f,0.44f,1.0f };
+		const float gris[4] = { 0.48f,0.57f,0.52f,1.0f };
+		auto caixa = [&](float x, float y, float w, float h, const float c[4]) { Pla(x, y, w, h, c); };
+		const float cx = icona.x + icona.w * 0.5f;
+		if (pagina == 1) // Rei: corona, cos i base
+		{
+			caixa(cx - 34 * s, icona.y + 94 * s, 68 * s, 10 * s, daurat);
+			caixa(cx - 27 * s, icona.y + 69 * s, 54 * s, 27 * s, clar);
+			caixa(cx - 39 * s, icona.y + 58 * s, 78 * s, 8 * s, daurat);
+			caixa(cx - 29 * s, icona.y + 108 * s, 58 * s, 48 * s, clar);
+			caixa(cx - 43 * s, icona.y + 158 * s, 86 * s, 10 * s, daurat);
+			caixa(cx - 51 * s, icona.y + 174 * s, 102 * s, 12 * s, daurat);
+			caixa(cx - 5 * s, icona.y + 43 * s, 10 * s, 18 * s, daurat);
+			caixa(cx - 17 * s, icona.y + 48 * s, 34 * s, 7 * s, daurat);
+			DibuixaText(L"REI", cx, icona.y + 225 * s, Px(20 * s, 1), true, clar, 1);
+		}
+		else if (pagina == 2) // Quatre peces representades com fitxes
+		{
+			const wchar_t* peces[4] = { L"P",L"T",L"A",L"C" };
+			const wchar_t* noms[4] = { L"PEÓ",L"TORRE",L"ALFIL",L"CAVALL" };
+			for (int i = 0; i < 4; ++i)
+			{
+				const float yy = icona.y + (34.0f + i * 58.0f) * s;
+				RectArrodonit(Rect{ cx - 24 * s,yy,48 * s,42 * s }, i == 0 ? verd : daurat, gris, 8 * s, 1 * s);
+				DibuixaText(peces[i], cx, yy + 21 * s, Px(23 * s, 1), true, i == 0 ? clar : COLOR_PANELL, 1);
+				DibuixaText(noms[i], cx, yy + 51 * s, Px(10 * s, 1), true, clar, 1);
+			}
+		}
+		else if (pagina == 3) // Monedes / comptador de tirs
+		{
+			for (int i = 0; i < 3; ++i)
+			{
+				const float yy = icona.y + (52.0f + i * 70.0f) * s;
+				RectArrodonit(Rect{ cx - 34 * s,yy,68 * s,48 * s }, daurat, gris, 18 * s, 1.2f * s);
+				DibuixaText(i == 0 ? L"+3" : i == 1 ? L"+2" : L"+1", cx, yy + 24 * s, Px(22 * s, 1), true, COLOR_PANELL, 1);
+			}
+			DibuixaText(L"PUNTS", cx, icona.y + 278 * s, Px(14 * s, 1), true, clar, 1);
+		}
+		else // Senyal d'advertiment
+		{
+			RectArrodonit(Rect{ cx - 43 * s,icona.y + 78 * s,86 * s,112 * s }, daurat, gris, 18 * s, 1.2f * s);
+			caixa(cx - 5 * s, icona.y + 101 * s, 10 * s, 49 * s, COLOR_PANELL);
+			RectArrodonit(Rect{ cx - 6 * s,icona.y + 160 * s,12 * s,12 * s }, COLOR_PANELL, COLOR_PANELL, 6 * s, 0.5f * s);
+			DibuixaText(L"ATENCIÓ", cx, icona.y + 225 * s, Px(16 * s, 1), true, clar, 1);
+		}
+
+		// Text de cada pas en blocs curts, alineats a l'esquerra i sense superposar-se.
+		const float tx = icona.x + icona.w + 30.0f * s;
+		const float tw = targeta.x + targeta.w - 30.0f * s - tx;
+		auto cap = [&](const wchar_t* t, float y) { DibuixaText(t, tx, y, Px(17.0f, s), true, COLOR_DAURAT, 0); };
+		auto lin = [&](const wchar_t* t, float y) { DibuixaText(t, tx, y, Px(16.0f, s), false, COLOR_BLANC, 0); };
+		auto fila = [&](float y, const wchar_t* etiqueta, const wchar_t* valor) {
+			RectArrodonit(Rect{ tx,y - 16 * s,tw,34 * s }, fonsIcona, voraIcona, 7 * s, 0.7f * s);
+			DibuixaText(etiqueta, tx + 12 * s, y, Px(15 * s, 1), true, clar, 0);
+			DibuixaText(valor, tx + tw - 12 * s, y, Px(16 * s, 1), true, daurat, 2);
+			};
+		if (pagina == 1)
+		{
+			cap(L"COM ES GUANYA", targeta.y + 62 * s);
+			lin(L"Has d'embocar el rei de l'equip rival", targeta.y + 108 * s);
+			lin(L"amb un tir legal.", targeta.y + 136 * s);
+			cap(L"PROTECCIÓ DEL REI", targeta.y + 202 * s);
+			lin(L"El rei queda protegit mentre el seu equip", targeta.y + 246 * s);
+			lin(L"conservi almenys dues peces al tauler.", targeta.y + 274 * s);
+		}
+		else if (pagina == 2)
+		{
+			cap(L"CADA PEÇA ES MOU D'UNA MANERA", targeta.y + 55 * s);
+			fila(targeta.y + 112 * s, L"PEÓ", L"LLEUGER");
+			fila(targeta.y + 164 * s, L"TORRE", L"PESADA");
+			fila(targeta.y + 216 * s, L"ALFIL", L"LLISCANT");
+			fila(targeta.y + 268 * s, L"CAVALL", L"REBOTADOR");
+		}
+		else if (pagina == 3)
+		{
+			cap(L"PUNTS PER CADA PEÇA RIVAL QUE EMBOQUES", targeta.y + 55 * s);
+			fila(targeta.y + 112 * s, L"DAMA", L"+3 PUNTS");
+			fila(targeta.y + 164 * s, L"TORRE", L"+2 PUNTS");
+			fila(targeta.y + 216 * s, L"PEÓ · ALFIL · CAVALL", L"+1 PUNT");
+			cap(L"TENS UN MÀXIM DE 4 TIRS PER TORN", targeta.y + 286 * s);
+		}
+		else
+		{
+			cap(L"ÉS FALTA QUAN...", targeta.y + 52 * s);
+			lin(L"Emboces la bola blanca.", targeta.y + 91 * s);
+			lin(L"El primer contacte és amb una peça pròpia.", targeta.y + 120 * s);
+			cap(L"PENALITZACIÓ", targeta.y + 174 * s);
+			lin(L"El rival rep la blanca a la mà i té 2 tirs.", targeta.y + 213 * s);
+			cap(L"DERROTA IMMEDIATA", targeta.y + 267 * s);
+			lin(L"Si emboces el teu rei, o el rival fent falta.", targeta.y + 301 * s);
+		}
+
+		// Progrés i botons ocupen una franja separada, sempre dins del panell.
+		const float amplePas = 30.0f * s, separacio = 9.0f * s;
+		const float ampleTotal = 4.0f * amplePas + 3.0f * separacio;
+		const float inici = d.w * 0.5f - ampleTotal * 0.5f;
+		for (int i = 0; i < 4; ++i)
+		{
+			const float c[4] = { i + 1 == pagina ? 0.95f : 0.22f,i + 1 == pagina ? 0.72f : 0.27f,i + 1 == pagina ? 0.28f : 0.22f,1.0f };
+			Pla(inici + i * (amplePas + separacio), p.y + 548.0f * s, amplePas, 4.0f * s, c);
+		}
+		DibuixaText(L"PAS " + std::to_wstring(pagina) + L" / 4", d.w * 0.5f, p.y + 563.0f * s, Px(12.0f, s), true, COLOR_GRIS, 1);
+		DibuixaBoto(d.boto[0], L"←", m_anim[0], s);
+		DibuixaBoto(d.boto[1], pagina < 4 ? L"SEGÜENT  →" : L"COMENÇAR", m_anim[1], s);
+		DibuixaBoto(d.boto[2], L"SALTAR", m_anim[2], s);
+		return;
+	}
+
 	const wchar_t* futbol[] = {
-        L"OBJECTIU: marca cinc gols a la porteria rival.",
-        L"Equip blau a l'esquerra, equip vermell a la dreta.",
-        L"Clic sobre fitxa pr\u00f2pia, Q/E o fletxes: selecciona.",
-        L"Ratol\u00ed o A / D: apunta el tac.",
-        L"ESPAI o clic i arrossega: carrega. Deixa anar: tira.",
-        L"Nom\u00e9s la pilota blanca i negra pot marcar gol.",
-        L"Despr\u00e9s del tir, el torn passa al rival.",
-        L"Canvi de torn cada tir. Gol: formaci\u00f3 inicial.",
-        L"1: c\u00e0mera de tir. 2: superior. R: reiniciar. ESC: pausa."
-    };
-    const wchar_t* escacs[] = {
-    L"OBJECTIU: emboca el rei rival amb un tir legal.",
-    L"Rei protegit fins que el seu equip perd dues peces.",
-    L"Pe\u00f3 lleuger; torre pesada; alfil llisca; cavall rebota.",
-    L"Dama +3, torre +2, altres +1 tir. M\u00e0xim 4 tirs.",
-    L"Pe\u00e7a pr\u00f2pia embocada: perds torn i premis.",
-    L"Falta: blanca embocada o primer contacte no rival.",
-    L"Falta: rival amb blanca en m\u00e0 i dos tirs.",
-    L"Rei propi o rei rival amb falta/pe\u00e7a pr\u00f2pia: derrota.",
-    L"Dos reis al mateix tir: derrota del jugador actiu."
-};
-const wchar_t* linies[] = {
+		L"OBJECTIU: marca cinc gols a la porteria rival.",
+		L"Equip blau a l'esquerra, equip vermell a la dreta.",
+		L"Clic sobre fitxa pròpia, Q/E o fletxes: selecciona.",
+		L"Ratolí o A / D: apunta el tac.",
+		L"ESPAI o clic i arrossega: carrega. Deixa anar: tira.",
+		L"Només la pilota blanca i negra pot marcar gol.",
+		L"Després del tir, el torn passa al rival.",
+		L"Canvi de torn cada tir. Gol: formació inicial.",
+		L"1: càmera de tir. 2: superior. R: reiniciar. ESC: pausa."
+	};
+	const wchar_t* linies[] = {
 		L"OBJECTIU: emboca les boles del teu grup i la negra.",
 		L"Llises: 1-7. Ratllades: 9-15. Negra: 8.",
 		L"Si emboces una bola legal, continues tirant.",
-		L"FALTA: entra la blanca -> el rival t\u00e9 DOS TIRS.",
-		L"FALTA: no toques cap bola -> el rival t\u00e9 DOS TIRS.",
+		L"FALTA: entra la blanca -> el rival té DOS TIRS.",
+		L"FALTA: no toques cap bola -> el rival té DOS TIRS.",
 		L"FALTA: primer contacte incorrecte -> DOS TIRS.",
 		L"FALTA: ni embocada ni banda posterior -> DOS TIRS.",
-		L"Si emboques la blanca: recol\u00b7locaci\u00f3 a la l\u00ednia (ratol\u00ed o I/K).",
+		L"Si emboques la blanca: recol·locació a la línia (ratolí o I/K).",
 		L"Negra prematura o amb falta: partida perduda."
 	};
 	for (int i = 0; i < 9; ++i)
-		DibuixaText(m_normesFutbol ? futbol[i] : (m_normesEscacs ? escacs[i] : linies[i]), p.x + 45.0f * s, p.y + (120.0f + i * 36.0f) * s, Px(20.0f, s), false, COLOR_BLANC, 0);
-	DibuixaBoto(d.boto[0], ETIQUETA_TORNAR, m_anim[0], s);
+		DibuixaText(m_normesFutbol ? futbol[i] : linies[i], p.x + 45.0f * s, p.y + (120.0f + i * 36.0f) * s, Px(20.0f, s), false, COLOR_BLANC, 0);
+	DibuixaBoto(d.boto[0], L"←", m_anim[0], s);
 }
 
 void CMenuBillar::DibuixaPausa(const Disseny& d)
@@ -865,29 +1009,29 @@ void CMenuBillar::DibuixaPausa(const Disseny& d)
 void CMenuBillar::DibuixaVictoria(const Disseny& d)
 {
 	const float s = d.s;
-    if (m_finalEscacs != 0) {
-        const float t = (std::min)(4.0f, (GetTickCount64()-m_iniciVictoriaEscacs)/1000.0f);
-        const float negre[4]={.025f,.032f,.05f,.91f};
-        const float orClar[4]={1.0f,.84f,.37f,1.0f};
-        const float ombra[4]={.02f,.02f,.035f,1.0f};
-        Pla(0,0,d.w,d.h,negre);
-        for(int k=0;k<220;++k) {
-            float u=t-.005f*(k%70); if(u<0.0f) continue;
-            float px=d.w*float((k*137+59)%997)/997.f + std::sin(k*2.39f+u*3.f)*d.w*.025f;
-            float py=-d.h*.08f + d.h*(.16f+.20f*(k%17)/16.f)*u+d.h*.055f*u*u;
-            if(py>d.h || px<0 || px>d.w) continue;
-            const float color[4]={k%3==0?.98f:1.f,k%3==0?.96f:.76f,k%3==0?.86f:.25f,(std::min)(1.0f,(4.0f-t)/.8f)};
-            Pla(px,py,(5.f+k%8)*s*(.35f+.65f*std::abs(std::cos(k+u*8.f))), (8.f+k%12)*s,color);
-        }
-        const int font=(std::max)(16,(int)(std::min)(d.w*.095f,d.h*.16f));
-        const float y=(std::max)(font*.95f,d.boto[0].y-108.f*s);
-        const wchar_t* titol=m_finalEscacs==1?L"ESCAC I MAT!":L"PARTIDA DECIDIDA";
-        DibuixaText(titol,d.w*.5f+4*s,y+6*s,font,true,ombra,1);
-        DibuixaText(titol,d.w*.5f,y,font,true,orClar,1);
-        DibuixaText(m_guanyador==1?L"VICTORIA DE LES BLANQUES":L"VICTORIA DE LES NEGRES",d.w*.5f,d.boto[0].y-36*s,Px(25,s),true,COLOR_BLANC,1);
-        for(int i=0;i<2;++i) DibuixaBoto(d.boto[i],ETIQUETES_FINAL[i],m_anim[i],s);
-        return;
-    }
+	if (m_finalEscacs != 0) {
+		const float t = (std::min)(4.0f, (GetTickCount64() - m_iniciVictoriaEscacs) / 1000.0f);
+		const float negre[4] = { .025f,.032f,.05f,.91f };
+		const float orClar[4] = { 1.0f,.84f,.37f,1.0f };
+		const float ombra[4] = { .02f,.02f,.035f,1.0f };
+		Pla(0, 0, d.w, d.h, negre);
+		for (int k = 0; k < 220; ++k) {
+			float u = t - .005f * (k % 70); if (u < 0.0f) continue;
+			float px = d.w * float((k * 137 + 59) % 997) / 997.f + std::sin(k * 2.39f + u * 3.f) * d.w * .025f;
+			float py = -d.h * .08f + d.h * (.16f + .20f * (k % 17) / 16.f) * u + d.h * .055f * u * u;
+			if (py > d.h || px<0 || px>d.w) continue;
+			const float color[4] = { k % 3 == 0 ? .98f : 1.f,k % 3 == 0 ? .96f : .76f,k % 3 == 0 ? .86f : .25f,(std::min)(1.0f,(4.0f - t) / .8f) };
+			Pla(px, py, (5.f + k % 8) * s * (.35f + .65f * std::abs(std::cos(k + u * 8.f))), (8.f + k % 12) * s, color);
+		}
+		const int font = (std::max)(16, (int)(std::min)(d.w * .095f, d.h * .16f));
+		const float y = (std::max)(font * .95f, d.boto[0].y - 108.f * s);
+		const wchar_t* titol = m_finalEscacs == 1 ? L"ESCAC I MAT!" : L"PARTIDA DECIDIDA";
+		DibuixaText(titol, d.w * .5f + 4 * s, y + 6 * s, font, true, ombra, 1);
+		DibuixaText(titol, d.w * .5f, y, font, true, orClar, 1);
+		DibuixaText(m_guanyador == 1 ? L"VICTORIA DE LES BLANQUES" : L"VICTORIA DE LES NEGRES", d.w * .5f, d.boto[0].y - 36 * s, Px(25, s), true, COLOR_BLANC, 1);
+		for (int i = 0; i < 2; ++i) DibuixaBoto(d.boto[i], ETIQUETES_FINAL[i], m_anim[i], s);
+		return;
+	}
 	const Rect& p = d.panell;
 	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);
 	DibuixaText(L"CAMPIONS DEL TAPET", d.w * 0.5f, p.y + 49.0f * s, Px(36.0f, s), true, COLOR_DAURAT, 1);
@@ -901,319 +1045,322 @@ void CMenuBillar::DibuixaVictoria(const Disseny& d)
 //dibuix perfil
 // VGI_PERFIL_LOCAL_V516: les fotos i l'historial no formen part del repositori.
 namespace {
-    std::wstring RutaPerfilLocal(const wchar_t* nom)
-    {
-        wchar_t carpeta[32768];
-        DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", carpeta, 32768);
-        if (!n || n >= 32768) return L"";
-        std::wstring ruta = std::wstring(carpeta) + L"\\VGI_Billiards";
-        if (!CreateDirectoryW(ruta.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return L"";
-        return ruta + L"\\" + nom;
-    }
-    const wchar_t* NomFotoLocal(int i) { return i == 0 ? L"foto_j1.rgba" : L"foto_j2.rgba"; }
-    constexpr UINT MIDA_FOTO = 256;
-    constexpr UINT BYTES_FOTO = MIDA_FOTO*MIDA_FOTO*4;
-    // WIC: retall centrat i reduccio a 256x256. El fitxer original no es modifica.
-    bool DecodificaFotoPerfil(const std::wstring& ruta, std::vector<BYTE>& pixels)
-    {
-        WIN32_FILE_ATTRIBUTE_DATA dades{};
-        if (!GetFileAttributesExW(ruta.c_str(), GetFileExInfoStandard, &dades) ||
-            (dades.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || dades.nFileSizeHigh ||
-            dades.nFileSizeLow > 50u*1024u*1024u) return false;
-        HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        if (FAILED(co) && co != RPC_E_CHANGED_MODE) return false;
-        IWICImagingFactory* factory = nullptr;
-        IWICBitmapDecoder* decoder = nullptr;
-        IWICBitmapFrameDecode* frame = nullptr;
-        IWICBitmapClipper* clip = nullptr;
-        IWICBitmapScaler* scaler = nullptr;
-        IWICFormatConverter* converter = nullptr;
-        bool ok = false;
-        UINT w = 0, h = 0;
-        if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))) &&
-            SUCCEEDED(factory->CreateDecoderFromFilename(ruta.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder)) &&
-            SUCCEEDED(decoder->GetFrame(0,&frame)) && SUCCEEDED(frame->GetSize(&w,&h)) &&
-            w > 0 && h > 0 && w <= 12000 && h <= 12000 &&
-            (unsigned long long)w*h <= 50000000ULL) {
-            const UINT costat = (std::min)(w,h);
-            WICRect r = { (INT)((w-costat)/2), (INT)((h-costat)/2), (INT)costat, (INT)costat };
-            if (SUCCEEDED(factory->CreateBitmapClipper(&clip)) && SUCCEEDED(clip->Initialize(frame,&r)) &&
-                SUCCEEDED(factory->CreateBitmapScaler(&scaler)) && SUCCEEDED(scaler->Initialize(clip,MIDA_FOTO,MIDA_FOTO,WICBitmapInterpolationModeFant)) &&
-                SUCCEEDED(factory->CreateFormatConverter(&converter)) &&
-                SUCCEEDED(converter->Initialize(scaler,GUID_WICPixelFormat32bppRGBA,WICBitmapDitherTypeNone,nullptr,0.0,WICBitmapPaletteTypeCustom))) {
-                pixels.resize(BYTES_FOTO);
-                ok = SUCCEEDED(converter->CopyPixels(nullptr,MIDA_FOTO*4,BYTES_FOTO,pixels.data()));
-            }
-        }
-        if (converter) converter->Release();
-        if (scaler) scaler->Release();
-        if (clip) clip->Release();
-        if (frame) frame->Release();
-        if (decoder) decoder->Release();
-        if (factory) factory->Release();
-        if (SUCCEEDED(co)) CoUninitialize();
-        return ok;
-    }
+	std::wstring RutaPerfilLocal(const wchar_t* nom)
+	{
+		wchar_t carpeta[32768];
+		DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", carpeta, 32768);
+		if (!n || n >= 32768) return L"";
+		std::wstring ruta = std::wstring(carpeta) + L"\\VGI_Billiards";
+		if (!CreateDirectoryW(ruta.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return L"";
+		return ruta + L"\\" + nom;
+	}
+	const wchar_t* NomFotoLocal(int i) { return i == 0 ? L"foto_j1.rgba" : L"foto_j2.rgba"; }
+	constexpr UINT MIDA_FOTO = 256;
+	constexpr UINT BYTES_FOTO = MIDA_FOTO * MIDA_FOTO * 4;
+	// WIC: retall centrat i reduccio a 256x256. El fitxer original no es modifica.
+	bool DecodificaFotoPerfil(const std::wstring& ruta, std::vector<BYTE>& pixels)
+	{
+		WIN32_FILE_ATTRIBUTE_DATA dades{};
+		if (!GetFileAttributesExW(ruta.c_str(), GetFileExInfoStandard, &dades) ||
+			(dades.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || dades.nFileSizeHigh ||
+			dades.nFileSizeLow > 50u * 1024u * 1024u) return false;
+		HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+		if (FAILED(co) && co != RPC_E_CHANGED_MODE) return false;
+		IWICImagingFactory* factory = nullptr;
+		IWICBitmapDecoder* decoder = nullptr;
+		IWICBitmapFrameDecode* frame = nullptr;
+		IWICBitmapClipper* clip = nullptr;
+		IWICBitmapScaler* scaler = nullptr;
+		IWICFormatConverter* converter = nullptr;
+		bool ok = false;
+		UINT w = 0, h = 0;
+		if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))) &&
+			SUCCEEDED(factory->CreateDecoderFromFilename(ruta.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder)) &&
+			SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(frame->GetSize(&w, &h)) &&
+			w > 0 && h > 0 && w <= 12000 && h <= 12000 &&
+			(unsigned long long)w * h <= 50000000ULL) {
+			const UINT costat = (std::min)(w, h);
+			WICRect r = { (INT)((w - costat) / 2), (INT)((h - costat) / 2), (INT)costat, (INT)costat };
+			if (SUCCEEDED(factory->CreateBitmapClipper(&clip)) && SUCCEEDED(clip->Initialize(frame, &r)) &&
+				SUCCEEDED(factory->CreateBitmapScaler(&scaler)) && SUCCEEDED(scaler->Initialize(clip, MIDA_FOTO, MIDA_FOTO, WICBitmapInterpolationModeFant)) &&
+				SUCCEEDED(factory->CreateFormatConverter(&converter)) &&
+				SUCCEEDED(converter->Initialize(scaler, GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom))) {
+				pixels.resize(BYTES_FOTO);
+				ok = SUCCEEDED(converter->CopyPixels(nullptr, MIDA_FOTO * 4, BYTES_FOTO, pixels.data()));
+			}
+		}
+		if (converter) converter->Release();
+		if (scaler) scaler->Release();
+		if (clip) clip->Release();
+		if (frame) frame->Release();
+		if (decoder) decoder->Release();
+		if (factory) factory->Release();
+		if (SUCCEEDED(co)) CoUninitialize();
+		return ok;
+	}
 }
 
 bool CMenuBillar::DesaFotoPerfil(const std::wstring& ruta)
 {
-    std::vector<BYTE> pixels;
-    if (!DecodificaFotoPerfil(ruta,pixels)) return false;
-    const std::wstring desti = RutaPerfilLocal(NomFotoLocal(m_perfilActiu));
-    if (desti.empty()) return false;
-    const std::wstring temp = desti + L".tmp";
-    std::ofstream out(temp.c_str(),std::ios::binary|std::ios::trunc);
-    if (!out) return false;
-    out.write(reinterpret_cast<const char*>(pixels.data()),BYTES_FOTO);
-    out.close();
-    if (!out || !MoveFileExW(temp.c_str(),desti.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)) {
-        DeleteFileW(temp.c_str()); return false;
-    }
-    // La textura es renovara al proxim Dibuixa(), amb el context GL actiu.
-    m_fotoProvada[m_perfilActiu] = false;
-    return true;
+	std::vector<BYTE> pixels;
+	if (!DecodificaFotoPerfil(ruta, pixels)) return false;
+	const std::wstring desti = RutaPerfilLocal(NomFotoLocal(m_perfilActiu));
+	if (desti.empty()) return false;
+	const std::wstring temp = desti + L".tmp";
+	std::ofstream out(temp.c_str(), std::ios::binary | std::ios::trunc);
+	if (!out) return false;
+	out.write(reinterpret_cast<const char*>(pixels.data()), BYTES_FOTO);
+	out.close();
+	if (!out || !MoveFileExW(temp.c_str(), desti.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+		DeleteFileW(temp.c_str()); return false;
+	}
+	// La textura es renovara al proxim Dibuixa(), amb el context GL actiu.
+	m_fotoProvada[m_perfilActiu] = false;
+	return true;
 }
 
 GLuint CMenuBillar::ObteFotoPerfil()
 {
-    const int i = m_perfilActiu;
-    if (m_fotoProvada[i]) return m_fotosPerfil[i];
-    m_fotoProvada[i] = true;
-    if (m_fotosPerfil[i]) { glDeleteTextures(1,&m_fotosPerfil[i]); m_fotosPerfil[i]=0; }
-    const std::wstring ruta = RutaPerfilLocal(NomFotoLocal(i));
-    if (ruta.empty()) return 0;
-    std::ifstream in(ruta.c_str(),std::ios::binary);
-    std::vector<BYTE> pixels(BYTES_FOTO);
-    if (!in.read(reinterpret_cast<char*>(pixels.data()),BYTES_FOTO)) return 0;
-    glGenTextures(1,&m_fotosPerfil[i]);
-    glBindTexture(GL_TEXTURE_2D,m_fotosPerfil[i]);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,MIDA_FOTO,MIDA_FOTO,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
-    glBindTexture(GL_TEXTURE_2D,0);
-    return m_fotosPerfil[i];
+	const int i = m_perfilActiu;
+	if (m_fotoProvada[i]) return m_fotosPerfil[i];
+	m_fotoProvada[i] = true;
+	if (m_fotosPerfil[i]) { glDeleteTextures(1, &m_fotosPerfil[i]); m_fotosPerfil[i] = 0; }
+	const std::wstring ruta = RutaPerfilLocal(NomFotoLocal(i));
+	if (ruta.empty()) return 0;
+	std::ifstream in(ruta.c_str(), std::ios::binary);
+	std::vector<BYTE> pixels(BYTES_FOTO);
+	if (!in.read(reinterpret_cast<char*>(pixels.data()), BYTES_FOTO)) return 0;
+	glGenTextures(1, &m_fotosPerfil[i]);
+	glBindTexture(GL_TEXTURE_2D, m_fotosPerfil[i]);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, MIDA_FOTO, MIDA_FOTO, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+	glBindTexture(GL_TEXTURE_2D, 0);
+	return m_fotosPerfil[i];
 }
 
 void CMenuBillar::CarregaHistorial()
 {
-    if (m_histCarregat) return;
-    m_histCarregat = true;
-    const std::wstring ruta = RutaPerfilLocal(L"partides_v1.txt");
-    if (ruta.empty()) { m_histError = true; return; }
-    std::ifstream in(ruta.c_str());
-    std::string linia;
-    while (std::getline(in,linia)) {
-        std::istringstream fila(linia);
-        ResultatPerfil r{};
-        if (fila >> r.data >> r.hora >> r.mode >> r.guanyador >> r.segons >> r.gols1 >> r.gols2) {
-            if (r.mode >= 0 && r.mode <= 2 && r.guanyador >= 1 && r.guanyador <= 3 && r.segons >= 0)
-                m_historial.push_back(r);
-        }
-    }
+	if (m_histCarregat) return;
+	m_histCarregat = true;
+	const std::wstring ruta = RutaPerfilLocal(L"partides_v1.txt");
+	if (ruta.empty()) { m_histError = true; return; }
+	std::ifstream in(ruta.c_str());
+	std::string linia;
+	while (std::getline(in, linia)) {
+		std::istringstream fila(linia);
+		ResultatPerfil r{};
+		if (fila >> r.data >> r.hora >> r.mode >> r.guanyador >> r.segons >> r.gols1 >> r.gols2) {
+			if (r.mode >= 0 && r.mode <= 2 && r.guanyador >= 1 && r.guanyador <= 3 && r.segons >= 0)
+				m_historial.push_back(r);
+		}
+	}
 }
 
 void CMenuBillar::RegistraResultat(int mode, int guanyador, int segons, int gols1, int gols2)
 {
-    if (guanyador < 1 || guanyador > 3 || mode < 0 || mode > 2) return;
-    CarregaHistorial();
-    SYSTEMTIME ara{}; GetLocalTime(&ara);
-    ResultatPerfil r{ara.wYear*10000+ara.wMonth*100+ara.wDay,
-        ara.wHour*100+ara.wMinute,mode,guanyador,(std::max)(0,segons),gols1,gols2};
-    const std::wstring ruta = RutaPerfilLocal(L"partides_v1.txt");
-    if (ruta.empty()) { m_histError = true; return; }
-    std::ofstream out(ruta.c_str(),std::ios::app);
-    if (!out) { m_histError = true; return; }
-    out << r.data << ' ' << r.hora << ' ' << r.mode << ' ' << r.guanyador << ' ' << r.segons << ' ' << r.gols1 << ' ' << r.gols2 << '\n';
-    out.close();
-    if (!out) { m_histError = true; return; }
-    m_historial.push_back(r);
-    m_paginaPerfil = 0;
+	if (guanyador < 1 || guanyador > 3 || mode < 0 || mode > 2) return;
+	CarregaHistorial();
+	SYSTEMTIME ara{}; GetLocalTime(&ara);
+	ResultatPerfil r{ ara.wYear * 10000 + ara.wMonth * 100 + ara.wDay,
+		ara.wHour * 100 + ara.wMinute,mode,guanyador,(std::max)(0,segons),gols1,gols2 };
+	const std::wstring ruta = RutaPerfilLocal(L"partides_v1.txt");
+	if (ruta.empty()) { m_histError = true; return; }
+	std::ofstream out(ruta.c_str(), std::ios::app);
+	if (!out) { m_histError = true; return; }
+	out << r.data << ' ' << r.hora << ' ' << r.mode << ' ' << r.guanyador << ' ' << r.segons << ' ' << r.gols1 << ' ' << r.gols2 << '\n';
+	out.close();
+	if (!out) { m_histError = true; return; }
+	m_historial.push_back(r);
+	m_paginaPerfil = 0;
 }
 
 void CMenuBillar::DibuixaPerfil(const Disseny& d)
 {
-    // VGI_PERFIL_V517: perfil de joc, amb resum i activitat recent.
-    CarregaHistorial();
-    const float s=d.s;
-    const Rect& p=d.panell;
-    const int jugador=m_perfilActiu+1;
-    const int total=(int)m_historial.size();
-    int wins=0, losses=0, draws=0, segons=0;
-    for (const auto& r:m_historial) {
-        if (r.guanyador==jugador) ++wins;
-        else if (r.guanyador==3) ++draws;
-        else ++losses;
-        segons+=r.segons;
-    }
-    const int pagines=(std::max)(1,(total+4)/5);
-    m_paginaPerfil=(std::max)(0,(std::min)(m_paginaPerfil,pagines-1));
-    const int percent=total ? (int)(100.0*wins/total+0.5) : 0;
-    const float fons[4]={0.025f,0.055f,0.05f,0.98f};
-    const float card[4]={0.055f,0.115f,0.105f,1};
-    const float row[4]={0.045f,0.09f,0.085f,1};
-    const float vora[4]={0.16f,0.25f,0.22f,1};
-    const float verd[4]={0.43f,0.86f,0.57f,1};
-    const float vermell[4]={0.95f,0.51f,0.48f,1};
-    const float bgWin[4]={0.09f,0.22f,0.15f,1};
-    const float bgLoss[4]={0.24f,0.105f,0.10f,1};
-    const float bgDraw[4]={0.15f,0.17f,0.15f,1};
-    auto txt=[&](const std::wstring& t,float x,float y,float px,bool bold,const float* color,int align=0) {
-        DibuixaText(t,p.x+x*s,p.y+y*s,Px(px,s),bold,color,align);
-    };
-    auto panel=[&](float x,float y,float w,float h,const float* fill,const float* border,float radius=10) {
-        RectArrodonit(Rect{p.x+x*s,p.y+y*s,w*s,h*s},fill,border,radius*s,1*s);
-    };
-    RectArrodonit(p,fons,COLOR_VORA_PANELL,18*s,1.5f*s);
-    txt(L"PERFIL",36,29,25,true,COLOR_BLANC);
-    txt(L"BILLIARDS ARENA",964,29,14,true,COLOR_DAURAT,2);
-    Pla(p.x+36*s,p.y+51*s,928*s,1*s,vora);
+	// VGI_PERFIL_V517: perfil de joc, amb resum i activitat recent.
+	CarregaHistorial();
+	const float s = d.s;
+	const Rect& p = d.panell;
+	const int jugador = m_perfilActiu + 1;
+	const int total = (int)m_historial.size();
+	int wins = 0, losses = 0, draws = 0, segons = 0;
+	for (const auto& r : m_historial) {
+		if (r.guanyador == jugador) ++wins;
+		else if (r.guanyador == 3) ++draws;
+		else ++losses;
+		segons += r.segons;
+	}
+	const int pagines = (std::max)(1, (total + 4) / 5);
+	m_paginaPerfil = (std::max)(0, (std::min)(m_paginaPerfil, pagines - 1));
+	const int percent = total ? (int)(100.0 * wins / total + 0.5) : 0;
+	const float fons[4] = { 0.025f,0.055f,0.05f,0.98f };
+	const float card[4] = { 0.055f,0.115f,0.105f,1 };
+	const float row[4] = { 0.045f,0.09f,0.085f,1 };
+	const float vora[4] = { 0.16f,0.25f,0.22f,1 };
+	const float verd[4] = { 0.43f,0.86f,0.57f,1 };
+	const float vermell[4] = { 0.95f,0.51f,0.48f,1 };
+	const float bgWin[4] = { 0.09f,0.22f,0.15f,1 };
+	const float bgLoss[4] = { 0.24f,0.105f,0.10f,1 };
+	const float bgDraw[4] = { 0.15f,0.17f,0.15f,1 };
+	auto txt = [&](const std::wstring& t, float x, float y, float px, bool bold, const float* color, int align = 0) {
+		DibuixaText(t, p.x + x * s, p.y + y * s, Px(px, s), bold, color, align);
+		};
+	auto panel = [&](float x, float y, float w, float h, const float* fill, const float* border, float radius = 10) {
+		RectArrodonit(Rect{ p.x + x * s,p.y + y * s,w * s,h * s }, fill, border, radius * s, 1 * s);
+		};
+	RectArrodonit(p, fons, COLOR_VORA_PANELL, 18 * s, 1.5f * s);
+	txt(L"PERFIL", 36, 29, 25, true, COLOR_BLANC);
+	txt(L"BILLIARDS ARENA", 964, 29, 14, true, COLOR_DAURAT, 2);
+	Pla(p.x + 36 * s, p.y + 51 * s, 928 * s, 1 * s, vora);
 
-    // Capcalera: avatar, identitat i accions de perfil.
-    panel(36,65,928,93,card,vora,12);
-    panel(49,75,72,72,COLOR_BOTO,COLOR_VORA_BOTO,9);
-    const GLuint tex=ObteFotoPerfil();
-    if(tex) DibuixaImatge(Rect{p.x+52*s,p.y+78*s,66*s,66*s},tex);
-    else txt(L"J"+std::to_wstring(jugador),85,111,30,true,COLOR_DAURAT,1);
-    txt(L"Jugador "+std::to_wstring(jugador),139,92,29,true,COLOR_BLANC);
-    txt(L"Perfil local  /  "+std::to_wstring(total)+L" partides",139,127,15,false,COLOR_GRIS);
-    DibuixaBoto(d.boto[0],L"EDITAR FOTO",m_anim[0],s);
-    DibuixaBoto(d.boto[1],jugador==1?L"JUGADOR 2":L"JUGADOR 1",m_anim[1],s);
+	// Capcalera: avatar, identitat i accions de perfil.
+	panel(36, 65, 928, 93, card, vora, 12);
+	panel(49, 75, 72, 72, COLOR_BOTO, COLOR_VORA_BOTO, 9);
+	const GLuint tex = ObteFotoPerfil();
+	if (tex) DibuixaImatge(Rect{ p.x + 52 * s,p.y + 78 * s,66 * s,66 * s }, tex);
+	else txt(L"J" + std::to_wstring(jugador), 85, 111, 30, true, COLOR_DAURAT, 1);
+	txt(L"Jugador " + std::to_wstring(jugador), 139, 92, 29, true, COLOR_BLANC);
+	txt(L"Perfil local  /  " + std::to_wstring(total) + L" partides", 139, 127, 15, false, COLOR_GRIS);
+	DibuixaBoto(d.boto[0], L"EDITAR FOTO", m_anim[0], s);
+	DibuixaBoto(d.boto[1], jugador == 1 ? L"JUGADOR 2" : L"JUGADOR 1", m_anim[1], s);
 
-    // Quatre targetes, amb nombres grans i una jerarquia visual clara.
-    const wchar_t* labels[]={L"PARTIDES",L"VICT\u00d2RIES",L"DERROTES",L"% VICT\u00d2RIES"};
-    const std::wstring values[]={std::to_wstring(total),std::to_wstring(wins),std::to_wstring(losses),total?std::to_wstring(percent)+L"%":L"--"};
-    const float* tints[]={COLOR_BLANC,verd,vermell,COLOR_DAURAT};
-    for(int i=0;i<4;++i) {
-        const float x=36+i*236.0f;
-        panel(x,175,220,93,card,vora);
-        txt(labels[i],x+16,195,14,true,COLOR_GRIS);
-        txt(values[i],x+16,232,34,true,tints[i]);
-    }
-    // Barra de resultats: proporcional, sense inventar dades quan no hi ha partides.
-    panel(36,280,928,42,row,vora,8);
-    txt(L"Temps mitj\u00e0  "+FormatTempsMitja(segons,total),51,301,15,false,COLOR_GRIS);
-    txt(L"Empats: "+std::to_wstring(draws),340,301,15,false,COLOR_GRIS);
-    const float bx=530, bw=416;
-    panel(bx,294,bw,14,bgDraw,bgDraw,5);
-    if(total) {
-        const float ww=bw*wins/total, lw=bw*losses/total, dw=bw*draws/total;
-        if(ww>0) Pla(p.x+bx*s,p.y+294*s,ww*s,14*s,verd);
-        if(lw>0) Pla(p.x+(bx+ww)*s,p.y+294*s,lw*s,14*s,vermell);
-        if(dw>0) Pla(p.x+(bx+ww+lw)*s,p.y+294*s,dw*s,14*s,COLOR_GRIS);
-    }
+	// Quatre targetes, amb nombres grans i una jerarquia visual clara.
+	const wchar_t* labels[] = { L"PARTIDES",L"VICT\u00d2RIES",L"DERROTES",L"% VICT\u00d2RIES" };
+	const std::wstring values[] = { std::to_wstring(total),std::to_wstring(wins),std::to_wstring(losses),total ? std::to_wstring(percent) + L"%" : L"--" };
+	const float* tints[] = { COLOR_BLANC,verd,vermell,COLOR_DAURAT };
+	for (int i = 0; i < 4; ++i) {
+		const float x = 36 + i * 236.0f;
+		panel(x, 175, 220, 93, card, vora);
+		txt(labels[i], x + 16, 195, 14, true, COLOR_GRIS);
+		txt(values[i], x + 16, 232, 34, true, tints[i]);
+	}
+	// Barra de resultats: proporcional, sense inventar dades quan no hi ha partides.
+	panel(36, 280, 928, 42, row, vora, 8);
+	txt(L"Temps mitj\u00e0  " + FormatTempsMitja(segons, total), 51, 301, 15, false, COLOR_GRIS);
+	txt(L"Empats: " + std::to_wstring(draws), 340, 301, 15, false, COLOR_GRIS);
+	const float bx = 530, bw = 416;
+	panel(bx, 294, bw, 14, bgDraw, bgDraw, 5);
+	if (total) {
+		const float ww = bw * wins / total, lw = bw * losses / total, dw = bw * draws / total;
+		if (ww > 0) Pla(p.x + bx * s, p.y + 294 * s, ww * s, 14 * s, verd);
+		if (lw > 0) Pla(p.x + (bx + ww) * s, p.y + 294 * s, lw * s, 14 * s, vermell);
+		if (dw > 0) Pla(p.x + (bx + ww + lw) * s, p.y + 294 * s, dw * s, 14 * s, COLOR_GRIS);
+	}
 
-    txt(L"Activitat recent",36,349,24,true,COLOR_BLANC);
-    txt(L"P\u00e0gina "+std::to_wstring(m_paginaPerfil+1)+L" de "+std::to_wstring(pagines),964,349,15,false,COLOR_GRIS,2);
-    if(!total) {
-        panel(36,371,928,223,row,vora,12);
-        txt(L"Encara no hi ha partides",500,446,26,true,COLOR_BLANC,1);
-        txt(L"Acaba una partida per veure el resultat aqu\u00ed.",500,487,17,false,COLOR_GRIS,1);
-    }
-    const wchar_t* modes[]={L"Billar cl\u00e0ssic",L"Chess Billiards",L"Football Billiards"};
-    const wchar_t* monograma[]={L"8",L"C",L"F"};
-    for(int j=0;j<5;++j) {
-        const int idx=total-1-m_paginaPerfil*5-j;
-        if(idx<0) break;
-        const auto& r=m_historial[idx];
-        const float y=371+46*j;
-        panel(36,y,928,41,row,vora,7);
-        panel(45,y+5,31,31,card,vora,6);
-        txt(monograma[r.mode],60.5f,y+20.5f,18,true,COLOR_DAURAT,1);
-        txt(modes[r.mode],89,y+20.5f,17,true,COLOR_BLANC);
-        wchar_t data[40];
-        swprintf_s(data,L"%02d/%02d/%04d  %02d:%02d",r.data%100,(r.data/100)%100,r.data/10000,r.hora/100,r.hora%100);
-        txt(data,370,y+20.5f,15,false,COLOR_GRIS);
-        if(r.mode==2 && r.gols1>=0 && r.gols2>=0)
-            txt(std::to_wstring(r.gols1)+L" - "+std::to_wstring(r.gols2),650,y+20.5f,17,true,COLOR_BLANC,1);
-        txt(FormatTempsMitja(r.segons,1),755,y+20.5f,15,false,COLOR_GRIS,2);
-        const bool empat=r.guanyador==3, victoria=r.guanyador==jugador;
-        const float* tint=empat?COLOR_GRIS:victoria?verd:vermell;
-        const float* fill=empat?bgDraw:victoria?bgWin:bgLoss;
-        panel(785,y+6,164,29,fill,fill,8);
-        txt(empat?L"EMPAT":victoria?L"VICT\u00d2RIA":L"DERROTA",867,y+20.5f,15,true,tint,1);
-    }
-    if(m_histError) txt(L"No s'ha pogut desar alguna partida.",36,605,12,false,vermell);
-    DibuixaBoto(d.boto[2],L"ANTERIOR",m_anim[2],s);
-    DibuixaBoto(d.boto[3],L"SEG\u00dcENT",m_anim[3],s);
-    txt(L"Historial local",500,637,14,false,COLOR_GRIS,1);
-    DibuixaBoto(d.boto[4],L"TORNAR",m_anim[4],s);
+	txt(L"Activitat recent", 36, 349, 24, true, COLOR_BLANC);
+	txt(L"P\u00e0gina " + std::to_wstring(m_paginaPerfil + 1) + L" de " + std::to_wstring(pagines), 964, 349, 15, false, COLOR_GRIS, 2);
+	if (!total) {
+		panel(36, 371, 928, 223, row, vora, 12);
+		txt(L"Encara no hi ha partides", 500, 446, 26, true, COLOR_BLANC, 1);
+		txt(L"Acaba una partida per veure el resultat aqu\u00ed.", 500, 487, 17, false, COLOR_GRIS, 1);
+	}
+	const wchar_t* modes[] = { L"Billar cl\u00e0ssic",L"Chess Billiards",L"Football Billiards" };
+	const wchar_t* monograma[] = { L"8",L"C",L"F" };
+	for (int j = 0; j < 5; ++j) {
+		const int idx = total - 1 - m_paginaPerfil * 5 - j;
+		if (idx < 0) break;
+		const auto& r = m_historial[idx];
+		const float y = 371 + 46 * j;
+		panel(36, y, 928, 41, row, vora, 7);
+		panel(45, y + 5, 31, 31, card, vora, 6);
+		txt(monograma[r.mode], 60.5f, y + 20.5f, 18, true, COLOR_DAURAT, 1);
+		txt(modes[r.mode], 89, y + 20.5f, 17, true, COLOR_BLANC);
+		wchar_t data[40];
+		swprintf_s(data, L"%02d/%02d/%04d  %02d:%02d", r.data % 100, (r.data / 100) % 100, r.data / 10000, r.hora / 100, r.hora % 100);
+		txt(data, 370, y + 20.5f, 15, false, COLOR_GRIS);
+		if (r.mode == 2 && r.gols1 >= 0 && r.gols2 >= 0)
+			txt(std::to_wstring(r.gols1) + L" - " + std::to_wstring(r.gols2), 650, y + 20.5f, 17, true, COLOR_BLANC, 1);
+		txt(FormatTempsMitja(r.segons, 1), 755, y + 20.5f, 15, false, COLOR_GRIS, 2);
+		const bool empat = r.guanyador == 3, victoria = r.guanyador == jugador;
+		const float* tint = empat ? COLOR_GRIS : victoria ? verd : vermell;
+		const float* fill = empat ? bgDraw : victoria ? bgWin : bgLoss;
+		panel(785, y + 6, 164, 29, fill, fill, 8);
+		txt(empat ? L"EMPAT" : victoria ? L"VICT\u00d2RIA" : L"DERROTA", 867, y + 20.5f, 15, true, tint, 1);
+	}
+	if (m_histError) txt(L"No s'ha pogut desar alguna partida.", 36, 605, 12, false, vermell);
+	DibuixaBoto(d.boto[2], L"ANTERIOR", m_anim[2], s);
+	DibuixaBoto(d.boto[3], L"SEG\u00dcENT", m_anim[3], s);
+	txt(L"Historial local", 500, 637, 14, false, COLOR_GRIS, 1);
+	DibuixaBoto(d.boto[4], L"TORNAR", m_anim[4], s);
 }
 
 bool CMenuBillar::BotoPausa(int x, int y, int w, int h) const
 {
-    Disseny d; CalculaDisseny(w,h,d);
-    const Rect r{d.w-132.0f*d.s, 16.0f*d.s, 116.0f*d.s, 42.0f*d.s};
-    return r.Conte((float)x,(float)y);
+	Disseny d; CalculaDisseny(w, h, d);
+	const Rect r{ d.w - 124.0f * d.s, 16.0f * d.s, 108.0f * d.s, 42.0f * d.s };
+	return r.Conte((float)x, (float)y);
 }
 
 void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 {
-    if(info.futbol) {
-        const float s=d.s;
-        const float blau[4]={0.08f,0.24f,0.54f,0.97f}, vermell[4]={0.55f,0.08f,0.13f,0.97f};
-        const float fosc[4]={0.045f,0.07f,0.12f,0.94f};
-        const float ample=(std::min)(490.f*s,d.w-280.f*s);
-        const Rect panell{(d.w-ample)*0.5f,12.f*s,ample,92.f*s};
-        RectArrodonit(panell,fosc,COLOR_DAURAT,12.f*s,1.5f*s);
-        RectArrodonit(Rect{panell.x+8*s,panell.y+8*s,ample*.29f,76*s},blau,info.jugadorFutbol==1?COLOR_DAURAT:COLOR_VORA_PANELL,8*s,2*s);
-        RectArrodonit(Rect{panell.x+ample*.71f-8*s,panell.y+8*s,ample*.29f,76*s},vermell,info.jugadorFutbol==2?COLOR_DAURAT:COLOR_VORA_PANELL,8*s,2*s);
-        DibuixaText(L"BLAU",panell.x+ample*.155f,panell.y+24*s,Px(15,s),true,COLOR_BLANC,1);
-        DibuixaText(L"VERMELL",panell.x+ample*.845f,panell.y+24*s,Px(15,s),true,COLOR_BLANC,1);
-        DibuixaText(std::to_wstring(info.punts1),panell.x+ample*.155f,panell.y+55*s,Px(38,s),true,COLOR_BLANC,1);
-        DibuixaText(std::to_wstring(info.punts2),panell.x+ample*.845f,panell.y+55*s,Px(38,s),true,COLOR_BLANC,1);
-        DibuixaText(L"FOOTBALL",d.w*.5f,panell.y+30*s,Px(20,s),true,COLOR_DAURAT,1);
-        DibuixaText(L"A 5 GOLS",d.w*.5f,panell.y+61*s,Px(14,s),false,COLOR_BLANC,1);
-        // VGI_GOL_EPIC_V53: la celebracio es dibuixa per damunt del HUD.
-        const Rect pausa{d.w-132.f*s,16.f*s,116.f*s,42.f*s};
-        RectArrodonit(pausa,fosc,COLOR_DAURAT,8*s,1.5f*s);
-        DibuixaText(L"II  PAUSA",pausa.x+pausa.w*.5f,pausa.y+pausa.h*.5f,Px(16,s),true,COLOR_BLANC,1);
-        const Rect peu{16*s,d.h-76*s,d.w-32*s,60*s};
-        RectArrodonit(peu,fosc,COLOR_VORA_PANELL,10*s,1*s);
-        DibuixaText(info.jugadorFutbol==1?L"TORN BLAU":L"TORN VERMELL",peu.x+15*s,peu.y+15*s,Px(16,s),true,COLOR_BLANC,0);
-        DibuixaText(L"Q/E o clic: FITXA " + std::to_wstring(info.seleccioFutbol) + L" | A/D: ANGLE | ESPAI: TIR",peu.x+15*s,peu.y+43*s,Px(13,s),false,COLOR_BLANC,0); // V56
-        const float f=(std::max)(0.f,(std::min)(1.f,info.forca));
-        DibuixaText(L"POT\u00c8NCIA " + std::to_wstring((int)(f*100.0f+0.5f)) + L"%",peu.x+peu.w*.65f,peu.y+42*s,Px(12,s),true,COLOR_DAURAT,1);
-        DibuixaText(info.superior?L"2: SUPERIOR  |  1: TIR":L"1: TIR  |  2: SUPERIOR",peu.x+peu.w*.84f,peu.y+42*s,Px(12,s),false,COLOR_BLANC,1);
-        const float x=peu.x+peu.w*.53f,w=peu.w*.44f;
-        Pla(x,peu.y+10*s,w,13*s,COLOR_VORA_PANELL);
-        for(int i=0;i<40;++i){float t=i/40.f;if(t>=f)break;const float c[4]={t,1.f-t*.8f,0.14f,1};Pla(x+w*t,peu.y+10*s,w/40.f,13*s,c);}
-        if(info.golFutbol) {
-            const float t=(std::max)(0.0f,3.2f-info.tempsGolFutbol);
-            const float alpha=(std::min)(1.0f,info.tempsGolFutbol/0.35f);
-            const bool esBlau=info.golFutbol==1;
-            const float tint[4]={esBlau?0.035f:0.23f,0.045f,esBlau?0.22f:0.045f,0.70f*alpha};
-            Pla(0,0,d.w,d.h,tint);
-            // 260 peces de confeti en 2D; trajectories deterministes i gravetat visual.
-            const float colors[6][4]={{1,.78f,.15f,1},{.2f,.7f,1,1},{1,.23f,.27f,1},
-                {.95f,.95f,1,1},{.23f,.92f,.63f,1},{.78f,.42f,1,1}};
-            for(int k=0;k<260;++k) {
-                const float delay=0.007f*(k%85);
-                const float u=t-delay;
-                if(u<0.0f) continue;
-                const float seed=float((k*137+59)%997)/997.f;
-                const float posX=d.w*seed+std::sin(k*2.39996323f+u*2.8f)*d.w*.035f;
-                const float posY=-d.h*.08f + d.h*(.19f+.24f*float(k%19)/18.f)*u+d.h*.055f*u*u;
-                const float y2=std::fmod(posY+d.h*.08f,d.h*1.16f)-d.h*.08f;
-                const float pw=(7.f+float(k%9))*s*(.30f+.70f*std::abs(std::cos(k+u*7.f)));
-                const float ph=(7.f+float(k%13))*s;
-                const float* c=colors[k%6];
-                const float rgba[4]={c[0],c[1],c[2],alpha};
-                if(posX+pw>=0 && posX<d.w && y2+ph>=0 && y2<d.h) Pla(posX,y2,pw,ph,rgba);
-            }
-            // Lletres grans amb ombra i una entrada animada, sense crear textures cada frame.
-            const int font=(std::max)(24,(int)(std::min)(d.w*.225f,d.h*.36f));
-            const float centreY=d.h*.45f+std::exp(-t*8.f)*d.h*.10f*std::cos(t*14.f);
-            const float orGol[4]={1.0f,.84f,.30f,alpha}, ombraGol[4]={0.02f,.02f,.04f,alpha};
-            DibuixaText(L"GOOOL!",d.w*.5f+6*s,centreY+9*s,font,true,ombraGol,1);
-            DibuixaText(L"GOOOL!",d.w*.5f,centreY,font,true,orGol,1);
-            DibuixaText(esBlau?L"EQUIP BLAU":L"EQUIP VERMELL",d.w*.5f,d.h*.71f,Px(34,s),true,COLOR_BLANC,1);
-            DibuixaText(std::to_wstring(info.punts1)+L"  -  "+std::to_wstring(info.punts2),d.w*.5f,d.h*.82f,Px(43,s),true,COLOR_BLANC,1);
-        }
-        return;
-    }
+	if (info.futbol) {
+		const float s = d.s;
+		const float blau[4] = { 0.08f,0.24f,0.54f,0.97f }, vermell[4] = { 0.55f,0.08f,0.13f,0.97f };
+		const float fosc[4] = { 0.045f,0.07f,0.12f,0.94f };
+		const float ample = (std::min)(490.f * s, d.w - 280.f * s);
+		const Rect panell{ (d.w - ample) * 0.5f,12.f * s,ample,92.f * s };
+		RectArrodonit(panell, fosc, COLOR_DAURAT, 12.f * s, 1.5f * s);
+		RectArrodonit(Rect{ panell.x + 8 * s,panell.y + 8 * s,ample * .29f,76 * s }, blau, info.jugadorFutbol == 1 ? COLOR_DAURAT : COLOR_VORA_PANELL, 8 * s, 2 * s);
+		RectArrodonit(Rect{ panell.x + ample * .71f - 8 * s,panell.y + 8 * s,ample * .29f,76 * s }, vermell, info.jugadorFutbol == 2 ? COLOR_DAURAT : COLOR_VORA_PANELL, 8 * s, 2 * s);
+		DibuixaText(L"BLAU", panell.x + ample * .155f, panell.y + 24 * s, Px(15, s), true, COLOR_BLANC, 1);
+		DibuixaText(L"VERMELL", panell.x + ample * .845f, panell.y + 24 * s, Px(15, s), true, COLOR_BLANC, 1);
+		DibuixaText(std::to_wstring(info.punts1), panell.x + ample * .155f, panell.y + 55 * s, Px(38, s), true, COLOR_BLANC, 1);
+		DibuixaText(std::to_wstring(info.punts2), panell.x + ample * .845f, panell.y + 55 * s, Px(38, s), true, COLOR_BLANC, 1);
+		DibuixaText(L"FOOTBALL", d.w * .5f, panell.y + 30 * s, Px(20, s), true, COLOR_DAURAT, 1);
+		DibuixaText(L"A 5 GOLS", d.w * .5f, panell.y + 61 * s, Px(14, s), false, COLOR_BLANC, 1);
+		// VGI_GOL_EPIC_V53: la celebracio es dibuixa per damunt del HUD.
+		const Rect pausa{ d.w - 124.f * s,16.f * s,108.f * s,42.f * s };
+		const float fonsPausa[4] = { 0.025f,0.075f,0.060f,0.97f };
+		RectArrodonit(pausa, fonsPausa, COLOR_DAURAT, 12 * s, 1.8f * s);
+		Pla(pausa.x + 13 * s, pausa.y + 12 * s, 4 * s, 18 * s, COLOR_DAURAT);
+		Pla(pausa.x + 21 * s, pausa.y + 12 * s, 4 * s, 18 * s, COLOR_DAURAT);
+		DibuixaText(L"PAUSA", pausa.x + 70 * s, pausa.y + pausa.h * .5f, Px(14, s), true, COLOR_BLANC, 1);
+		const Rect peu{ 16 * s,d.h - 76 * s,d.w - 32 * s,60 * s };
+		RectArrodonit(peu, fosc, COLOR_VORA_PANELL, 10 * s, 1 * s);
+		DibuixaText(info.jugadorFutbol == 1 ? L"TORN BLAU" : L"TORN VERMELL", peu.x + 15 * s, peu.y + 15 * s, Px(16, s), true, COLOR_BLANC, 0);
+		DibuixaText(L"Q/E o clic: FITXA " + std::to_wstring(info.seleccioFutbol) + L" | A/D: ANGLE | ESPAI: TIR", peu.x + 15 * s, peu.y + 43 * s, Px(13, s), false, COLOR_BLANC, 0); // V56
+		const float f = (std::max)(0.f, (std::min)(1.f, info.forca));
+		DibuixaText(L"POT\u00c8NCIA " + std::to_wstring((int)(f * 100.0f + 0.5f)) + L"%", peu.x + peu.w * .65f, peu.y + 42 * s, Px(12, s), true, COLOR_DAURAT, 1);
+		DibuixaText(info.superior ? L"2: SUPERIOR  |  1: TIR" : L"1: TIR  |  2: SUPERIOR", peu.x + peu.w * .84f, peu.y + 42 * s, Px(12, s), false, COLOR_BLANC, 1);
+		const float x = peu.x + peu.w * .53f, w = peu.w * .44f;
+		Pla(x, peu.y + 10 * s, w, 13 * s, COLOR_VORA_PANELL);
+		for (int i = 0; i < 40; ++i) { float t = i / 40.f; if (t >= f)break; const float c[4] = { t,1.f - t * .8f,0.14f,1 }; Pla(x + w * t, peu.y + 10 * s, w / 40.f, 13 * s, c); }
+		if (info.golFutbol) {
+			const float t = (std::max)(0.0f, 3.2f - info.tempsGolFutbol);
+			const float alpha = (std::min)(1.0f, info.tempsGolFutbol / 0.35f);
+			const bool esBlau = info.golFutbol == 1;
+			const float tint[4] = { esBlau ? 0.035f : 0.23f,0.045f,esBlau ? 0.22f : 0.045f,0.70f * alpha };
+			Pla(0, 0, d.w, d.h, tint);
+			// 260 peces de confeti en 2D; trajectories deterministes i gravetat visual.
+			const float colors[6][4] = { {1,.78f,.15f,1},{.2f,.7f,1,1},{1,.23f,.27f,1},
+				{.95f,.95f,1,1},{.23f,.92f,.63f,1},{.78f,.42f,1,1} };
+			for (int k = 0; k < 260; ++k) {
+				const float delay = 0.007f * (k % 85);
+				const float u = t - delay;
+				if (u < 0.0f) continue;
+				const float seed = float((k * 137 + 59) % 997) / 997.f;
+				const float posX = d.w * seed + std::sin(k * 2.39996323f + u * 2.8f) * d.w * .035f;
+				const float posY = -d.h * .08f + d.h * (.19f + .24f * float(k % 19) / 18.f) * u + d.h * .055f * u * u;
+				const float y2 = std::fmod(posY + d.h * .08f, d.h * 1.16f) - d.h * .08f;
+				const float pw = (7.f + float(k % 9)) * s * (.30f + .70f * std::abs(std::cos(k + u * 7.f)));
+				const float ph = (7.f + float(k % 13)) * s;
+				const float* c = colors[k % 6];
+				const float rgba[4] = { c[0],c[1],c[2],alpha };
+				if (posX + pw >= 0 && posX < d.w && y2 + ph >= 0 && y2 < d.h) Pla(posX, y2, pw, ph, rgba);
+			}
+			// Lletres grans amb ombra i una entrada animada, sense crear textures cada frame.
+			const int font = (std::max)(24, (int)(std::min)(d.w * .225f, d.h * .36f));
+			const float centreY = d.h * .45f + std::exp(-t * 8.f) * d.h * .10f * std::cos(t * 14.f);
+			const float orGol[4] = { 1.0f,.84f,.30f,alpha }, ombraGol[4] = { 0.02f,.02f,.04f,alpha };
+			DibuixaText(L"GOOOL!", d.w * .5f + 6 * s, centreY + 9 * s, font, true, ombraGol, 1);
+			DibuixaText(L"GOOOL!", d.w * .5f, centreY, font, true, orGol, 1);
+			DibuixaText(esBlau ? L"EQUIP BLAU" : L"EQUIP VERMELL", d.w * .5f, d.h * .71f, Px(34, s), true, COLOR_BLANC, 1);
+			DibuixaText(std::to_wstring(info.punts1) + L"  -  " + std::to_wstring(info.punts2), d.w * .5f, d.h * .82f, Px(43, s), true, COLOR_BLANC, 1);
+		}
+		return;
+	}
 
 	const float s = d.s;
 	const float marge = 16.0f * s;
@@ -1230,7 +1377,7 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		DibuixaText(info.escacs ? (j == 1 ? L"BLANQUES" : L"NEGRES") : (j == 1 ? L"JUGADOR 1" : L"JUGADOR 2"), r.x + 20.0f * s, r.y + 23.0f * s, Px(20.0f, s), true, COLOR_BLANC, 0);
 		const int grup = j == 1 ? info.grup1 : info.grup2;
 		const int restants = j == 1 ? info.restants1 : info.restants2;
-		const wchar_t* grupText = grup == 1 ? L"LLISES" : grup == 2 ? L"RATLLADES" : (j==1 ? L"LLISES (PENDENT)" : L"RATLLADES (PENDENT)");
+		const wchar_t* grupText = grup == 1 ? L"LLISES" : grup == 2 ? L"RATLLADES" : (j == 1 ? L"LLISES (PENDENT)" : L"RATLLADES (PENDENT)");
 		DibuixaText(info.escacs ? L"CHESS BILLIARDS" : grupText, r.x + 20.0f * s, r.y + 52.0f * s, Px(16.0f, s), false, COLOR_GRIS, 0);
 		DibuixaText(info.escacs ? std::to_wstring(restants) + L" / 7" : (grup == 0 ? std::wstring(L"--") : std::to_wstring(restants) + L" / 7"), r.x + r.w - 20.0f * s, r.y + 37.0f * s, Px(25.0f, s), true, act ? COLOR_DAURAT : COLOR_BLANC, 2);
 		const float colors[7][4] = {
@@ -1241,45 +1388,45 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		};
 		const float apagada[4] = { 0.25f, 0.30f, 0.27f, 0.75f };
 		// Abans d'assignar grups mostrem els dos conjunts, sense assignar-los.
-        const int grupMostrat = grup == 0 ? j : grup;
-        const int primer = grupMostrat == 2 ? 9 : 1;
+		const int grupMostrat = grup == 0 ? j : grup;
+		const int primer = grupMostrat == 2 ? 9 : 1;
 		for (int i = 0; i < 7; ++i)
 		{
 			const int bola = primer + i;
 			const Rect cercle{ r.x + (20.0f + i * 30.0f) * s, r.y + 73.0f * s, 22.0f * s, 22.0f * s };
 			const bool embocada = info.embocades[bola];
-            if (info.escacs)
-            {
-                RectArrodonit(cercle, embocada ? apagada : (j==1 ? COLOR_BLANC : COLOR_PANELL), COLOR_DAURAT, 11.0f*s, 1.0f*s);
-                const wchar_t* noms[7] = { L"P", L"A", L"T", L"C", L"D", L"R", L"P" };
-                const float tinta[4] = {0.10f,0.10f,0.10f,1.0f};
-                int baixes = 0;
-                const int inici = j == 1 ? 1 : 9;
-                for (int k = 0; k < 7; ++k) if (k != 5 && info.embocades[inici+k]) ++baixes;
-                const wchar_t* nom = i == 5 && baixes < 2 && !embocada ? L"R*" : noms[i];
-                DibuixaText(nom, cercle.x+cercle.w*0.5f, cercle.y+cercle.h*0.5f, Px(13.0f,s), true, embocada ? COLOR_GRIS : (j==1 ? tinta : COLOR_BLANC), 1);
-            }
-            else
-            {
-                const bool ratllada = grupMostrat == 2;
-                const float blancBola[4] = {0.95f,0.94f,0.88f,1.0f};
-                const float tinta[4] = {0.07f,0.08f,0.07f,1.0f};
-                RectArrodonit(cercle, ratllada ? blancBola : colors[i], embocada ? COLOR_DAURAT : voraFosca, 11.0f*s, 1.0f*s);
-                if (ratllada)
-                {
-                    const Rect franja{cercle.x+1.5f*s,cercle.y+6.0f*s,cercle.w-3.0f*s,10.0f*s};
-                    RectArrodonit(franja, colors[i], colors[i], 4.0f*s, 0.0f);
-                }
-                const Rect num{cercle.x+5.0f*s,cercle.y+5.0f*s,12.0f*s,12.0f*s};
-                RectArrodonit(num, blancBola, blancBola, 6.0f*s, 0.0f);
-                DibuixaText(std::to_wstring(bola), cercle.x+cercle.w*0.5f, cercle.y+cercle.h*0.5f, Px(10.0f,s), true, tinta, 1);
-                if (embocada)
-                {
-                    // Marca sota la bola: conserva numero, color i franja.
-                    const float fet[4] = {0.35f,0.95f,0.57f,1.0f};
-                    Pla(cercle.x+3.0f*s,cercle.y+cercle.h+3.0f*s,16.0f*s,3.0f*s,fet);
-                }
-            }
+			if (info.escacs)
+			{
+				RectArrodonit(cercle, embocada ? apagada : (j == 1 ? COLOR_BLANC : COLOR_PANELL), COLOR_DAURAT, 11.0f * s, 1.0f * s);
+				const wchar_t* noms[7] = { L"P", L"A", L"T", L"C", L"D", L"R", L"P" };
+				const float tinta[4] = { 0.10f,0.10f,0.10f,1.0f };
+				int baixes = 0;
+				const int inici = j == 1 ? 1 : 9;
+				for (int k = 0; k < 7; ++k) if (k != 5 && info.embocades[inici + k]) ++baixes;
+				const wchar_t* nom = i == 5 && baixes < 2 && !embocada ? L"R*" : noms[i];
+				DibuixaText(nom, cercle.x + cercle.w * 0.5f, cercle.y + cercle.h * 0.5f, Px(13.0f, s), true, embocada ? COLOR_GRIS : (j == 1 ? tinta : COLOR_BLANC), 1);
+			}
+			else
+			{
+				const bool ratllada = grupMostrat == 2;
+				const float blancBola[4] = { 0.95f,0.94f,0.88f,1.0f };
+				const float tinta[4] = { 0.07f,0.08f,0.07f,1.0f };
+				RectArrodonit(cercle, ratllada ? blancBola : colors[i], embocada ? COLOR_DAURAT : voraFosca, 11.0f * s, 1.0f * s);
+				if (ratllada)
+				{
+					const Rect franja{ cercle.x + 1.5f * s,cercle.y + 6.0f * s,cercle.w - 3.0f * s,10.0f * s };
+					RectArrodonit(franja, colors[i], colors[i], 4.0f * s, 0.0f);
+				}
+				const Rect num{ cercle.x + 5.0f * s,cercle.y + 5.0f * s,12.0f * s,12.0f * s };
+				RectArrodonit(num, blancBola, blancBola, 6.0f * s, 0.0f);
+				DibuixaText(std::to_wstring(bola), cercle.x + cercle.w * 0.5f, cercle.y + cercle.h * 0.5f, Px(10.0f, s), true, tinta, 1);
+				if (embocada)
+				{
+					// Marca sota la bola: conserva numero, color i franja.
+					const float fet[4] = { 0.35f,0.95f,0.57f,1.0f };
+					Pla(cercle.x + 3.0f * s, cercle.y + cercle.h + 3.0f * s, 16.0f * s, 3.0f * s, fet);
+				}
+			}
 		}
 	}
 	if (!info.missatge.empty())
@@ -1287,19 +1434,19 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		const float ampleAvis = (std::min)(680.0f * s, d.w - 40.0f * s);
 		const Rect avis{ (d.w - ampleAvis) * 0.5f, 128.0f * s, ampleAvis, 59.0f * s };
 		const float vermell[4] = { 0.36f, 0.09f, 0.09f, 0.95f };
-        const bool capturaReial = info.escacs && !info.missatgeFalta &&
-            (info.missatge.find(L"CAPTURA: ")==0 || info.missatge.find(L": +")!=std::wstring::npos);
-        const float brillant = .75f+.25f*std::sin(info.tempsAvisEscacs*9.f);
-        const float orPols[4]={1.f,.78f,.24f,brillant};
-        if(capturaReial) {
-            for(int k=0;k<18;++k) {
-                const float a=k*6.2831853f/18.f;
-                const float x=avis.x+avis.w*.5f+std::cos(a)*(avis.w*.48f+12*s);
-                const float y=avis.y+avis.h*.5f+std::sin(a)*(avis.h*.55f+8*s);
-                Pla(x,y,5*s,5*s,orPols);
-            }
-        }
-		RectArrodonit(avis, info.missatgeFalta ? vermell : COLOR_PANELL, capturaReial ? orPols : COLOR_DAURAT, 12.0f * s, capturaReial ? 3.5f*s : 2.0f*s);
+		const bool capturaReial = info.escacs && !info.missatgeFalta &&
+			(info.missatge.find(L"CAPTURA: ") == 0 || info.missatge.find(L": +") != std::wstring::npos);
+		const float brillant = .75f + .25f * std::sin(info.tempsAvisEscacs * 9.f);
+		const float orPols[4] = { 1.f,.78f,.24f,brillant };
+		if (capturaReial) {
+			for (int k = 0; k < 18; ++k) {
+				const float a = k * 6.2831853f / 18.f;
+				const float x = avis.x + avis.w * .5f + std::cos(a) * (avis.w * .48f + 12 * s);
+				const float y = avis.y + avis.h * .5f + std::sin(a) * (avis.h * .55f + 8 * s);
+				Pla(x, y, 5 * s, 5 * s, orPols);
+			}
+		}
+		RectArrodonit(avis, info.missatgeFalta ? vermell : COLOR_PANELL, capturaReial ? orPols : COLOR_DAURAT, 12.0f * s, capturaReial ? 3.5f * s : 2.0f * s);
 		DibuixaText(info.missatge, d.w * 0.5f, avis.y + 30.0f * s,
 			Px(20.0f, s), true, COLOR_BLANC, 1);
 	}
@@ -1312,15 +1459,15 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 	const float fraccio = (std::max)(0.0f, (std::min)(1.0f, info.forca));
 	Pla(xBarra, yPeu + 14.0f * s, ampladaBarra, 12.0f * s, voraFosca);
 	// Degradat verd -> groc -> taronja -> vermell, fins a la forca actual.
-    for (int k = 0; k < 40; ++k)
-    {
-        const float t = k / 40.0f;
-        const float tram = (std::min)(1.0f/40.0f, fraccio-t);
-        if (tram <= 0.0f) break;
-        const float color[4] = { (std::min)(1.0f, 0.12f+2.0f*t),
-            t < 0.5f ? 0.78f+0.40f*t : 1.0f-1.80f*(t-0.5f), 0.09f, 1.0f };
-        Pla(xBarra+ampladaBarra*t, yPeu+14.0f*s, ampladaBarra*tram, 12.0f*s, color);
-    }
+	for (int k = 0; k < 40; ++k)
+	{
+		const float t = k / 40.0f;
+		const float tram = (std::min)(1.0f / 40.0f, fraccio - t);
+		if (tram <= 0.0f) break;
+		const float color[4] = { (std::min)(1.0f, 0.12f + 2.0f * t),
+			t < 0.5f ? 0.78f + 0.40f * t : 1.0f - 1.80f * (t - 0.5f), 0.09f, 1.0f };
+		Pla(xBarra + ampladaBarra * t, yPeu + 14.0f * s, ampladaBarra * tram, 12.0f * s, color);
+	}
 	DibuixaText(info.superior ? L"CÀMERA SUPERIOR" : L"CÀMERA DE TIR", peu.x + peu.w * 0.61f, yPeu + 21.0f * s, Px(15.0f, s), false, COLOR_BLANC, 0);
 	const int minuts = info.segons / 60;
 	const int segons = info.segons % 60;
@@ -1330,10 +1477,13 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 	const wchar_t* indicacio = info.tirsDisponibles > 1 ?
 		(info.blancaEnMa ? L"FALTA: 2 TIRS. MOU LA BLANCA A LA L\u00cdNIA" : L"TENS 2 TIRS - BLANCA ON HA QUEDAT") :
 		(info.blancaEnMa ? L"BLANCA EN M\u00c0: ARROSSEGA SOBRE LA L\u00cdNIA (I/K)" : L"ESPAI: CARREGA I DEIXA ANAR PER TIRAR | ESC: PAUSA");
-	DibuixaText(info.exploracio ? L"WASD: CAMINAR | FLETXES: GIRAR | C: SORTIR" : (info.escacs ? (L"TIRS: " + std::to_wstring(info.tirsDisponibles) + (info.blancaEnMa ? L" | BLANCA EN M\u00c0 (I/K)" : L" | R*: REI PROTEGIT | C: EXPLORAR")) : std::wstring(indicacio)), peu.x + 19.0f*s, yPeu + 43.0f*s, Px(13.0f,s), false, COLOR_GRIS, 0);
-    const Rect pausa{d.w-132.0f*s,16.0f*s,116.0f*s,42.0f*s};
-    RectArrodonit(pausa,COLOR_PANELL,COLOR_DAURAT,8.0f*s,1.5f*s);
-    DibuixaText(L"II  PAUSA",pausa.x+pausa.w*0.5f,pausa.y+pausa.h*0.5f,Px(16.0f,s),true,COLOR_BLANC,1);
+	DibuixaText(info.exploracio ? L"WASD: CAMINAR | FLETXES: GIRAR | C: SORTIR" : (info.escacs ? (L"TIRS: " + std::to_wstring(info.tirsDisponibles) + (info.blancaEnMa ? L" | BLANCA EN M\u00c0 (I/K)" : L" | R*: REI PROTEGIT | C: EXPLORAR")) : std::wstring(indicacio)), peu.x + 19.0f * s, yPeu + 43.0f * s, Px(13.0f, s), false, COLOR_GRIS, 0);
+	const Rect pausa{ d.w - 124.0f * s,16.0f * s,108.0f * s,42.0f * s };
+	const float fonsPausa[4] = { 0.025f,0.075f,0.060f,0.97f };
+	RectArrodonit(pausa, fonsPausa, COLOR_DAURAT, 12.0f * s, 1.8f * s);
+	Pla(pausa.x + 13.0f * s, pausa.y + 12.0f * s, 4.0f * s, 18.0f * s, COLOR_DAURAT);
+	Pla(pausa.x + 21.0f * s, pausa.y + 12.0f * s, 4.0f * s, 18.0f * s, COLOR_DAURAT);
+	DibuixaText(L"PAUSA", pausa.x + 70.0f * s, pausa.y + pausa.h * 0.5f, Px(14.0f, s), true, COLOR_BLANC, 1);
 }
 
 void CMenuBillar::DibuixaControls(const Disseny& d)
@@ -1471,10 +1621,10 @@ bool CMenuBillar::InicialitzaGL()
 
 void CMenuBillar::Allibera()
 {
-    for (int i=0;i<2;++i) {
-        if (m_fotosPerfil[i]) glDeleteTextures(1,&m_fotosPerfil[i]);
-        m_fotosPerfil[i]=0; m_fotoProvada[i]=false;
-    }
+	for (int i = 0; i < 2; ++i) {
+		if (m_fotosPerfil[i]) glDeleteTextures(1, &m_fotosPerfil[i]);
+		m_fotosPerfil[i] = 0; m_fotoProvada[i] = false;
+	}
 	NetejaTextos();
 	for (size_t i = 0; i < m_previewSkins.size(); ++i)
 		if (m_previewSkins[i] != 0) glDeleteTextures(1, &m_previewSkins[i]);
@@ -1636,40 +1786,41 @@ void CMenuBillar::DibuixaSkins(const Disseny& d)
 	const float s = d.s;
 	const Rect& p = d.panell;
 	const float cx = p.x + p.w * 0.5f;
-    if (m_triaSkinEscacs) {
-        const bool ma = m_skinMostrada == 1;
-        const float ivori[4]={0.96f,0.91f,0.79f,1}, fons[4]={0.045f,0.065f,0.10f,1};
-        RectArrodonit(p,COLOR_PANELL,COLOR_VORA_PANELL,20*s,2*s);
-        DibuixaText(L"CHESS BILLIARDS",cx,p.y+40*s,Px(39,s),true,COLOR_DAURAT,1);
-        DibuixaText(L"Tria la teva skin. El tac es mant\u00e9.",cx,p.y+76*s,Px(18,s),false,COLOR_GRIS,1);
-        Pla(p.x+40*s,p.y+102*s,p.w-80*s,2*s,COLOR_LINIA);
-        const Rect marc{p.x+82*s,p.y+124*s,280*s,280*s};
-        RectArrodonit(marc,fons,COLOR_DAURAT,16*s,2*s);
-        const float x=marc.x+marc.w*0.5f,y=marc.y+marc.h*0.5f;
-        if (!ma) {
-            const GLuint tex=ObtePreviewSkin(0);
-            if (tex) DibuixaImatge(Rect{marc.x+6*s,marc.y+6*s,marc.w-12*s,marc.h-12*s},tex);
-            else RectArrodonit(Rect{x-65*s,y-65*s,130*s,130*s},ivori,COLOR_DAURAT,65*s,2*s);
-        } else {
-            static GLint texReial = -1;
-            if (texReial < 0) {
-                const GLint id = loadIMA_SOIL("textures/escacs_bola_reial_preview_v54.png");
-                texReial = id > 0 ? id : 0;
-            }
-            if(texReial > 0) DibuixaImatge(Rect{marc.x+6*s,marc.y+6*s,marc.w-12*s,marc.h-12*s},(GLuint)texReial);
-            else RectArrodonit(Rect{x-72*s,y-72*s,144*s,144*s},ivori,COLOR_DAURAT,72*s,7*s);
-        }
-        DibuixaFletxa(d.boto[0],-1,m_anim[0],s);
-        DibuixaFletxa(d.boto[1],1,m_anim[1],s);
-        const float infoX=p.x+620*s;
-        DibuixaText(ma?L"BOLA REIAL":L"BOLA BLANCA",infoX,p.y+159*s,Px(29,s),true,COLOR_BLANC,1);
-        DibuixaText(ma?L"Marbre i or - mida +15%":L"Estil tradicional",infoX,p.y+200*s,Px(18,s),false,COLOR_GRIS,1);
-        DibuixaText(L"Mateixa f\u00edsica",infoX,p.y+232*s,Px(16,s),false,COLOR_GRIS,1);
-        DibuixaText(ma?L"2 / 2":L"1 / 2",x,p.y+432*s,Px(16,s),true,COLOR_DAURAT,1);
-        DibuixaBoto(d.boto[2],L"JUGAR",m_anim[2],s);
-        DibuixaBoto(d.boto[3],ETIQUETA_TORNAR,m_anim[3],s);
-        return;
-    }
+	if (m_triaSkinEscacs) {
+		const bool ma = m_skinMostrada == 1;
+		const float ivori[4] = { 0.96f,0.91f,0.79f,1 }, fons[4] = { 0.045f,0.065f,0.10f,1 };
+		RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20 * s, 2 * s);
+		DibuixaText(L"CHESS BILLIARDS", cx, p.y + 40 * s, Px(39, s), true, COLOR_DAURAT, 1);
+		DibuixaText(L"Tria la teva skin. El tac es mant\u00e9.", cx, p.y + 76 * s, Px(18, s), false, COLOR_GRIS, 1);
+		Pla(p.x + 40 * s, p.y + 102 * s, p.w - 80 * s, 2 * s, COLOR_LINIA);
+		const Rect marc{ p.x + 82 * s,p.y + 124 * s,280 * s,280 * s };
+		RectArrodonit(marc, fons, COLOR_DAURAT, 16 * s, 2 * s);
+		const float x = marc.x + marc.w * 0.5f, y = marc.y + marc.h * 0.5f;
+		if (!ma) {
+			const GLuint tex = ObtePreviewSkin(0);
+			if (tex) DibuixaImatge(Rect{ marc.x + 6 * s,marc.y + 6 * s,marc.w - 12 * s,marc.h - 12 * s }, tex);
+			else RectArrodonit(Rect{ x - 65 * s,y - 65 * s,130 * s,130 * s }, ivori, COLOR_DAURAT, 65 * s, 2 * s);
+		}
+		else {
+			static GLint texReial = -1;
+			if (texReial < 0) {
+				const GLint id = loadIMA_SOIL("textures/escacs_bola_reial_preview_v54.png");
+				texReial = id > 0 ? id : 0;
+			}
+			if (texReial > 0) DibuixaImatge(Rect{ marc.x + 6 * s,marc.y + 6 * s,marc.w - 12 * s,marc.h - 12 * s }, (GLuint)texReial);
+			else RectArrodonit(Rect{ x - 72 * s,y - 72 * s,144 * s,144 * s }, ivori, COLOR_DAURAT, 72 * s, 7 * s);
+		}
+		DibuixaFletxa(d.boto[0], -1, m_anim[0], s);
+		DibuixaFletxa(d.boto[1], 1, m_anim[1], s);
+		const float infoX = p.x + 620 * s;
+		DibuixaText(ma ? L"BOLA REIAL" : L"BOLA BLANCA", infoX, p.y + 159 * s, Px(29, s), true, COLOR_BLANC, 1);
+		DibuixaText(ma ? L"Marbre i or - mida +15%" : L"Estil tradicional", infoX, p.y + 200 * s, Px(18, s), false, COLOR_GRIS, 1);
+		DibuixaText(L"Mateixa f\u00edsica", infoX, p.y + 232 * s, Px(16, s), false, COLOR_GRIS, 1);
+		DibuixaText(ma ? L"2 / 2" : L"1 / 2", x, p.y + 432 * s, Px(16, s), true, COLOR_DAURAT, 1);
+		DibuixaBoto(d.boto[2], L"JUGAR", m_anim[2], s);
+		DibuixaBoto(d.boto[3], ETIQUETA_TORNAR, m_anim[3], s);
+		return;
+	}
 	const int n = ControladorSkinBlanca::NumSkins();
 
 	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);

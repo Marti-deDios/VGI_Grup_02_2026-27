@@ -1230,19 +1230,20 @@ void CEntornVGIView::OnPaint()
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
 		}
 		else if (objecte == BILLAR && modeJocActual == MODE_FUTBOL) {
-            // VGI_FUTBOL_CAMERA_V58: mateix comportament que el billar, sense interpolacio.
-            const bool superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f;
-            if (superior) {
-                const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
-                ViewMatrix = glm::lookAt(glm::vec3(0,0,altura), glm::vec3(0,0,0), glm::vec3(0,1,0));
-            } else {
-                const auto p = futbol.p[futbol.seleccio];
-                float pos[3] = { p.x, p.y, 0.32f };
-                float centre[3] = { 0.0f, 0.0f, 0.1f };
-                // Reutilitzem la mateixa funcio de camera de tir del billar classic.
-                ViewMatrix = configuracioCamera(CAM_TIR, pos, glm::degrees(futbol.angle),
-                    m_distanciaTir, m_distanciaPerSobre, centre);
-            }
+			// VGI_FUTBOL_CAMERA_V58: mateix comportament que el billar, sense interpolacio.
+			const bool superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f;
+			if (superior) {
+				const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
+				ViewMatrix = glm::lookAt(glm::vec3(0, 0, altura), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+			}
+			else {
+				const auto p = futbol.p[futbol.seleccio];
+				float pos[3] = { p.x, p.y, 0.32f };
+				float centre[3] = { 0.0f, 0.0f, 0.1f };
+				// Reutilitzem la mateixa funcio de camera de tir del billar classic.
+				ViewMatrix = configuracioCamera(CAM_TIR, pos, glm::degrees(futbol.angle),
+					m_distanciaTir, m_distanciaPerSobre, centre);
+			}
 			glUseProgram(shader_programID);
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
 		}
@@ -1257,17 +1258,18 @@ void CEntornVGIView::OnPaint()
 			float posicioBlanca[3] = { posicioBolaBlancaX, posicioBolaBlancaY, 0.25f };
 			float centreTaula[3] = { 0.0f, 0.0f, 0.1f };
 			const float altura = (std::max)(11.8f, 10.8f * (float)h / (float)(std::max)(w, 1));
-            // VGI_ESCACS_ZENITAL_V514: fixa, vertical i amb enquadrament adaptatiu.
-            if (modeJocActual == MODE_ESCACS && m_cameraAct == CAM_SUPERIOR) {
-                const float aspecte = (float)(std::max)(w,1) / (float)(std::max)(h,1);
-                const float dist = (std::max)(6.4f,10.6f/aspecte+0.45f);
-                ViewMatrix = configuracioCamera(CAM_SUPERIOR, posicioBlanca,
-                    glm::degrees(angleTac), m_distanciaTir, dist, centreTaula);
-            } else {
-                ViewMatrix = configuracioCamera(m_cameraAct,
-                    posicioBlanca, glm::degrees(angleTac),
-                    m_distanciaTir, altura, centreTaula);
-            }
+			// VGI_ESCACS_ZENITAL_V514: fixa, vertical i amb enquadrament adaptatiu.
+			if (modeJocActual == MODE_ESCACS && m_cameraAct == CAM_SUPERIOR) {
+				const float aspecte = (float)(std::max)(w, 1) / (float)(std::max)(h, 1);
+				const float dist = (std::max)(6.4f, 10.6f / aspecte + 0.45f);
+				ViewMatrix = configuracioCamera(CAM_SUPERIOR, posicioBlanca,
+					glm::degrees(angleTac), m_distanciaTir, dist, centreTaula);
+			}
+			else {
+				ViewMatrix = configuracioCamera(m_cameraAct,
+					posicioBlanca, glm::degrees(angleTac),
+					m_distanciaTir, altura, centreTaula);
+			}
 			glUseProgram(shader_programID);
 			glUniformMatrix4fv(glGetUniformLocation(shader_programID, "viewMatrix"),
 				1, GL_FALSE, &ViewMatrix[0][0]);
@@ -1292,7 +1294,7 @@ void CEntornVGIView::OnPaint()
 			hud.tirsDisponibles = partidaDosJugadors.tirsDisponibles();
 			hud.missatge = m_tempsAvisPartida > 0.0f ? m_avisPartida : L"";
 			hud.missatgeFalta = m_avisEsFalta;
-            hud.tempsAvisEscacs = m_tempsAvisPartida;
+			hud.tempsAvisEscacs = m_tempsAvisPartida;
 			for (int i = 1; i <= 15; ++i)
 				hud.embocades[i] = !bolesColorActives[i - 1];
 			hud.segons = (int)m_segonsPartida;
@@ -1301,7 +1303,7 @@ void CEntornVGIView::OnPaint()
 			hud.blancaEnMa = partidaDosJugadors.blancaEnMa();
 			if (modeJocActual == MODE_FUTBOL) {
 				hud.futbol = true; hud.punts1 = futbol.gols[0]; hud.punts2 = futbol.gols[1];
-                hud.superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f; // V58
+				hud.superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f; // V58
 				hud.jugadorFutbol = futbol.torn; hud.seleccioFutbol = futbol.seleccio - (futbol.torn == 1 ? 0 : 5);
 				hud.forca = futbol.forca; hud.golFutbol = futbol.esperaGol > 0 ? futbol.ultimGol : 0; hud.tempsGolFutbol = futbol.esperaGol;
 			}
@@ -3809,28 +3811,28 @@ void CEntornVGIView::OnLButtonDown(UINT nFlags, CPoint point)
 {
 	if (objecte == BILLAR && modeJocActual == MODE_FUTBOL && !MenuActiu()) {
 		SetFocus();
-		if (m_menu.BotoPausa(point.x, point.y, w, h)) { OnKeyDown(VK_ESCAPE, 1, 0);return; }
+		if (m_menu.BotoPausa(point.x, point.y, w, h)) { OnKeyDown(VK_ESCAPE, 1, 0); return; }
 
 		// VGI_FUTBOL_CLIC: projectem el clic a un raig 3D, en coordenades locals de la taula.
 		if (!futbol.disponible()) return;
 		if (w > 0 && h > 0) {
 			const glm::vec4 vp(0.0f, 0.0f, (float)w, (float)h);
 			const glm::mat4 mv = ViewMatrix * GTMatrix;
-			const glm::vec3 a = glm::unProject(glm::vec3((float)point.x, (float)(h-point.y), 0.0f), mv, ProjectionMatrix, vp);
-			const glm::vec3 b = glm::unProject(glm::vec3((float)point.x, (float)(h-point.y), 1.0f), mv, ProjectionMatrix, vp);
-			const glm::vec3 d = glm::normalize(b-a);
-			float millor = glm::length(b-a);
+			const glm::vec3 a = glm::unProject(glm::vec3((float)point.x, (float)(h - point.y), 0.0f), mv, ProjectionMatrix, vp);
+			const glm::vec3 b = glm::unProject(glm::vec3((float)point.x, (float)(h - point.y), 1.0f), mv, ProjectionMatrix, vp);
+			const glm::vec3 d = glm::normalize(b - a);
+			float millor = glm::length(b - a);
 			int tocada = -1;
 			for (int i = 0; i < 11; ++i) {
 				// El jugador 3D es seleccionable tambe pel cap.
 				for (int part = 0; part < (i == 0 ? 1 : 2); ++part) {
 					const glm::vec3 centre(futbol.p[i].x, futbol.p[i].y, part == 0 ? 0.32f : 0.53f);
-					const glm::vec3 dif = centre-a;
-					const float t = glm::dot(dif,d);
-					const float dist2 = glm::dot(dif,dif)-t*t;
-					const float radi = part == 0 ? FutbolBillar::radi+0.025f : 0.105f;
-					if (t > 0.0f && dist2 <= radi*radi) {
-						const float entrada = t-std::sqrt((std::max)(0.0f,radi*radi-dist2));
+					const glm::vec3 dif = centre - a;
+					const float t = glm::dot(dif, d);
+					const float dist2 = glm::dot(dif, dif) - t * t;
+					const float radi = part == 0 ? FutbolBillar::radi + 0.025f : 0.105f;
+					if (t > 0.0f && dist2 <= radi * radi) {
+						const float entrada = t - std::sqrt((std::max)(0.0f, radi * radi - dist2));
 						if (entrada >= 0.0f && entrada < millor) { millor = entrada; tocada = i; }
 					}
 				}
@@ -4023,13 +4025,13 @@ void CEntornVGIView::OnRButtonUp(UINT /* nFlags */, CPoint point)
 void CEntornVGIView::OnMouseMove(UINT nFlags, CPoint point)
 {
 	if (objecte == BILLAR && modeJocActual == MODE_FUTBOL && !MenuActiu()) {
-		if (!ratoliInicialitzat) { ultimPuntRatoli = point;ratoliInicialitzat = true; }
+		if (!ratoliInicialitzat) { ultimPuntRatoli = point; ratoliInicialitzat = true; }
 		if (futbol.ratoliCarrega) {
 			const float dx = float(point.x - puntIniciCarrega.x), dy = float(point.y - puntIniciCarrega.y);
 			futbol.forcaRatoli((std::sqrt(dx * dx + dy * dy) - 5.f) / (std::max)(90.f, float(h) * 0.32f));
 		}
 		else if (m_futbolFitxaSeleccionada && futbol.disponible()) futbol.angle -= float(point.x - ultimPuntRatoli.x) * 0.009f;
-		ultimPuntRatoli = point;InvalidateRect(NULL, false);return;
+		ultimPuntRatoli = point; InvalidateRect(NULL, false); return;
 	}
 	if (objecte == BILLAR && m_arrossegantBlanca)
 	{
@@ -4502,19 +4504,19 @@ void CEntornVGIView::ReiniciaBolesBillar()
 	if (modeJocActual == MODE_ESCACS) {
 		partidaDosJugadors.reiniciaEscacs();
 		bolesColorActives[7] = false;
-        // VGI_ESCACS_FORMACIO_V513: coordenades de casella, no posicions arbitraries.
-        // Ordre existent: peo, alfil, torre, cavall, dama, rei, peo.
-        const float pas = PasCasellaEscacs(ObTaulaBillar != nullptr);
-        const glm::vec2 caselles[7] = {
-            {-2.0f,-2.0f}, {-3.0f,-1.0f}, {-5.0f,-2.0f},
-            {-3.0f,1.0f}, {-5.0f,2.0f}, {-6.0f,0.0f}, {-2.0f,2.0f}
-        };
-        for (int i = 0; i < 7; ++i) {
-            posicioBolesColor[i] = caselles[i] * pas;
-            posicioBolesColor[i+8] = -posicioBolesColor[i];
-        }
-        posicioBolaBlancaX = 0.0f;
-        posicioBolaBlancaY = 0.0f;
+		// VGI_ESCACS_FORMACIO_V513: coordenades de casella, no posicions arbitraries.
+		// Ordre existent: peo, alfil, torre, cavall, dama, rei, peo.
+		const float pas = PasCasellaEscacs(ObTaulaBillar != nullptr);
+		const glm::vec2 caselles[7] = {
+			{-2.0f,-2.0f}, {-3.0f,-1.0f}, {-5.0f,-2.0f},
+			{-3.0f,1.0f}, {-5.0f,2.0f}, {-6.0f,0.0f}, {-2.0f,2.0f}
+		};
+		for (int i = 0; i < 7; ++i) {
+			posicioBolesColor[i] = caselles[i] * pas;
+			posicioBolesColor[i + 8] = -posicioBolesColor[i];
+		}
+		posicioBolaBlancaX = 0.0f;
+		posicioBolaBlancaY = 0.0f;
 	}
 	else partidaDosJugadors.reinicia();
 	passeigEscacs = false;
@@ -4776,11 +4778,11 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 			m_entradaForat[i] = posicions[i];
 			m_centreForat[i] = troneres[indexTronera];
 			m_avisPartida = i == 0 ? L"BOLA BLANCA EMBOCADA!" : L"BOLA " + std::to_wstring(i) + L" EMBOCADA!";
-            if (modeJocActual == MODE_ESCACS && i != 0 && i != 8) {
-                const wchar_t* noms[] = {L"PEO",L"ALFIL",L"TORRE",L"CAVALL",L"DAMA",L"REI",L"PEO"};
-                const int tipus = i <= 7 ? i-1 : i-9;
-                m_avisPartida = std::wstring(L"CAPTURA: ") + noms[tipus];
-            }
+			if (modeJocActual == MODE_ESCACS && i != 0 && i != 8) {
+				const wchar_t* noms[] = { L"PEO",L"ALFIL",L"TORRE",L"CAVALL",L"DAMA",L"REI",L"PEO" };
+				const int tipus = i <= 7 ? i - 1 : i - 9;
+				m_avisPartida = std::wstring(L"CAPTURA: ") + noms[tipus];
+			}
 			m_tempsAvisPartida = 1.6f;
 			m_avisEsFalta = i == 0;
 			partidaDosJugadors.registraEmbocada(i);
@@ -5055,7 +5057,8 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 				const float invA = 1.0f / massaPeca(i), invB = 1.0f / massaPeca(j);
 				posicions[i] -= correccio * (2.0f * invA / (invA + invB));
 				posicions[j] += correccio * (2.0f * invB / (invA + invB));
-			} else {
+			}
+			else {
 				posicions[i] -= correccio;
 				posicions[j] += correccio;
 			}
@@ -5135,14 +5138,14 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 		if (modeJocActual == MODE_FUTBOL) {
 			DWORD pid = 0; ::GetWindowThreadProcessId(::GetForegroundWindow(), &pid);
 			if (pid == ::GetCurrentProcessId()) {
-				auto premut = [](int tecla) {return (::GetAsyncKeyState(tecla) & 0x8000) != 0;};
+				auto premut = [](int tecla) {return (::GetAsyncKeyState(tecla) & 0x8000) != 0; };
 				const bool movimentAbans = futbol.moviment;
 				int sons = futbol.actualitza(deltaTemps, premut(VK_SPACE) && m_futbolFitxaSeleccionada, premut('A'), premut('D'), premut('Q'), premut('E'), premut('R'));
 				// Les fletxes mantenen la navegacio actual entre fitxes; A/D ajusten l'angle.
 				if (!movimentAbans && futbol.moviment) m_futbolFitxaSeleccionada = false;
 				if (futbol.disponible() && !futbol.ratoliCarrega) m_futbolFitxaSeleccionada = true;
 				if (sons & 1)SoXocBoles(); if (sons & 2)SoXocBanda(); if (sons & 4)SoBolaForat(); if (sons & 8)SoCopTac();
-				if (futbol.guanyador && futbol.esperaGol <= 0) { m_enMenu = true;m_pausa = false;m_menu.RegistraResultat(2,futbol.guanyador,(int)futbol.temps,futbol.gols[0],futbol.gols[1]); m_menu.MostraVictoria(futbol.guanyador); }
+				if (futbol.guanyador && futbol.esperaGol <= 0) { m_enMenu = true; m_pausa = false; m_menu.RegistraResultat(2, futbol.guanyador, (int)futbol.temps, futbol.gols[0], futbol.gols[1]); m_menu.MostraVictoria(futbol.guanyador); }
 			}
 			else { futbol.pausa(); if (::GetCapture() == m_hWnd) ReleaseCapture(); ratoliInicialitzat = false; }
 			if (::GetFocus() == m_hWnd) { CPoint pt; ::GetCursorPos(&pt); ScreenToClient(&pt); CRect area; GetClientRect(&area); if (area.PtInRect(pt)) OnSetCursor(this, HTCLIENT, WM_MOUSEMOVE); }
@@ -5274,7 +5277,8 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 					const wchar_t* noms[] = { L"PEO", L"ALFIL", L"TORRE", L"CAVALL", L"DAMA", L"REI", L"PEO" };
 					if (bonus > 0) m_avisPartida = std::wstring(tipus >= 0 && tipus < 7 ? noms[tipus] : L"CAPTURES") + L": +" + std::to_wstring(bonus) + L" TIRS";
 					else m_avisPartida = L"TIRS RESTANTS: " + std::to_wstring(partidaDosJugadors.tirsDisponibles());
-				} else m_avisPartida = partidaDosJugadors.tirsDisponibles() > 1 ? L"ENCARA TENS 2 TIRS" : L"CONTINUES JUGANT";
+				}
+				else m_avisPartida = partidaDosJugadors.tirsDisponibles() > 1 ? L"ENCARA TENS 2 TIRS" : L"CONTINUES JUGANT";
 			}
 			else if (resultat == ReglesDosJugadors::Resultat::Victoria)
 				m_avisPartida = L"VICTORIA!";
@@ -8133,23 +8137,23 @@ void CEntornVGIView::OnObjecteBillar()
 		}
 	}
 
-    if (ObTacBillar == nullptr)
-    {
-        COBJModel* modelTac = new COBJModel;
-        char rutaTac[] = ".\\objectes\\tac_de_billar.obj";
-        if (modelTac->LoadModel(rutaTac) != 0)
-        {
-            delete modelTac;
-            modelTac = new COBJModel;
-            char rutaTacRaiz[] = ".\\tac_de_billar.obj";
-            if (modelTac->LoadModel(rutaTacRaiz) != 0)
-            {
-                delete modelTac;
-                modelTac = nullptr;
-            }
-        }
-        ObTacBillar = modelTac;
-    }
+	if (ObTacBillar == nullptr)
+	{
+		COBJModel* modelTac = new COBJModel;
+		char rutaTac[] = ".\\objectes\\tac_de_billar.obj";
+		if (modelTac->LoadModel(rutaTac) != 0)
+		{
+			delete modelTac;
+			modelTac = new COBJModel;
+			char rutaTacRaiz[] = ".\\tac_de_billar.obj";
+			if (modelTac->LoadModel(rutaTacRaiz) != 0)
+			{
+				delete modelTac;
+				modelTac = nullptr;
+			}
+		}
+		ObTacBillar = modelTac;
+	}
 
 	// Skin de la bola blanca: es recupera l'ultima triada (per defecte, la normal) i se li diu al menu.
 	m_skinBlanca.CarregaPreferencia();
@@ -8228,6 +8232,16 @@ void CEntornVGIView::ComencaPartida()
 	ReiniciaBolesBillar();
 	OnCameraTir();
 	ultimTempsBillar = GetTickCount64();
+
+	// Chess Billiards: mostrar la guia inicial abans del primer tir.
+	if (modeJocActual == MODE_ESCACS)
+	{
+		m_enMenu = true;
+		m_pausa = true;
+		m_menu.MostraPausa();
+		m_menu.TeclaPremuda('H'); // obre la guia a la primera pagina
+	}
+
 	SetFocus();
 	InvalidateRect(NULL, false);
 }
@@ -8297,19 +8311,19 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 		TornaAlMenu(); SetFocus(); InvalidateRect(NULL, false);
 		break;
 	case CMenuBillar::ACCIO_FOTO_PERFIL:
-    {
-        CFileDialog dlg(TRUE, nullptr, nullptr,
-            OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR,
-            _T("Imatges (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp||"),this);
-        if (dlg.DoModal() == IDOK) {
-            CStringW ruta(dlg.GetPathName());
-            if (!m_menu.DesaFotoPerfil(std::wstring(ruta.GetString())))
-                AfxMessageBox(_T("No s'ha pogut carregar o desar la foto. Prova una altra imatge JPG, PNG o BMP."),MB_ICONWARNING);
-        }
-        SetFocus(); InvalidateRect(NULL,false);
-        break;
-    }
-    case CMenuBillar::ACCIO_SORTIR:
+	{
+		CFileDialog dlg(TRUE, nullptr, nullptr,
+			OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR,
+			_T("Imatges (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp||"), this);
+		if (dlg.DoModal() == IDOK) {
+			CStringW ruta(dlg.GetPathName());
+			if (!m_menu.DesaFotoPerfil(std::wstring(ruta.GetString())))
+				AfxMessageBox(_T("No s'ha pogut carregar o desar la foto. Prova una altra imatge JPG, PNG o BMP."), MB_ICONWARNING);
+		}
+		SetFocus(); InvalidateRect(NULL, false);
+		break;
+	}
+	case CMenuBillar::ACCIO_SORTIR:
 	{
 		const bool eraCompleta = fullscreen;
 		if (eraCompleta) OnVistaFullScreen();
