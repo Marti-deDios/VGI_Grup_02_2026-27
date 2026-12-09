@@ -1706,9 +1706,10 @@ static void DibuixaPilotaFutbol(GLuint sh, const glm::mat4& base,
 	glUniform1i(glGetUniformLocation(sh, "modulate"), GL_TRUE);
 
 	const glm::quat q(f.rotW, f.rotX, f.rotY, f.rotZ);
-	glm::mat4 model = glm::translate(base, glm::vec3(f.p[0].x, f.p[0].y, 0.32f));
+	const float radiVisual = FutbolBillar::radi * 0.78f; // 22% més petita visualment
+	glm::mat4 model = glm::translate(base, glm::vec3(f.p[0].x, f.p[0].y, 0.16f + radiVisual));
 	model *= glm::mat4_cast(q);
-	model = glm::scale(model, glm::vec3(FutbolBillar::radi));
+	model = glm::scale(model, glm::vec3(radiVisual));
 	glUniformMatrix4fv(glGetUniformLocation(sh, "modelMatrix"), 1, GL_FALSE, &model[0][0]);
 
 	glBindVertexArray(vao);
