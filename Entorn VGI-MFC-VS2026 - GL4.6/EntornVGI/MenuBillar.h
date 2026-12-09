@@ -21,7 +21,7 @@ class CMenuBillar
 {
 public:
 	enum Pantalla { PANT_PRINCIPAL, PANT_NORMES, PANT_CONTROLS, PANT_CREDITS, PANT_PAUSA, PANT_VICTORIA, PANT_MODALITATS, PANT_PERFIL, PANT_SELECTOR_NORMES, PANT_SKINS };
-	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, ACCIO_FUTBOL, ACCIO_SELECCIONA_SKIN, ACCIO_JUGAR_AMB_SKIN };
+	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, ACCIO_FUTBOL, ACCIO_SELECCIONA_SKIN, ACCIO_JUGAR_AMB_SKIN, ACCIO_FOTO_PERFIL };
 	struct PerfilJugador
 	{
 		std::wstring nom = L"Jugador";
@@ -82,6 +82,9 @@ public:
 	const PerfilJugador& ObtePerfil(int indexJugador) const;
 	void SeleccionaPerfil(int indexJugador) { if (indexJugador == 0 || indexJugador == 1) m_perfilActiu = indexJugador; }
 	int PerfilActiu() const { return m_perfilActiu; }
+    bool DesaFotoPerfil(const std::wstring& ruta);
+    // mode: 0 classic, 1 escacs, 2 futbol. Guanyador: 1, 2 o 3 (empat).
+    void RegistraResultat(int mode, int guanyador, int segons, int gols1 = -1, int gols2 = -1);
 
 	// ---- Skins de la bola blanca (pantalla SKINS del menu principal) ----
 	// Quan s'escull una skin, ExecutaAccioMenu rep ACCIO_SELECCIONA_SKIN i llegeix SkinMostrada().
@@ -99,6 +102,16 @@ private:
 	//per al perfil d'usuari
 	PerfilJugador m_perfils[2];
 	int m_perfilActiu = 0;
+    struct ResultatPerfil {
+        int data, hora, mode, guanyador, segons, gols1, gols2;
+    };
+    std::vector<ResultatPerfil> m_historial;
+    bool m_histCarregat = false, m_histError = false;
+    int m_paginaPerfil = 0;
+    GLuint m_fotosPerfil[2] = {};
+    bool m_fotoProvada[2] = {};
+    void CarregaHistorial();
+    GLuint ObteFotoPerfil();
 
 	struct Rect
 	{

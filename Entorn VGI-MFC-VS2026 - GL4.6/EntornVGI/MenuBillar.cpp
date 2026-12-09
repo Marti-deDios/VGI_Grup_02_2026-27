@@ -7,6 +7,9 @@
 #include <cmath>
 #include <vector>
 #include <fstream>
+#include <sstream>
+#include <wincodec.h>
+#pragma comment(lib, "windowscodecs.lib")
 
 // Carrega una imatge PNG com a textura OpenGL (definida a visualitzacio.cpp). Retorna 0 si no existeix.
 GLint loadIMA_SOIL(const char* filename);
@@ -23,7 +26,7 @@ namespace
 	const wchar_t* const ETIQUETES_PRINCIPAL[6] = { L"MODALITATS", L"NORMES DEL JOC", L"CONTROLS I AJUDA", L"EL MEU PERFIL", L"CREDITS", L"SORTIR DEL JOC" };
 	const wchar_t* const ETIQUETES_PAUSA[6] = { L"CONTINUAR", L"NORMES DEL JOC", L"REINICIAR PARTIDA", L"TORNAR A MODALITATS", L"MENU PRINCIPAL", L"SORTIR DEL JOC" };
 	const wchar_t* const ETIQUETES_FINAL[2] = { L"REVENJA", L"MENÚ PRINCIPAL" };
-	const wchar_t* const ETIQUETA_TORNAR = L"\u2190";
+	const wchar_t* const ETIQUETA_TORNAR = L"TORNAR";
 
 	// ---- Pantalla CONTROLS: tecla / accio ----
 	struct FilaControl { const wchar_t* tecla; const wchar_t* accio; };
@@ -341,6 +344,15 @@ void CMenuBillar::TornaEnrere()
 CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 {
 	if (index < 0) return ACCIO_CAP;
+    // VGI_PERFIL_V516: dos perfils locals i historial paginat.
+    if (m_pantalla == PANT_PERFIL) {
+        if (index == 0) return ACCIO_FOTO_PERFIL;
+        if (index == 1) { m_perfilActiu = 1 - m_perfilActiu; m_paginaPerfil = 0; }
+        if (index == 2 && m_paginaPerfil > 0) --m_paginaPerfil;
+        if (index == 3 && (size_t)(m_paginaPerfil + 1) * 5 < m_historial.size()) ++m_paginaPerfil;
+        if (index == 4) TornaEnrere();
+        return ACCIO_CAP;
+    }
     if (m_pantalla == PANT_MODALITATS) {
         if (index == 0) {
             m_triaSkinEscacs = false;
@@ -420,7 +432,7 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 		if (index == 0) { m_pantalla = PANT_MODALITATS; m_seleccio = 0; m_premut = -1; for (float& v : m_anim) v = 0.0f; return ACCIO_CAP; }
 		if (index == 1) { m_normesFutbol = false; m_normesEscacs = false; m_normesDesDeSelector = false; m_normesDesDePausa = false; m_pantalla = PANT_SELECTOR_NORMES; }
 		else if (index == 2) m_pantalla = PANT_CONTROLS;
-		else if (index == 3) m_pantalla = PANT_PERFIL;
+		else if (index == 3) { m_pantalla = PANT_PERFIL; m_paginaPerfil = 0; }
 		else if (index == 4) m_pantalla = PANT_CREDITS;
 		m_seleccio = 0;
 		m_premut = -1;
@@ -470,7 +482,7 @@ CMenuBillar::Accio CMenuBillar::RatoliSolta(int x, int y, int ampladaFinestra, i
 
 CMenuBillar::Accio CMenuBillar::TeclaPremuda(UINT nChar)
 {
-	const int n = m_pantalla == PANT_PRINCIPAL ? 6 : m_pantalla == PANT_SKINS ? 4 : (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? 4 : m_pantalla == PANT_PAUSA ? 6 : m_pantalla == PANT_VICTORIA ? 2 : 1;
+	const int n = m_pantalla == PANT_PRINCIPAL ? 6 : m_pantalla == PANT_PERFIL ? 5 : m_pantalla == PANT_SKINS ? 4 : (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? 4 : m_pantalla == PANT_PAUSA ? 6 : m_pantalla == PANT_VICTORIA ? 2 : 1;
 
 	//per tecla de help 
 	if (nChar == 'H' || nChar == 'h')
@@ -581,6 +593,18 @@ void CMenuBillar::CalculaDisseny(int w, int h, Disseny& d) const
 		d.boto[2] = Rect{ p.x + 478.0f * s, p.y + 292.0f * s, 284.0f * s, 46.0f * s };
 		d.boto[3] = Rect{ p.x + 478.0f * s, p.y + 354.0f * s, 284.0f * s, 44.0f * s };
 	}
+    else if (m_pantalla == PANT_PERFIL)
+    {
+        const float pw = 1000.0f*s, ph = 676.0f*s;
+        d.panell = Rect{(d.w-pw)*0.5f,(d.h-ph)*0.5f,pw,ph};
+        const Rect& p = d.panell;
+        d.nBotons = 5;
+        d.boto[0] = Rect{p.x+650*s,p.y+87*s,150*s,42*s};
+        d.boto[1] = Rect{p.x+814*s,p.y+87*s,150*s,42*s};
+        d.boto[2] = Rect{p.x+36*s,p.y+618*s,126*s,38*s};
+        d.boto[3] = Rect{p.x+174*s,p.y+618*s,126*s,38*s};
+        d.boto[4] = Rect{p.x+814*s,p.y+618*s,150*s,38*s};
+    }
 	else
 	{
 		const bool controls = (m_pantalla == PANT_CONTROLS);
@@ -779,7 +803,7 @@ void CMenuBillar::DibuixaPrincipal(const Disseny& d)
 	DibuixaText((m_pantalla == PANT_SELECTOR_NORMES ? L"NORMES" : (m_pantalla == PANT_MODALITATS ? L"JOCS" : TITOL_JOC)), centreX, d.titolY, Px(71.0f, s), true, COLOR_BLANC, 1);
 	DibuixaText(m_pantalla == PANT_SELECTOR_NORMES ? L"TRIA LES NORMES QUE VOLS CONSULTAR" : SUBTITOL_JOC, centreX, d.subtitolY, Px(19.0f, s), true, COLOR_DAURAT, 1);
 	for (int i = 0; i < d.nBotons; ++i)
-		DibuixaBoto(d.boto[i], (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? (i==0 ? L"BILLAR CLASSIC" : i==1 ? L"CHESS BILLIARDS" : i==2 ? L"FOOTBALL BILLIARDS" : L"\u2190") : ETIQUETES_PRINCIPAL[i], m_anim[i], s);
+		DibuixaBoto(d.boto[i], (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? (i==0 ? L"BILLAR CLASSIC" : i==1 ? L"CHESS BILLIARDS" : i==2 ? L"FOOTBALL BILLIARDS" : L"TORNAR") : ETIQUETES_PRINCIPAL[i], m_anim[i], s);
 	Pla(p.x + 44.0f * s, p.y + p.h - 50.0f * s, p.w - 88.0f * s, 1.0f * s, COLOR_LINIA);
 	DibuixaText(AJUDA_PRINCIPAL, centreX, p.y + p.h - 26.0f * s, Px(14.0f, s), false, COLOR_GRIS, 1);
 }
@@ -875,34 +899,247 @@ void CMenuBillar::DibuixaVictoria(const Disseny& d)
 }
 
 //dibuix perfil
+// VGI_PERFIL_LOCAL_V516: les fotos i l'historial no formen part del repositori.
+namespace {
+    std::wstring RutaPerfilLocal(const wchar_t* nom)
+    {
+        wchar_t carpeta[32768];
+        DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", carpeta, 32768);
+        if (!n || n >= 32768) return L"";
+        std::wstring ruta = std::wstring(carpeta) + L"\\VGI_Billiards";
+        if (!CreateDirectoryW(ruta.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return L"";
+        return ruta + L"\\" + nom;
+    }
+    const wchar_t* NomFotoLocal(int i) { return i == 0 ? L"foto_j1.rgba" : L"foto_j2.rgba"; }
+    constexpr UINT MIDA_FOTO = 256;
+    constexpr UINT BYTES_FOTO = MIDA_FOTO*MIDA_FOTO*4;
+    // WIC: retall centrat i reduccio a 256x256. El fitxer original no es modifica.
+    bool DecodificaFotoPerfil(const std::wstring& ruta, std::vector<BYTE>& pixels)
+    {
+        WIN32_FILE_ATTRIBUTE_DATA dades{};
+        if (!GetFileAttributesExW(ruta.c_str(), GetFileExInfoStandard, &dades) ||
+            (dades.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || dades.nFileSizeHigh ||
+            dades.nFileSizeLow > 50u*1024u*1024u) return false;
+        HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (FAILED(co) && co != RPC_E_CHANGED_MODE) return false;
+        IWICImagingFactory* factory = nullptr;
+        IWICBitmapDecoder* decoder = nullptr;
+        IWICBitmapFrameDecode* frame = nullptr;
+        IWICBitmapClipper* clip = nullptr;
+        IWICBitmapScaler* scaler = nullptr;
+        IWICFormatConverter* converter = nullptr;
+        bool ok = false;
+        UINT w = 0, h = 0;
+        if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))) &&
+            SUCCEEDED(factory->CreateDecoderFromFilename(ruta.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder)) &&
+            SUCCEEDED(decoder->GetFrame(0,&frame)) && SUCCEEDED(frame->GetSize(&w,&h)) &&
+            w > 0 && h > 0 && w <= 12000 && h <= 12000 &&
+            (unsigned long long)w*h <= 50000000ULL) {
+            const UINT costat = (std::min)(w,h);
+            WICRect r = { (INT)((w-costat)/2), (INT)((h-costat)/2), (INT)costat, (INT)costat };
+            if (SUCCEEDED(factory->CreateBitmapClipper(&clip)) && SUCCEEDED(clip->Initialize(frame,&r)) &&
+                SUCCEEDED(factory->CreateBitmapScaler(&scaler)) && SUCCEEDED(scaler->Initialize(clip,MIDA_FOTO,MIDA_FOTO,WICBitmapInterpolationModeFant)) &&
+                SUCCEEDED(factory->CreateFormatConverter(&converter)) &&
+                SUCCEEDED(converter->Initialize(scaler,GUID_WICPixelFormat32bppRGBA,WICBitmapDitherTypeNone,nullptr,0.0,WICBitmapPaletteTypeCustom))) {
+                pixels.resize(BYTES_FOTO);
+                ok = SUCCEEDED(converter->CopyPixels(nullptr,MIDA_FOTO*4,BYTES_FOTO,pixels.data()));
+            }
+        }
+        if (converter) converter->Release();
+        if (scaler) scaler->Release();
+        if (clip) clip->Release();
+        if (frame) frame->Release();
+        if (decoder) decoder->Release();
+        if (factory) factory->Release();
+        if (SUCCEEDED(co)) CoUninitialize();
+        return ok;
+    }
+}
+
+bool CMenuBillar::DesaFotoPerfil(const std::wstring& ruta)
+{
+    std::vector<BYTE> pixels;
+    if (!DecodificaFotoPerfil(ruta,pixels)) return false;
+    const std::wstring desti = RutaPerfilLocal(NomFotoLocal(m_perfilActiu));
+    if (desti.empty()) return false;
+    const std::wstring temp = desti + L".tmp";
+    std::ofstream out(temp.c_str(),std::ios::binary|std::ios::trunc);
+    if (!out) return false;
+    out.write(reinterpret_cast<const char*>(pixels.data()),BYTES_FOTO);
+    out.close();
+    if (!out || !MoveFileExW(temp.c_str(),desti.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)) {
+        DeleteFileW(temp.c_str()); return false;
+    }
+    // La textura es renovara al proxim Dibuixa(), amb el context GL actiu.
+    m_fotoProvada[m_perfilActiu] = false;
+    return true;
+}
+
+GLuint CMenuBillar::ObteFotoPerfil()
+{
+    const int i = m_perfilActiu;
+    if (m_fotoProvada[i]) return m_fotosPerfil[i];
+    m_fotoProvada[i] = true;
+    if (m_fotosPerfil[i]) { glDeleteTextures(1,&m_fotosPerfil[i]); m_fotosPerfil[i]=0; }
+    const std::wstring ruta = RutaPerfilLocal(NomFotoLocal(i));
+    if (ruta.empty()) return 0;
+    std::ifstream in(ruta.c_str(),std::ios::binary);
+    std::vector<BYTE> pixels(BYTES_FOTO);
+    if (!in.read(reinterpret_cast<char*>(pixels.data()),BYTES_FOTO)) return 0;
+    glGenTextures(1,&m_fotosPerfil[i]);
+    glBindTexture(GL_TEXTURE_2D,m_fotosPerfil[i]);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,MIDA_FOTO,MIDA_FOTO,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+    glBindTexture(GL_TEXTURE_2D,0);
+    return m_fotosPerfil[i];
+}
+
+void CMenuBillar::CarregaHistorial()
+{
+    if (m_histCarregat) return;
+    m_histCarregat = true;
+    const std::wstring ruta = RutaPerfilLocal(L"partides_v1.txt");
+    if (ruta.empty()) { m_histError = true; return; }
+    std::ifstream in(ruta.c_str());
+    std::string linia;
+    while (std::getline(in,linia)) {
+        std::istringstream fila(linia);
+        ResultatPerfil r{};
+        if (fila >> r.data >> r.hora >> r.mode >> r.guanyador >> r.segons >> r.gols1 >> r.gols2) {
+            if (r.mode >= 0 && r.mode <= 2 && r.guanyador >= 1 && r.guanyador <= 3 && r.segons >= 0)
+                m_historial.push_back(r);
+        }
+    }
+}
+
+void CMenuBillar::RegistraResultat(int mode, int guanyador, int segons, int gols1, int gols2)
+{
+    if (guanyador < 1 || guanyador > 3 || mode < 0 || mode > 2) return;
+    CarregaHistorial();
+    SYSTEMTIME ara{}; GetLocalTime(&ara);
+    ResultatPerfil r{ara.wYear*10000+ara.wMonth*100+ara.wDay,
+        ara.wHour*100+ara.wMinute,mode,guanyador,(std::max)(0,segons),gols1,gols2};
+    const std::wstring ruta = RutaPerfilLocal(L"partides_v1.txt");
+    if (ruta.empty()) { m_histError = true; return; }
+    std::ofstream out(ruta.c_str(),std::ios::app);
+    if (!out) { m_histError = true; return; }
+    out << r.data << ' ' << r.hora << ' ' << r.mode << ' ' << r.guanyador << ' ' << r.segons << ' ' << r.gols1 << ' ' << r.gols2 << '\n';
+    out.close();
+    if (!out) { m_histError = true; return; }
+    m_historial.push_back(r);
+    m_paginaPerfil = 0;
+}
+
 void CMenuBillar::DibuixaPerfil(const Disseny& d)
 {
-	const float s = d.s;
-	const Rect& p = d.panell;
-	const float centreX = p.x + p.w * 0.5f;
-	const PerfilJugador& prof = m_perfils[m_perfilActiu];
+    // VGI_PERFIL_V517: perfil de joc, amb resum i activitat recent.
+    CarregaHistorial();
+    const float s=d.s;
+    const Rect& p=d.panell;
+    const int jugador=m_perfilActiu+1;
+    const int total=(int)m_historial.size();
+    int wins=0, losses=0, draws=0, segons=0;
+    for (const auto& r:m_historial) {
+        if (r.guanyador==jugador) ++wins;
+        else if (r.guanyador==3) ++draws;
+        else ++losses;
+        segons+=r.segons;
+    }
+    const int pagines=(std::max)(1,(total+4)/5);
+    m_paginaPerfil=(std::max)(0,(std::min)(m_paginaPerfil,pagines-1));
+    const int percent=total ? (int)(100.0*wins/total+0.5) : 0;
+    const float fons[4]={0.025f,0.055f,0.05f,0.98f};
+    const float card[4]={0.055f,0.115f,0.105f,1};
+    const float row[4]={0.045f,0.09f,0.085f,1};
+    const float vora[4]={0.16f,0.25f,0.22f,1};
+    const float verd[4]={0.43f,0.86f,0.57f,1};
+    const float vermell[4]={0.95f,0.51f,0.48f,1};
+    const float bgWin[4]={0.09f,0.22f,0.15f,1};
+    const float bgLoss[4]={0.24f,0.105f,0.10f,1};
+    const float bgDraw[4]={0.15f,0.17f,0.15f,1};
+    auto txt=[&](const std::wstring& t,float x,float y,float px,bool bold,const float* color,int align=0) {
+        DibuixaText(t,p.x+x*s,p.y+y*s,Px(px,s),bold,color,align);
+    };
+    auto panel=[&](float x,float y,float w,float h,const float* fill,const float* border,float radius=10) {
+        RectArrodonit(Rect{p.x+x*s,p.y+y*s,w*s,h*s},fill,border,radius*s,1*s);
+    };
+    RectArrodonit(p,fons,COLOR_VORA_PANELL,18*s,1.5f*s);
+    txt(L"PERFIL",36,29,25,true,COLOR_BLANC);
+    txt(L"BILLIARDS ARENA",964,29,14,true,COLOR_DAURAT,2);
+    Pla(p.x+36*s,p.y+51*s,928*s,1*s,vora);
 
-	RectArrodonit(p, COLOR_PANELL, COLOR_VORA_PANELL, 20.0f * s, 2.0f * s);
-	DibuixaText(L"EL MEU PERFIL", centreX, p.y + 48.0f * s, Px(36.0f, s), true, COLOR_DAURAT, 1);
-	Pla(p.x + 44.0f * s, p.y + 82.0f * s, p.w - 88.0f * s, 1.0f * s, COLOR_LINIA);
+    // Capcalera: avatar, identitat i accions de perfil.
+    panel(36,65,928,93,card,vora,12);
+    panel(49,75,72,72,COLOR_BOTO,COLOR_VORA_BOTO,9);
+    const GLuint tex=ObteFotoPerfil();
+    if(tex) DibuixaImatge(Rect{p.x+52*s,p.y+78*s,66*s,66*s},tex);
+    else txt(L"J"+std::to_wstring(jugador),85,111,30,true,COLOR_DAURAT,1);
+    txt(L"Jugador "+std::to_wstring(jugador),139,92,29,true,COLOR_BLANC);
+    txt(L"Perfil local  /  "+std::to_wstring(total)+L" partides",139,127,15,false,COLOR_GRIS);
+    DibuixaBoto(d.boto[0],L"EDITAR FOTO",m_anim[0],s);
+    DibuixaBoto(d.boto[1],jugador==1?L"JUGADOR 2":L"JUGADOR 1",m_anim[1],s);
 
-	// Marc provisional de la foto de perfil a l'esquerra
-	const Rect marcFoto = { p.x + 64.0f * s, p.y + 115.0f * s, 130.0f * s, 130.0f * s };
-	RectArrodonit(marcFoto, COLOR_BOTO, COLOR_VORA_BOTO, 12.0f * s, 2.0f * s);
-	DibuixaText(prof.rutaFoto.empty() ? L"SENSE FOTO" : L"FOTO OK",
-		marcFoto.x + marcFoto.w * 0.5f, marcFoto.y + marcFoto.h * 0.5f, Px(16.0f, s), true, COLOR_BLANC, 1);
+    // Quatre targetes, amb nombres grans i una jerarquia visual clara.
+    const wchar_t* labels[]={L"PARTIDES",L"VICT\u00d2RIES",L"DERROTES",L"% VICT\u00d2RIES"};
+    const std::wstring values[]={std::to_wstring(total),std::to_wstring(wins),std::to_wstring(losses),total?std::to_wstring(percent)+L"%":L"--"};
+    const float* tints[]={COLOR_BLANC,verd,vermell,COLOR_DAURAT};
+    for(int i=0;i<4;++i) {
+        const float x=36+i*236.0f;
+        panel(x,175,220,93,card,vora);
+        txt(labels[i],x+16,195,14,true,COLOR_GRIS);
+        txt(values[i],x+16,232,34,true,tints[i]);
+    }
+    // Barra de resultats: proporcional, sense inventar dades quan no hi ha partides.
+    panel(36,280,928,42,row,vora,8);
+    txt(L"Temps mitj\u00e0  "+FormatTempsMitja(segons,total),51,301,15,false,COLOR_GRIS);
+    txt(L"Empats: "+std::to_wstring(draws),340,301,15,false,COLOR_GRIS);
+    const float bx=530, bw=416;
+    panel(bx,294,bw,14,bgDraw,bgDraw,5);
+    if(total) {
+        const float ww=bw*wins/total, lw=bw*losses/total, dw=bw*draws/total;
+        if(ww>0) Pla(p.x+bx*s,p.y+294*s,ww*s,14*s,verd);
+        if(lw>0) Pla(p.x+(bx+ww)*s,p.y+294*s,lw*s,14*s,vermell);
+        if(dw>0) Pla(p.x+(bx+ww+lw)*s,p.y+294*s,dw*s,14*s,COLOR_GRIS);
+    }
 
-	// Estadístiques del jugador a la dreta
-	const float textX = p.x + 225.0f * s;
-	DibuixaText(prof.nom, textX, p.y + 125.0f * s, Px(26.0f, s), true, COLOR_DAURAT, 0);
-	DibuixaText(L"Partides jugades: " + std::to_wstring(prof.partidesJugades),
-		textX, p.y + 165.0f * s, Px(20.0f, s), false, COLOR_BLANC, 0);
-	DibuixaText(L"Partides guanyades: " + std::to_wstring(prof.partidesGuanyades),
-		textX, p.y + 198.0f * s, Px(20.0f, s), false, COLOR_BLANC, 0);
-	DibuixaText(L"Temps mitjà per partida: " + FormatTempsMitja(prof.segonsTotals, prof.partidesJugades),
-		textX, p.y + 231.0f * s, Px(20.0f, s), false, COLOR_BLANC, 0);
-
-	DibuixaBoto(d.boto[0], ETIQUETA_TORNAR, m_anim[0], s);
+    txt(L"Activitat recent",36,349,24,true,COLOR_BLANC);
+    txt(L"P\u00e0gina "+std::to_wstring(m_paginaPerfil+1)+L" de "+std::to_wstring(pagines),964,349,15,false,COLOR_GRIS,2);
+    if(!total) {
+        panel(36,371,928,223,row,vora,12);
+        txt(L"Encara no hi ha partides",500,446,26,true,COLOR_BLANC,1);
+        txt(L"Acaba una partida per veure el resultat aqu\u00ed.",500,487,17,false,COLOR_GRIS,1);
+    }
+    const wchar_t* modes[]={L"Billar cl\u00e0ssic",L"Chess Billiards",L"Football Billiards"};
+    const wchar_t* monograma[]={L"8",L"C",L"F"};
+    for(int j=0;j<5;++j) {
+        const int idx=total-1-m_paginaPerfil*5-j;
+        if(idx<0) break;
+        const auto& r=m_historial[idx];
+        const float y=371+46*j;
+        panel(36,y,928,41,row,vora,7);
+        panel(45,y+5,31,31,card,vora,6);
+        txt(monograma[r.mode],60.5f,y+20.5f,18,true,COLOR_DAURAT,1);
+        txt(modes[r.mode],89,y+20.5f,17,true,COLOR_BLANC);
+        wchar_t data[40];
+        swprintf_s(data,L"%02d/%02d/%04d  %02d:%02d",r.data%100,(r.data/100)%100,r.data/10000,r.hora/100,r.hora%100);
+        txt(data,370,y+20.5f,15,false,COLOR_GRIS);
+        if(r.mode==2 && r.gols1>=0 && r.gols2>=0)
+            txt(std::to_wstring(r.gols1)+L" - "+std::to_wstring(r.gols2),650,y+20.5f,17,true,COLOR_BLANC,1);
+        txt(FormatTempsMitja(r.segons,1),755,y+20.5f,15,false,COLOR_GRIS,2);
+        const bool empat=r.guanyador==3, victoria=r.guanyador==jugador;
+        const float* tint=empat?COLOR_GRIS:victoria?verd:vermell;
+        const float* fill=empat?bgDraw:victoria?bgWin:bgLoss;
+        panel(785,y+6,164,29,fill,fill,8);
+        txt(empat?L"EMPAT":victoria?L"VICT\u00d2RIA":L"DERROTA",867,y+20.5f,15,true,tint,1);
+    }
+    if(m_histError) txt(L"No s'ha pogut desar alguna partida.",36,605,12,false,vermell);
+    DibuixaBoto(d.boto[2],L"ANTERIOR",m_anim[2],s);
+    DibuixaBoto(d.boto[3],L"SEG\u00dcENT",m_anim[3],s);
+    txt(L"Historial local",500,637,14,false,COLOR_GRIS,1);
+    DibuixaBoto(d.boto[4],L"TORNAR",m_anim[4],s);
 }
 
 bool CMenuBillar::BotoPausa(int x, int y, int w, int h) const
@@ -1234,6 +1471,10 @@ bool CMenuBillar::InicialitzaGL()
 
 void CMenuBillar::Allibera()
 {
+    for (int i=0;i<2;++i) {
+        if (m_fotosPerfil[i]) glDeleteTextures(1,&m_fotosPerfil[i]);
+        m_fotosPerfil[i]=0; m_fotoProvada[i]=false;
+    }
 	NetejaTextos();
 	for (size_t i = 0; i < m_previewSkins.size(); ++i)
 		if (m_previewSkins[i] != 0) glDeleteTextures(1, &m_previewSkins[i]);

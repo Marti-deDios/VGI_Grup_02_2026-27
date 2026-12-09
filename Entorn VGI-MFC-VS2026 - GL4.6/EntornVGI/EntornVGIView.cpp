@@ -5140,7 +5140,7 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 				if (!movimentAbans && futbol.moviment) m_futbolFitxaSeleccionada = false;
 				if (futbol.disponible() && !futbol.ratoliCarrega) m_futbolFitxaSeleccionada = true;
 				if (sons & 1)SoXocBoles(); if (sons & 2)SoXocBanda(); if (sons & 4)SoBolaForat(); if (sons & 8)SoCopTac();
-				if (futbol.guanyador && futbol.esperaGol <= 0) { m_enMenu = true;m_pausa = false;m_menu.MostraVictoria(futbol.guanyador); }
+				if (futbol.guanyador && futbol.esperaGol <= 0) { m_enMenu = true;m_pausa = false;m_menu.RegistraResultat(2,futbol.guanyador,(int)futbol.temps,futbol.gols[0],futbol.gols[1]); m_menu.MostraVictoria(futbol.guanyador); }
 			}
 			else { futbol.pausa(); if (::GetCapture() == m_hWnd) ReleaseCapture(); ratoliInicialitzat = false; }
 			if (::GetFocus() == m_hWnd) { CPoint pt; ::GetCursorPos(&pt); ScreenToClient(&pt); CRect area; GetClientRect(&area); if (area.PtInRect(pt)) OnSetCursor(this, HTCLIENT, WM_MOUSEMOVE); }
@@ -5300,6 +5300,7 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 				{
 					m_enMenu = true;
 					m_pausa = false;
+					m_menu.RegistraResultat(modeJocActual == MODE_ESCACS ? 1 : 0, partidaDosJugadors.guanyador(), (int)m_segonsPartida);
 					m_menu.MostraVictoria(partidaDosJugadors.guanyador(), modeJocActual == MODE_ESCACS ? (resultat == ReglesDosJugadors::Resultat::Victoria ? 1 : 2) : 0);
 				}
 			}
@@ -8275,7 +8276,20 @@ void CEntornVGIView::ExecutaAccioMenu(CMenuBillar::Accio accio)
 	case CMenuBillar::ACCIO_MENU:
 		TornaAlMenu(); SetFocus(); InvalidateRect(NULL, false);
 		break;
-	case CMenuBillar::ACCIO_SORTIR:
+	case CMenuBillar::ACCIO_FOTO_PERFIL:
+    {
+        CFileDialog dlg(TRUE, nullptr, nullptr,
+            OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR,
+            _T("Imatges (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp||"),this);
+        if (dlg.DoModal() == IDOK) {
+            CStringW ruta(dlg.GetPathName());
+            if (!m_menu.DesaFotoPerfil(std::wstring(ruta.GetString())))
+                AfxMessageBox(_T("No s'ha pogut carregar o desar la foto. Prova una altra imatge JPG, PNG o BMP."),MB_ICONWARNING);
+        }
+        SetFocus(); InvalidateRect(NULL,false);
+        break;
+    }
+    case CMenuBillar::ACCIO_SORTIR:
 	{
 		const bool eraCompleta = fullscreen;
 		if (eraCompleta) OnVistaFullScreen();

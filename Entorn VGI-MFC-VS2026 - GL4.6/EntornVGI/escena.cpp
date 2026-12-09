@@ -557,7 +557,7 @@ void main(){vec4 c=texture(sprite,texcoord); if(c.a<0.45) discard; color=vec4(c.
     glm::mat4 proj(1.0f), vista(1.0f);
     glGetUniformfv(sh,locP,&proj[0][0]); glGetUniformfv(sh,locV,&vista[0][0]);
     // La icona no ocupa una casella sencera, i no modifica cap radi fisic.
-    const glm::mat4 model=glm::scale(glm::translate(base,glm::vec3(0,0,0.035f)),glm::vec3(0.38f,0.38f,1));
+    const glm::mat4 model=glm::scale(glm::translate(base,glm::vec3(0,0,0.035f)),glm::vec3(0.54f,0.54f,1));
     const glm::mat4 mvp=proj*vista*model;
     const GLboolean cull=glIsEnabled(GL_CULL_FACE);
     glDisable(GL_CULL_FACE); glUseProgram(programa); glBindVertexArray(vao);
