@@ -2076,30 +2076,38 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			draw_TriEBO_Object(GLUT_CUBE);
 		}
 
-		// Una sola polilinia dinamica: entrada blanca -> centre de la bola objectiu -> sortida.
-		// Es construeix i es dibuixa en una sola malla, sense guies antigues superposades.
+		// Dues linies independents: la blanca no gira cap al centre objectiu;
+		// la segona comenca al centre de la bola de color i prediu la seva sortida.
 		if (prediccioTir != NULL && prediccioTir->activa && !modeEscacs)
 		{
 			bool materialGuia[5] = { false, true, true, false, true };
 			const CColor daurat = { 0.95f, 0.81f, 0.38f, 1.0f };
 			const CColor vermell = { 1.0f, 0.08f, 0.06f, 1.0f };
-			const CColor colorTrajectoria = prediccioTir->hiHaContacte && !prediccioTir->contacteCorrecte
+			const CColor colorAproximacio = prediccioTir->hiHaContacte && !prediccioTir->contacteCorrecte
 				? vermell : daurat;
 			const float alturaGuia = alturaTapetZ + 0.135f;
 			const GLboolean profunditatActiva = glIsEnabled(GL_DEPTH_TEST);
 			glDisable(GL_DEPTH_TEST);
 
-			glm::vec2 puntsTrajectoria[3] = {
+			// Linia 1: trajectoria real del centre de la bola blanca fins al primer obstacle.
+			const glm::vec2 tramBlanca[2] = {
 				prediccioTir->iniciAproximacio,
-				prediccioTir->puntImpacte,
-				prediccioTir->finalSortida
+				prediccioTir->finalAproximacio
 			};
-			int nombrePunts = prediccioTir->hiHaContacte && prediccioTir->contacteCorrecte ? 3 : 2;
-			if (nombrePunts == 3 && glm::length(puntsTrajectoria[2] - puntsTrajectoria[1]) < 0.0001f)
-				nombrePunts = 2;
 			DibuixaPoliliniaGuiaBillar(sh_programID, MatriuTG,
-				puntsTrajectoria, nombrePunts, alturaGuia,
-				colorTrajectoria, 0.022f, materialGuia);
+				tramBlanca, 2, alturaGuia, colorAproximacio, 0.022f, materialGuia);
+
+			// Linia 2: independent; surt del centre de la bola de color colpejada.
+			if (prediccioTir->hiHaContacte && prediccioTir->contacteCorrecte &&
+				glm::length(prediccioTir->finalSortida - prediccioTir->iniciSortida) > 0.0001f)
+			{
+				const glm::vec2 tramSortida[2] = {
+					prediccioTir->iniciSortida,
+					prediccioTir->finalSortida
+				};
+				DibuixaPoliliniaGuiaBillar(sh_programID, MatriuTG,
+					tramSortida, 2, alturaGuia, daurat, 0.022f, materialGuia);
+			}
 
 			if (profunditatActiva) glEnable(GL_DEPTH_TEST);
 		}

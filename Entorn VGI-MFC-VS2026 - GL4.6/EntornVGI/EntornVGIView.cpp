@@ -1,4 +1,4 @@
-﻿+//******** PRACTICA VISUALITZACIÓ GRÀFICA INTERACTIVA (Escola Enginyeria - UAB)
+﻿//******** PRACTICA VISUALITZACIÓ GRÀFICA INTERACTIVA (Escola Enginyeria - UAB)
 //******** Entorn bàsic VS2026 MULTIFINESTRA amb OpenGL 4.6, interfície MFC i llibreries GLM
 //******** Ferran Poveda, Marc Vivet, Carme Julià, Débora Gil, Enric Martí Gòdia (Setembre 2026)
 // EntornVGIView.cpp: implementación de la clase CEntornVGIView
@@ -1415,8 +1415,8 @@ void CEntornVGIView::dibuixa_Escena()
 		}
 	}
 
-	// Trajectoria prevista: la guia d'entrada acaba al centre de la primera bola.
-	// La guia de sortida comparteix exactament aquest mateix punt de connexio.
+	// Dues trajectories independents: la blanca segueix la seva direccio real
+	// fins al primer contacte o banda; la bola objectiu surt des del seu centre.
 	PrediccioTirBillar prediccioTir;
 	const bool potPredirTir = objecte == BILLAR && modeJocActual == MODE_CLASSIC &&
 		!MenuActiu() && bolaBlancaActiva && BolesAturadesBillar() &&
@@ -1476,7 +1476,9 @@ void CEntornVGIView::dibuixa_Escena()
 
 		prediccioTir.activa = true;
 		prediccioTir.iniciAproximacio = blanca;
-		prediccioTir.puntImpacte = blanca + direccio * distanciaPrimerXoc;
+		// No desviem la guia blanca cap al centre de la bola: acaba on el
+		// centre de la blanca arriba al primer contacte de col.lisio.
+		prediccioTir.finalAproximacio = blanca + direccio * distanciaPrimerXoc;
 
 		if (indexObjectiu >= 0)
 		{
@@ -1495,15 +1497,35 @@ void CEntornVGIView::dibuixa_Escena()
 			else
 				contacteCorrecte = numeroBola == 8;
 
-			// Un unic punt de connexio: final de l'entrada = inici de la sortida.
+			// La bola blanca no apunta al centre: conserva el seu propi tram.
+			// La sortida de la bola colpejada es calcula per separat des del centre.
 			const glm::vec2 centreObjectiu = posicionsVisuals[indexObjectiu];
+			// La guia blanca conserva el raig real del taco, pero ha de tocar
+			// visualment la superficie de la bola objectiu (no quedar a un radi).
+			// Si el raig travessa el cercle de la bola, usem la interseccio exacta;
+			// en un contacte molt lateral, avancem un radi de la blanca des del
+			// primer xoc fisic, sense canviar la direccio de la linia.
+			const glm::vec2 relCentreObjectiu = centreObjectiu - blanca;
+			const float projeccioSuperficie = glm::dot(relCentreObjectiu, direccio);
+			const float distanciaCentreObjectiu2 = glm::dot(relCentreObjectiu, relCentreObjectiu);
+			const float distanciaPerpendicular2 = (std::max)(0.0f,
+				distanciaCentreObjectiu2 - projeccioSuperficie * projeccioSuperficie);
+			float distanciaFinalAproximacio = distanciaPrimerXoc + radiBola;
+			if (distanciaPerpendicular2 <= radiBola * radiBola)
+			{
+				const float arrelSuperficie = std::sqrt((std::max)(0.0f,
+					radiBola * radiBola - distanciaPerpendicular2));
+				distanciaFinalAproximacio = (std::max)(0.0f,
+					projeccioSuperficie - arrelSuperficie);
+			}
+			prediccioTir.finalAproximacio = blanca + direccio * distanciaFinalAproximacio;
 			prediccioTir.hiHaContacte = true;
 			prediccioTir.contacteCorrecte = contacteCorrecte;
-			prediccioTir.puntImpacte = centreObjectiu;
 
 			if (contacteCorrecte)
 			{
 				const glm::vec2 centreBlancaEnContacte = blanca + direccio * distanciaPrimerXoc;
+				prediccioTir.iniciSortida = centreObjectiu;
 				const glm::vec2 separacioContacte = centreObjectiu - centreBlancaEnContacte;
 				const float longitudSeparacio = glm::length(separacioContacte);
 				const glm::vec2 direccioSortida = longitudSeparacio > 0.0001f
@@ -1526,14 +1548,15 @@ void CEntornVGIView::dibuixa_Escena()
 				// La sortida depen de l'angle de tall: a 0 graus te la llargada
 				// maxima (3.30). A mesura que augmenta l'angle, s'escurca de forma
 				// molt mes marcada; a 90 graus la longitud teorica es zero.
-				const float alineacio = (std::max)(0.0f, (std::min)(1.0f, glm::dot(direccio, direccioSortida)));
+				const float alineacio = (std::max)(0.0f, (std::min)(1.0f,
+					glm::dot(direccio, direccioSortida)));
 				const float alineacio2 = alineacio * alineacio;
-				const float llargadaSegonsAngle = 1.20f * alineacio2 * alineacio2;
+				const float llargadaSegonsAngle = 3.30f * alineacio2 * alineacio2;
 
 				// Es conserva el tall pel primer obstacle, encara que sigui abans
 				// de la llargada que correspondria a l'angle. L'origen es el centre.
 				distanciaSortida = (std::min)(distanciaSortida, llargadaSegonsAngle);
-				prediccioTir.finalSortida = centreObjectiu + direccioSortida * distanciaSortida;
+				prediccioTir.finalSortida = prediccioTir.iniciSortida + direccioSortida * distanciaSortida;
 			}
 		}
 	}
