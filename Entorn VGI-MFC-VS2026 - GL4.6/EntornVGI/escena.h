@@ -12,12 +12,32 @@
 #include "SkinBolaBlanca.h"
 
 /* ------------------------------------------------------------------------- *
+ *                 Prediccio visual del primer contacte del billar           *
+ * ------------------------------------------------------------------------- */
+struct PrediccioTirBillar
+{
+	bool activa = false;
+	bool hiHaContacte = false;
+	bool contacteCorrecte = false;
+	// La guia d entrada acaba al centre de la bola fantasma (posicio de la blanca a l impacte).
+	glm::vec2 iniciAproximacio = glm::vec2(0.0f);
+	glm::vec2 finalAproximacio = glm::vec2(0.0f);
+	glm::vec2 centreFantasma = glm::vec2(0.0f);
+	// Tram independent de la bola objectiu: sempre comenca al seu centre.
+	glm::vec2 iniciSortida = glm::vec2(0.0f);
+	glm::vec2 finalSortida = glm::vec2(0.0f);
+	// Tram curt de desviacio de la blanca des de la vora de la bola fantasma.
+	bool hiHaDesviacioBlanca = false;
+	glm::vec2 iniciDesviacioBlanca = glm::vec2(0.0f);
+	glm::vec2 finalDesviacioBlanca = glm::vec2(0.0f);
+};
+
+/* ------------------------------------------------------------------------- *
  *                            Funcions de les escenes                        *
  * ------------------------------------------------------------------------- */
 
-void dibuixa_Eixos(GLuint ax_programID, bool eix, GLuint axis_Id, CMask3D reixa, CPunt3D hreixa, glm::mat4 MatriuProjeccio, glm::mat4 MatriuVista);
-
-void dibuixa_Skybox(GLuint sk_programID, GLuint cmTexture, char eix_Polar, glm::mat4 MatriuProjeccio, glm::mat4 MatriuVista);
+// VGI_ESCACS_GRAELLA_V513: dimensions comunes del dibuix i la formacio inicial.
+inline float PasCasellaEscacs(bool blender) { return blender ? 0.53f : 0.58f; }
 
 // VGI_ESCACS_GRAELLA_V513: dimensions comunes del dibuix i la formacio inicial.
 inline float PasCasellaEscacs(bool blender) { return blender ? 0.53f : 0.58f; }
@@ -32,7 +52,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca = NULL, bool maEscacs = false, int tornEscacs = 1, bool superiorEscacs = false, COBJModel* tacOBJ = nullptr);
+	const PrediccioTirBillar* prediccioTir = NULL, ControladorSkinBlanca* skinBlanca = NULL, bool maEscacs = false);
 
 // Entorn VGI: dibuixa -> Funci? que dibuixa objectes simples de la llibreria GLUT segons obj
 void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG,
@@ -40,7 +60,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG,
 	glm::mat4 rotacioBolaBlanca, bool bolaBlancaActiva,
 	const glm::vec2 posicioBolesColor[15], const glm::mat4 rotacioBolesColor[15],
 	const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca = NULL, bool maEscacs = false, int tornEscacs = 1, bool superiorEscacs = false, COBJModel* tacOBJ = nullptr);
+	const PrediccioTirBillar* prediccioTir = NULL, ControladorSkinBlanca* skinBlanca = NULL, bool maEscacs = false);
 
 // Entorn VGI: Objecte Arc
 void arc(GLuint sh_programID, glm::mat4 MatriuTG, bool sw_mat[5]);

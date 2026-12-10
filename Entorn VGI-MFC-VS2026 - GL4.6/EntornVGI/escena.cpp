@@ -27,7 +27,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG,
 	glm::mat4 rotacioBolaBlanca, bool bolaBlancaActiva,
 	const glm::vec2 posicioBolesColor[15], const glm::mat4 rotacioBolesColor[15],
 	const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs, COBJModel* tacOBJ);
+	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs);
 
 // Dibuixa Eixos Coordenades M?n i Reixes, activant un shader propi.
 void dibuixa_Eixos(GLuint ax_programID, bool eix, GLuint axis_Id, CMask3D reixa, CPunt3D hreixa,
@@ -1083,7 +1083,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs, COBJModel* tacOBJ)
+	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs)
 {
 	float altfar = 0;
 	GLint npunts = 0, nvertexs = 0;
@@ -1386,7 +1386,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 		dibuixa(sh_programID, objecte, MatriuTG, texturesBoles,
 			posicioBolaBlancaX, posicioBolaBlancaY, rotacioBolaBlanca,
 			bolaBlancaActiva, posicioBolesColor, rotacioBolesColor, bolesColorActives,
-			angleTac, desplacamentTac, mostrarTac, enfonsamentTronera, mostrarLiniaBlanca, taulaOBJ, modeEscacs, futbol, mostrarTacFutbol, skinBlanca, maEscacs, tornEscacs, superiorEscacs, tacOBJ);
+			angleTac, desplacamentTac, mostrarTac, enfonsamentTronera, mostrarLiniaBlanca, taulaOBJ, modeEscacs, futbol, mostrarTacFutbol, prediccioTir, skinBlanca, maEscacs);
 		break;
 	}
 
@@ -1795,7 +1795,9 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 	}
 	DibuixaCelebracioFutbol(sh, base, f);
 	if (mostrarTacFutbol && !f.moviment && f.esperaGol <= 0 && !f.guanyador) {
-		// VGI V5.2: no dibuixem cap trajectoria predictiva.
+		// Guia assistida: trajectoria de la fitxa seleccionada i del balo,
+		// calculades amb una copia de la simulacio fisica real.
+		DibuixaPrediccioFutbol(sh, base, f);
 		const auto p = f.p[f.seleccio];
 		// VGI_FUTBOL_ANELL_V56: anell continu, sense linia de trajectoria.
 		const float pulsacio = 0.82f + 0.18f * std::sin(f.temps * 5.0f);
@@ -1814,7 +1816,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs, COBJModel* tacOBJ)
+	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs)
 {
 	glm::mat4 NormalMatrix(1.0), ModelMatrix(1.0); // TransMatrix(1.0); // ScaleMatrix(1.0), RotMatrix(1.0);
 	GLdouble tras[3]; //Sierpinski Sponge
@@ -2250,6 +2252,62 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			marca = glm::scale(marca, vec3(0.025f, taulaOBJ != nullptr ? 4.00f : 4.25f, 0.007f));
 			glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &marca[0][0]);
 			draw_TriEBO_Object(GLUT_CUBE);
+		}
+
+		// Guia d entrada a la bola fantasma, sortida de la bola objectiu i desviacio de la blanca.
+		if (prediccioTir != NULL && prediccioTir->activa)
+		{
+			bool materialGuia[5] = { false, true, true, false, true };
+			// Totes les guies: blanc al billar classic i blau al Chess Billar.
+			const CColor blancGuia = { 1.0f, 1.0f, 1.0f, 1.0f };
+			const CColor blauGuia = { 0.20f, 0.55f, 1.0f, 1.0f };
+			const CColor colorGuia = modeEscacs ? blauGuia : blancGuia;
+			const CColor colorAproximacio = colorGuia;
+			const float alturaGuia = alturaTapetZ + 0.135f;
+			const GLboolean profunditatActiva = glIsEnabled(GL_DEPTH_TEST);
+			glDisable(GL_DEPTH_TEST);
+
+			// Linia 1: trajectoria real del centre de la blanca fins al centre de la bola fantasma.
+			const glm::vec2 tramBlanca[2] = {
+				prediccioTir->iniciAproximacio,
+				prediccioTir->finalAproximacio
+			};
+			DibuixaPoliliniaGuiaBillar(sh_programID, MatriuTG,
+				tramBlanca, 2, alturaGuia, colorAproximacio, 0.022f, materialGuia);
+
+			// Linia 2: independent; surt del centre de la bola de color colpejada.
+			if (prediccioTir->hiHaContacte && prediccioTir->contacteCorrecte &&
+				glm::length(prediccioTir->finalSortida - prediccioTir->iniciSortida) > 0.0001f)
+			{
+				const glm::vec2 tramSortida[2] = {
+					prediccioTir->iniciSortida,
+					prediccioTir->finalSortida
+				};
+				DibuixaPoliliniaGuiaBillar(sh_programID, MatriuTG,
+					tramSortida, 2, alturaGuia, colorGuia, 0.022f, materialGuia);
+			}
+
+			// Linia 3: desviacio curta de la blanca despres de l impacte.
+			if (prediccioTir->hiHaDesviacioBlanca)
+			{
+				const glm::vec2 tramDesviacio[2] = {
+					prediccioTir->iniciDesviacioBlanca,
+					prediccioTir->finalDesviacioBlanca
+				};
+				const CColor blancSuau = { 0.88f, 0.94f, 1.0f, 1.0f };
+				DibuixaPoliliniaGuiaBillar(sh_programID, MatriuTG,
+					tramDesviacio, 2, alturaGuia + 0.001f, colorGuia, 0.018f, materialGuia);
+			}
+
+			// Contorn de la bola fantasma: toca exactament la bola objectiu.
+			if (prediccioTir->hiHaContacte)
+			{
+				const CColor contornFantasma = { 0.92f, 0.96f, 1.0f, 1.0f };
+				DibuixaCercleGuiaBillar(sh_programID, MatriuTG, prediccioTir->centreFantasma,
+					0.11f, alturaGuia + 0.003f, colorGuia, 0.012f, materialGuia);
+			}
+
+			if (profunditatActiva) glEnable(GL_DEPTH_TEST);
 		}
 
 		if (mostrarTac && bolaBlancaActiva)

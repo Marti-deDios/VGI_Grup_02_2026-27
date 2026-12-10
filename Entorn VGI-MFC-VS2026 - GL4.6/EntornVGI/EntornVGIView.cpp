@@ -1425,6 +1425,137 @@ void CEntornVGIView::dibuixa_Escena()
 		}
 	}
 
+	// Dues trajectories independents: la blanca segueix la seva direccio real
+	// fins al primer contacte o banda; la bola objectiu surt des del seu centre.
+	PrediccioTirBillar prediccioTir;
+	const bool potPredirTir = objecte == BILLAR &&
+		(modeJocActual == MODE_CLASSIC || modeJocActual == MODE_ESCACS) &&
+		!MenuActiu() && bolaBlancaActiva && BolesAturadesBillar() &&
+		!animantTir && !carregantTir && !m_carregantEspai && !partidaDosJugadors.blancaEnMa();
+	if (potPredirTir)
+	{
+		const float radiBola = 0.11f;
+		const float radiCombinat = 2.0f * radiBola;
+		const float infinit = (std::numeric_limits<float>::max)();
+		const glm::vec2 blanca(blancaVisualX, blancaVisualY);
+		const glm::vec2 direccio(std::cos(angleTac), std::sin(angleTac));
+		const float limitX = (ObTaulaBillar != nullptr ? 4.312f : 4.84f) - radiBola;
+		const float limitY = (ObTaulaBillar != nullptr ? 2.156f : 2.34f) - radiBola;
+
+		// Distancia fins al primer xoc amb una banda (centre de la bola).
+		auto distanciaFinsBanda = [&](const glm::vec2& origen, const glm::vec2& dir) -> float
+			{
+				float tx = infinit;
+				float ty = infinit;
+				if (dir.x > 0.000001f) tx = (limitX - origen.x) / dir.x;
+				else if (dir.x < -0.000001f) tx = (-limitX - origen.x) / dir.x;
+				if (dir.y > 0.000001f) ty = (limitY - origen.y) / dir.y;
+				else if (dir.y < -0.000001f) ty = (-limitY - origen.y) / dir.y;
+				return (std::max)(0.0f, (std::min)(tx, ty));
+			};
+
+		// Primer contacte entre la trajectoria del centre i una altra bola.
+		auto distanciaFinsBola = [&](const glm::vec2& origen, const glm::vec2& dir,
+			const glm::vec2& centre, float radi) -> float
+			{
+				const glm::vec2 relatiu = centre - origen;
+				const float projeccio = glm::dot(relatiu, dir);
+				if (projeccio <= 0.0f) return infinit;
+				const float distanciaCentre2 = glm::dot(relatiu, relatiu);
+				const float distanciaPerpendicular2 = distanciaCentre2 - projeccio * projeccio;
+				const float radi2 = radi * radi;
+				if (distanciaPerpendicular2 > radi2) return infinit;
+				const float arrel = std::sqrt((std::max)(0.0f, radi2 - distanciaPerpendicular2));
+				const float distancia = projeccio - arrel;
+				return distancia >= 0.0f ? distancia : infinit;
+			};
+
+		// Primer obstacle: la banda es el limit inicial i qualsevol bola anterior
+		// la substitueix. El radi combinat correspon al contacte entre dues boles.
+		float distanciaPrimerXoc = distanciaFinsBanda(blanca, direccio);
+		int indexObjectiu = -1;
+		for (int i = 0; i < 15; ++i)
+		{
+			if (!bolesVisuals[i] || m_tempsForat[i + 1] > 0.0f) continue;
+			const float distancia = distanciaFinsBola(blanca, direccio, posicionsVisuals[i], radiCombinat);
+			if (distancia < distanciaPrimerXoc)
+			{
+				distanciaPrimerXoc = distancia;
+				indexObjectiu = i;
+			}
+		}
+
+		prediccioTir.activa = true;
+		prediccioTir.iniciAproximacio = blanca;
+		// No desviem la guia blanca cap al centre de la bola: acaba on el
+		// centre de la blanca arriba al primer contacte de col.lisio.
+		prediccioTir.finalAproximacio = blanca + direccio * distanciaPrimerXoc;
+
+		if (indexObjectiu >= 0)
+		{
+			const int numeroBola = indexObjectiu + 1;
+			const int jugador = partidaDosJugadors.jugadorActual();
+			const int grupJugador = partidaDosJugadors.grupJugador(jugador);
+			const int bolesRestants = partidaDosJugadors.bolesRestants(jugador);
+			bool contacteCorrecte = false;
+			if (modeJocActual == MODE_ESCACS)
+			{
+				// En Chess Billar el primer contacte valid ha de ser una peca rival.
+				// Les peces 1..7 pertanyen al jugador 1 i les 9..15 al jugador 2.
+				const int grupObjectiu = numeroBola >= 1 && numeroBola <= 7 ? 1 :
+					(numeroBola >= 9 && numeroBola <= 15 ? 2 : 0);
+				contacteCorrecte = grupObjectiu != 0 && grupObjectiu == 3 - jugador;
+			}
+			else if (numeroBola == 8)
+				contacteCorrecte = grupJugador != 0 && bolesRestants == 0;
+			else if (grupJugador == 0)
+				contacteCorrecte = true;
+			else if (bolesRestants > 0)
+				contacteCorrecte = (grupJugador == 1 && numeroBola >= 1 && numeroBola <= 7) ||
+				(grupJugador == 2 && numeroBola >= 9 && numeroBola <= 15);
+			else
+				contacteCorrecte = numeroBola == 8;
+
+			// Bola fantasma: el centre de la blanca quan les dues superficies es toquen.
+			// La linia d aproximacio arriba a aquest centre; el cercle te radi radiBola
+			// i queda tangent a la superficie de la bola objectiu.
+			const glm::vec2 centreObjectiu = posicionsVisuals[indexObjectiu];
+			const glm::vec2 centreBlancaEnContacte = blanca + direccio * distanciaPrimerXoc;
+			prediccioTir.centreFantasma = centreBlancaEnContacte;
+			prediccioTir.finalAproximacio = centreBlancaEnContacte;
+			prediccioTir.hiHaContacte = true;
+			prediccioTir.contacteCorrecte = contacteCorrecte;
+			const glm::vec2 separacioContacte = centreObjectiu - centreBlancaEnContacte;
+			const float longitudSeparacio = glm::length(separacioContacte);
+			const glm::vec2 direccioSortida = longitudSeparacio > 0.0001f
+				? separacioContacte / longitudSeparacio : direccio;
+
+			// Desviacio ideal de la blanca sense efectes: queda la component
+			// tangencial de la velocitat incident (model de boles iguals).
+			const glm::vec2 componentTangencial = direccio -
+				direccioSortida * glm::dot(direccio, direccioSortida);
+			const float longitudTangencial = glm::length(componentTangencial);
+			if (longitudTangencial > 0.025f)
+			{
+				const glm::vec2 direccioDesviacio = componentTangencial / longitudTangencial;
+				float distanciaDesviacio = distanciaFinsBanda(centreBlancaEnContacte, direccioDesviacio);
+				for (int i = 0; i < 15; ++i)
+				{
+					if (i == indexObjectiu || !bolesVisuals[i] || m_tempsForat[i + 1] > 0.0f) continue;
+					const float distancia = distanciaFinsBola(centreBlancaEnContacte, direccioDesviacio,
+						posicionsVisuals[i], radiCombinat);
+					if (distancia < distanciaDesviacio) distanciaDesviacio = distancia;
+				}
+				const float llargadaDesviacio = 0.55f;
+				const float distanciaFinalDesviacio = (std::min)(distanciaDesviacio, radiBola + llargadaDesviacio);
+				if (distanciaFinalDesviacio > radiBola + 0.015f)
+				{
+					prediccioTir.hiHaDesviacioBlanca = true;
+					prediccioTir.iniciDesviacioBlanca = centreBlancaEnContacte + direccioDesviacio * radiBola;
+					prediccioTir.finalDesviacioBlanca = centreBlancaEnContacte + direccioDesviacio * distanciaFinalDesviacio;
+				}
+			}
+
 	dibuixa_EscenaGL(shader_programID, eixos, eixos_Id, grid, hgrid, objecte, col_obj, sw_material,
 		textura, texturesID, textura_map, tFlag_invert_Y,
 		npts_T, PC_t, pas_CS, sw_Punts_Control, dibuixa_TriedreFrenet,
@@ -1436,8 +1567,7 @@ void CEntornVGIView::dibuixa_Escena()
 		(!MenuActiu() || m_pausa) && bolaBlancaActiva && (BolesAturadesBillar() || animantTir),
 		enfonsamentTronera,
 		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada,
-		&m_skinBlanca, m_maEscacs, partidaDosJugadors.jugadorActual(),
-		modeJocActual == MODE_ESCACS && m_cameraAct == CAM_SUPERIOR && !passeigEscacs && !modeCameraBillar, ObTacBillar);
+		&prediccioTir, &m_skinBlanca, m_maEscacs);
 }
 
 
@@ -8135,24 +8265,6 @@ void CEntornVGIView::OnObjecteBillar()
 			delete modelBlender;
 			OutputDebugStringA("No sha pogut carregar la taula Blender. Sutilitza la taula original.\\n");
 		}
-	}
-
-	if (ObTacBillar == nullptr)
-	{
-		COBJModel* modelTac = new COBJModel;
-		char rutaTac[] = ".\\objectes\\tac_de_billar.obj";
-		if (modelTac->LoadModel(rutaTac) != 0)
-		{
-			delete modelTac;
-			modelTac = new COBJModel;
-			char rutaTacRaiz[] = ".\\tac_de_billar.obj";
-			if (modelTac->LoadModel(rutaTacRaiz) != 0)
-			{
-				delete modelTac;
-				modelTac = nullptr;
-			}
-		}
-		ObTacBillar = modelTac;
 	}
 
 	// Skin de la bola blanca: es recupera l'ultima triada (per defecte, la normal) i se li diu al menu.

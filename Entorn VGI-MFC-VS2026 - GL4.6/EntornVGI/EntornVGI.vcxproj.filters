@@ -33,7 +33,7 @@
     <ClInclude Include="EntornVGIDoc.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
-    <ClInclude Include="Resource.h">
+    <ClInclude Include="resource.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
     <ClInclude Include="FileView.h">
@@ -84,7 +84,7 @@
     <ClInclude Include="EntornVGIView.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\..\..\..\..\Downloads\miniaudio.h">
+    <ClInclude Include="miniaudio.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
   </ItemGroup>
