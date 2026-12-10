@@ -1425,15 +1425,17 @@ static void DibuixaPrediccioFutbol(GLuint sh, const glm::mat4& base, const Futbo
 	static bool valid = false;
 	const float forca = f.carregant ? f.forca : 0.55f;
 	bool canvi = !valid || f.seleccio != anterior.seleccio || f.angle != anterior.angle ||
+		f.carregant != anterior.carregant ||
 		forca != (anterior.carregant ? anterior.forca : 0.55f);
 	for (int i = 0;i < 11;++i) if (f.p[i].x != anterior.p[i].x || f.p[i].y != anterior.p[i].y) canvi = true;
 	if (canvi) { pred = prediuFutbol(f); anterior = f; valid = true; }
 	// Interpolate samples into evenly spaced short dashes. Gold=player, cyan=ball.
 	for (int tipus = 0;tipus < 2;++tipus) {
 		const auto* punts = tipus == 0 ? pred.fitxa : pred.pilota;
+		const int nPunts = tipus == 0 ? pred.nFitxa : pred.nPilota;
 		const CColor color = tipus == 0 ? CColor{ 1,0.78f,0.18f,1 } : CColor{ 0.25f,0.95f,1,1 };
 		float acumulat = 0.0f;
-		for (int k = 1;k < pred.n;++k) {
+		for (int k = 1;k < nPunts;++k) {
 			const float dx = punts[k].x - punts[k - 1].x, dy = punts[k].y - punts[k - 1].y;
 			const float d = std::sqrt(dx * dx + dy * dy);
 			if (d < 0.0001f) continue;
@@ -1446,6 +1448,15 @@ static void DibuixaPrediccioFutbol(GLuint sh, const glm::mat4& base, const Futbo
 				acumulat += 0.19f;
 			}
 			acumulat -= d;
+		}
+		// Keep the visual endpoint exact, even when the last dash is shorter
+		// than the regular spacing between preview dots.
+		if (nPunts > 1) {
+			const auto& final = punts[nPunts - 1];
+			if (std::abs(final.x) < FutbolBillar::limitX &&
+				std::abs(final.y) < FutbolBillar::limitY)
+				UAB_Cub(sh, base, glm::vec3(final.x, final.y, 0.165f),
+					glm::vec3(0.055f, 0.055f, 0.012f), color.r, color.g, color.b, true);
 		}
 	}
 }
@@ -1577,11 +1588,11 @@ static void DibuixaPoliliniaGuiaBillar(GLuint sh_programID, const glm::mat4& bas
 	const glm::vec2* punts, int numPunts, float altura,
 	const CColor& color, float amplada, bool material[5])
 {
-	if (punts == nullptr || numPunts < 2 || numPunts > 3) return;
+	if (punts == nullptr || numPunts < 2 || numPunts > 64) return;
 
 	const float mitjaAmplada = amplada * 0.5f;
-	glm::vec2 direccions[2] = {};
-	glm::vec2 normals[2] = {};
+	glm::vec2 direccions[64] = {};
+	glm::vec2 normals[64] = {};
 	for (int i = 0; i < numPunts - 1; ++i)
 	{
 		const glm::vec2 delta = punts[i + 1] - punts[i];
@@ -1591,8 +1602,28 @@ static void DibuixaPoliliniaGuiaBillar(GLuint sh_programID, const glm::mat4& bas
 		normals[i] = glm::vec2(-direccions[i].y, direccions[i].x);
 	}
 
-	glm::vec2 offsetsEsquerra[3] = {};
-	if (numPunts == 2)
+	glm::vec2 offsetsEsquerra[64] = {};
+	const bool tancada = glm::length(punts[0] - punts[numPunts - 1]) < 0.0001f;
+	auto calculaMiter = [&](int segmentAnterior, int segmentSeguent) -> glm::vec2
+		{
+			glm::vec2 miter = normals[segmentAnterior] + normals[segmentSeguent];
+			const float longitudMiter = glm::length(miter);
+			if (longitudMiter < 0.0001f) return normals[segmentSeguent] * mitjaAmplada;
+			miter /= longitudMiter;
+			const float denominador = (std::max)(0.25f, glm::dot(miter, normals[segmentSeguent]));
+			const float llargadaMiter = (std::min)(mitjaAmplada / denominador, mitjaAmplada * 3.0f);
+			return miter * llargadaMiter;
+		};
+	if (tancada)
+	{
+		for (int i = 0; i < numPunts - 1; ++i)
+		{
+			const int anterior = (i == 0) ? numPunts - 2 : i - 1;
+			offsetsEsquerra[i] = calculaMiter(anterior, i);
+		}
+		offsetsEsquerra[numPunts - 1] = offsetsEsquerra[0];
+	}
+	else if (numPunts == 2)
 	{
 		offsetsEsquerra[0] = normals[0] * mitjaAmplada;
 		offsetsEsquerra[1] = normals[0] * mitjaAmplada;
@@ -1600,24 +1631,13 @@ static void DibuixaPoliliniaGuiaBillar(GLuint sh_programID, const glm::mat4& bas
 	else
 	{
 		offsetsEsquerra[0] = normals[0] * mitjaAmplada;
-		offsetsEsquerra[2] = normals[1] * mitjaAmplada;
-
-		glm::vec2 miter = normals[0] + normals[1];
-		const float longitudMiter = glm::length(miter);
-		if (longitudMiter < 0.0001f)
-			offsetsEsquerra[1] = normals[1] * mitjaAmplada;
-		else
-		{
-			miter /= longitudMiter;
-			const float denominador = (std::max)(0.25f, glm::dot(miter, normals[1]));
-			const float llargadaMiter = (std::min)(mitjaAmplada / denominador, mitjaAmplada * 3.0f);
-			offsetsEsquerra[1] = miter * llargadaMiter;
-		}
+		for (int i = 1; i < numPunts - 1; ++i)
+			offsetsEsquerra[i] = calculaMiter(i - 1, i);
+		offsetsEsquerra[numPunts - 1] = normals[numPunts - 2] * mitjaAmplada;
 	}
 
-	// Dos trams, un únic contorn continu i un únic enviament a la GPU.
-	// La secció compartida del vèrtex central evita duplicar o superposar línies.
-	GLfloat vertices[12 * 12] = {};
+	// Geometria continua: cada tram comparteix els seus vertices amb el seguent.
+	GLfloat vertices[64 * 6 * 12] = {};
 	int vertexCount = 0;
 	auto afegeixVertex = [&](const glm::vec2& p)
 		{
@@ -1684,6 +1704,21 @@ static void DibuixaPoliliniaGuiaBillar(GLuint sh_programID, const glm::mat4& bas
 	glDrawArrays(GL_TRIANGLES, 0, vertexCount);
 	glBindVertexArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+// Cercle de la bola fantasma: el radi coincideix amb el de la bola blanca.
+static void DibuixaCercleGuiaBillar(GLuint sh_programID, const glm::mat4& base,
+	const glm::vec2& centre, float radi, float altura, const CColor& color,
+	float amplada, bool material[5])
+{
+	const int segments = 48;
+	glm::vec2 punts[segments + 1];
+	for (int i = 0; i <= segments; ++i)
+	{
+		const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(segments);
+		punts[i] = centre + glm::vec2(std::cos(angle), std::sin(angle)) * radi;
+	}
+	DibuixaPoliliniaGuiaBillar(sh_programID, base, punts, segments + 1, altura, color, amplada, material);
 }
 
 void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesBoles[16],
@@ -2078,20 +2113,20 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			draw_TriEBO_Object(GLUT_CUBE);
 		}
 
-		// Dues linies independents: la blanca no gira cap al centre objectiu;
-		// la segona comenca al centre de la bola de color i prediu la seva sortida.
+		// Guia d entrada a la bola fantasma, sortida de la bola objectiu i desviacio de la blanca.
 		if (prediccioTir != NULL && prediccioTir->activa)
 		{
 			bool materialGuia[5] = { false, true, true, false, true };
-			const CColor daurat = { 0.95f, 0.81f, 0.38f, 1.0f };
-			const CColor vermell = { 1.0f, 0.08f, 0.06f, 1.0f };
-			const CColor colorAproximacio = prediccioTir->hiHaContacte && !prediccioTir->contacteCorrecte
-				? vermell : daurat;
+			// Totes les guies: blanc al billar classic i blau al Chess Billar.
+			const CColor blancGuia = { 1.0f, 1.0f, 1.0f, 1.0f };
+			const CColor blauGuia = { 0.20f, 0.55f, 1.0f, 1.0f };
+			const CColor colorGuia = modeEscacs ? blauGuia : blancGuia;
+			const CColor colorAproximacio = colorGuia;
 			const float alturaGuia = alturaTapetZ + 0.135f;
 			const GLboolean profunditatActiva = glIsEnabled(GL_DEPTH_TEST);
 			glDisable(GL_DEPTH_TEST);
 
-			// Linia 1: trajectoria real del centre de la bola blanca fins al primer obstacle.
+			// Linia 1: trajectoria real del centre de la blanca fins al centre de la bola fantasma.
 			const glm::vec2 tramBlanca[2] = {
 				prediccioTir->iniciAproximacio,
 				prediccioTir->finalAproximacio
@@ -2108,7 +2143,27 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 					prediccioTir->finalSortida
 				};
 				DibuixaPoliliniaGuiaBillar(sh_programID, MatriuTG,
-					tramSortida, 2, alturaGuia, daurat, 0.022f, materialGuia);
+					tramSortida, 2, alturaGuia, colorGuia, 0.022f, materialGuia);
+			}
+
+			// Linia 3: desviacio curta de la blanca despres de l impacte.
+			if (prediccioTir->hiHaDesviacioBlanca)
+			{
+				const glm::vec2 tramDesviacio[2] = {
+					prediccioTir->iniciDesviacioBlanca,
+					prediccioTir->finalDesviacioBlanca
+				};
+				const CColor blancSuau = { 0.88f, 0.94f, 1.0f, 1.0f };
+				DibuixaPoliliniaGuiaBillar(sh_programID, MatriuTG,
+					tramDesviacio, 2, alturaGuia + 0.001f, colorGuia, 0.018f, materialGuia);
+			}
+
+			// Contorn de la bola fantasma: toca exactament la bola objectiu.
+			if (prediccioTir->hiHaContacte)
+			{
+				const CColor contornFantasma = { 0.92f, 0.96f, 1.0f, 1.0f };
+				DibuixaCercleGuiaBillar(sh_programID, MatriuTG, prediccioTir->centreFantasma,
+					0.11f, alturaGuia + 0.003f, colorGuia, 0.012f, materialGuia);
 			}
 
 			if (profunditatActiva) glEnable(GL_DEPTH_TEST);

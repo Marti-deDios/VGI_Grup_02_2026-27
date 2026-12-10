@@ -19,12 +19,17 @@ struct PrediccioTirBillar
 	bool activa = false;
 	bool hiHaContacte = false;
 	bool contacteCorrecte = false;
-	// Tram de la bola blanca: del seu centre fins al primer contacte/banda.
+	// La guia d entrada acaba al centre de la bola fantasma (posicio de la blanca a l impacte).
 	glm::vec2 iniciAproximacio = glm::vec2(0.0f);
 	glm::vec2 finalAproximacio = glm::vec2(0.0f);
+	glm::vec2 centreFantasma = glm::vec2(0.0f);
 	// Tram independent de la bola objectiu: sempre comenca al seu centre.
 	glm::vec2 iniciSortida = glm::vec2(0.0f);
 	glm::vec2 finalSortida = glm::vec2(0.0f);
+	// Tram curt de desviacio de la blanca des de la vora de la bola fantasma.
+	bool hiHaDesviacioBlanca = false;
+	glm::vec2 iniciDesviacioBlanca = glm::vec2(0.0f);
+	glm::vec2 finalDesviacioBlanca = glm::vec2(0.0f);
 };
 
 /* ------------------------------------------------------------------------- *

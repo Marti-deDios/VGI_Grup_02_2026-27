@@ -1506,40 +1506,49 @@ void CEntornVGIView::dibuixa_Escena()
 			else
 				contacteCorrecte = numeroBola == 8;
 
-			// La bola blanca no apunta al centre: conserva el seu propi tram.
-			// La sortida de la bola colpejada es calcula per separat des del centre.
+			// Bola fantasma: el centre de la blanca quan les dues superficies es toquen.
+			// La linia d aproximacio arriba a aquest centre; el cercle te radi radiBola
+			// i queda tangent a la superficie de la bola objectiu.
 			const glm::vec2 centreObjectiu = posicionsVisuals[indexObjectiu];
-			// La guia blanca conserva el raig real del taco, pero ha de tocar
-			// visualment la superficie de la bola objectiu (no quedar a un radi).
-			// Si el raig travessa el cercle de la bola, usem la interseccio exacta;
-			// en un contacte molt lateral, avancem un radi de la blanca des del
-			// primer xoc fisic, sense canviar la direccio de la linia.
-			const glm::vec2 relCentreObjectiu = centreObjectiu - blanca;
-			const float projeccioSuperficie = glm::dot(relCentreObjectiu, direccio);
-			const float distanciaCentreObjectiu2 = glm::dot(relCentreObjectiu, relCentreObjectiu);
-			const float distanciaPerpendicular2 = (std::max)(0.0f,
-				distanciaCentreObjectiu2 - projeccioSuperficie * projeccioSuperficie);
-			float distanciaFinalAproximacio = distanciaPrimerXoc + radiBola;
-			if (distanciaPerpendicular2 <= radiBola * radiBola)
-			{
-				const float arrelSuperficie = std::sqrt((std::max)(0.0f,
-					radiBola * radiBola - distanciaPerpendicular2));
-				distanciaFinalAproximacio = (std::max)(0.0f,
-					projeccioSuperficie - arrelSuperficie);
-			}
-			prediccioTir.finalAproximacio = blanca + direccio * distanciaFinalAproximacio;
+			const glm::vec2 centreBlancaEnContacte = blanca + direccio * distanciaPrimerXoc;
+			prediccioTir.centreFantasma = centreBlancaEnContacte;
+			prediccioTir.finalAproximacio = centreBlancaEnContacte;
 			prediccioTir.hiHaContacte = true;
 			prediccioTir.contacteCorrecte = contacteCorrecte;
+			const glm::vec2 separacioContacte = centreObjectiu - centreBlancaEnContacte;
+			const float longitudSeparacio = glm::length(separacioContacte);
+			const glm::vec2 direccioSortida = longitudSeparacio > 0.0001f
+				? separacioContacte / longitudSeparacio : direccio;
+
+			// Desviacio ideal de la blanca sense efectes: queda la component
+			// tangencial de la velocitat incident (model de boles iguals).
+			const glm::vec2 componentTangencial = direccio -
+				direccioSortida * glm::dot(direccio, direccioSortida);
+			const float longitudTangencial = glm::length(componentTangencial);
+			if (longitudTangencial > 0.025f)
+			{
+				const glm::vec2 direccioDesviacio = componentTangencial / longitudTangencial;
+				float distanciaDesviacio = distanciaFinsBanda(centreBlancaEnContacte, direccioDesviacio);
+				for (int i = 0; i < 15; ++i)
+				{
+					if (i == indexObjectiu || !bolesVisuals[i] || m_tempsForat[i + 1] > 0.0f) continue;
+					const float distancia = distanciaFinsBola(centreBlancaEnContacte, direccioDesviacio,
+						posicionsVisuals[i], radiCombinat);
+					if (distancia < distanciaDesviacio) distanciaDesviacio = distancia;
+				}
+				const float llargadaDesviacio = 0.55f;
+				const float distanciaFinalDesviacio = (std::min)(distanciaDesviacio, radiBola + llargadaDesviacio);
+				if (distanciaFinalDesviacio > radiBola + 0.015f)
+				{
+					prediccioTir.hiHaDesviacioBlanca = true;
+					prediccioTir.iniciDesviacioBlanca = centreBlancaEnContacte + direccioDesviacio * radiBola;
+					prediccioTir.finalDesviacioBlanca = centreBlancaEnContacte + direccioDesviacio * distanciaFinalDesviacio;
+				}
+			}
 
 			if (contacteCorrecte)
 			{
-				const glm::vec2 centreBlancaEnContacte = blanca + direccio * distanciaPrimerXoc;
 				prediccioTir.iniciSortida = centreObjectiu;
-				const glm::vec2 separacioContacte = centreObjectiu - centreBlancaEnContacte;
-				const float longitudSeparacio = glm::length(separacioContacte);
-				const glm::vec2 direccioSortida = longitudSeparacio > 0.0001f
-					? separacioContacte / longitudSeparacio : direccio;
-
 				// La sortida es calcula des del centre de la bola colpejada.
 				float distanciaSortida = distanciaFinsBanda(centreObjectiu, direccioSortida);
 				for (int i = 0; i < 15; ++i)
@@ -1560,7 +1569,7 @@ void CEntornVGIView::dibuixa_Escena()
 				const float alineacio = (std::max)(0.0f, (std::min)(1.0f,
 					glm::dot(direccio, direccioSortida)));
 				const float alineacio2 = alineacio * alineacio;
-				const float llargadaSegonsAngle = 3.30f * alineacio2 * alineacio2;
+				const float llargadaSegonsAngle = 0.8f * alineacio2 * alineacio2;
 
 				// Es conserva el tall pel primer obstacle, encara que sigui abans
 				// de la llargada que correspondria a l'angle. L'origen es el centre.
