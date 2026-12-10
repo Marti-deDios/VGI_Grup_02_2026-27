@@ -1470,8 +1470,21 @@ void CMenuBillar::DibuixaPerfil(const Disseny& d)
 
 bool CMenuBillar::BotoPausa(int x, int y, int w, int h) const
 {
-	Disseny d; CalculaDisseny(w, h, d);
-	const Rect r{ d.w - 124.0f * d.s, 16.0f * d.s, 108.0f * d.s, 42.0f * d.s };
+	Disseny d;
+	CalculaDisseny(w, h, d);
+
+	const float anchoBoton = 108.0f * d.s;
+	const float altoBoton = 42.0f * d.s;
+	const float margen = 15.0f * d.s;
+	const float altoMenuInferior = 90.0f * d.s;
+
+	const Rect r{
+		d.w - 124.0f * d.s,
+		d.h - altoMenuInferior - altoBoton - margen,
+		anchoBoton,
+		altoBoton
+	};
+
 	return r.Conte((float)x, (float)y);
 }
 
@@ -1483,6 +1496,7 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		const float fosc[4] = { 0.045f,0.07f,0.12f,0.94f };
 		const float ample = (std::min)(490.f * s, d.w - 280.f * s);
 		const Rect panell{ (d.w - ample) * 0.5f,12.f * s,ample,92.f * s };
+		const std::wstring textoCamaras =L"CÀMERES DISPONIBLES  (1: TIR    2: SUPERIOR)";
 		RectArrodonit(panell, fosc, COLOR_DAURAT, 12.f * s, 1.5f * s);
 		RectArrodonit(Rect{ panell.x + 8 * s,panell.y + 8 * s,ample * .29f,76 * s }, blau, info.jugadorFutbol == 1 ? COLOR_DAURAT : COLOR_VORA_PANELL, 8 * s, 2 * s);
 		RectArrodonit(Rect{ panell.x + ample * .71f - 8 * s,panell.y + 8 * s,ample * .29f,76 * s }, vermell, info.jugadorFutbol == 2 ? COLOR_DAURAT : COLOR_VORA_PANELL, 8 * s, 2 * s);
@@ -1492,8 +1506,14 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		DibuixaText(std::to_wstring(info.punts2), panell.x + ample * .845f, panell.y + 55 * s, Px(38, s), true, COLOR_BLANC, 1);
 		DibuixaText(L"FOOTBALL", d.w * .5f, panell.y + 30 * s, Px(20, s), true, COLOR_DAURAT, 1);
 		DibuixaText(L"A 5 GOLS", d.w * .5f, panell.y + 61 * s, Px(14, s), false, COLOR_BLANC, 1);
+		DibuixaText(textoCamaras,d.w * 0.5f,d.h - 30.0f,18,false,COLOR_GRIS,1);
 		// VGI_GOL_EPIC_V53: la celebracio es dibuixa per damunt del HUD.
-		const Rect pausa{ d.w - 124.f * s,16.f * s,108.f * s,42.f * s };
+		const Rect pausa{
+			d.w - 124.f * s,
+			d.h - 128.f * s,
+			108.f * s,
+			42.f * s
+		};
 		const float fonsPausa[4] = { 0.025f,0.075f,0.060f,0.97f };
 		RectArrodonit(pausa, fonsPausa, COLOR_DAURAT, 12 * s, 1.8f * s);
 		Pla(pausa.x + 13 * s, pausa.y + 12 * s, 4 * s, 18 * s, COLOR_DAURAT);
@@ -1660,7 +1680,12 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		(info.blancaEnMa ? L"FALTA: 2 TIRS. MOU LA BLANCA A LA L\u00cdNIA" : L"TENS 2 TIRS - BLANCA ON HA QUEDAT") :
 		(info.blancaEnMa ? L"BLANCA EN M\u00c0: ARROSSEGA SOBRE LA L\u00cdNIA (I/K)" : L"ESPAI: CARREGA I DEIXA ANAR PER TIRAR | ESC: PAUSA");
 	DibuixaText(info.exploracio ? L"WASD: CAMINAR | FLETXES: GIRAR | C: SORTIR" : (info.escacs ? (L"TIRS: " + std::to_wstring(info.tirsDisponibles) + (info.blancaEnMa ? L" | BLANCA EN M\u00c0 (I/K)" : L" | R*: REI PROTEGIT | C: EXPLORAR")) : std::wstring(indicacio)), peu.x + 19.0f * s, yPeu + 43.0f * s, Px(13.0f, s), false, COLOR_GRIS, 0);
-	const Rect pausa{ d.w - 124.0f * s,16.0f * s,108.0f * s,42.0f * s };
+	const Rect pausa{
+		d.w - 124.0f * s,
+		d.h - 128.0f * s,
+		108.0f * s,
+		42.0f * s
+	};
 	const float fonsPausa[4] = { 0.025f,0.075f,0.060f,0.97f };
 	RectArrodonit(pausa, fonsPausa, COLOR_DAURAT, 12.0f * s, 1.8f * s);
 	Pla(pausa.x + 13.0f * s, pausa.y + 12.0f * s, 4.0f * s, 18.0f * s, COLOR_DAURAT);
