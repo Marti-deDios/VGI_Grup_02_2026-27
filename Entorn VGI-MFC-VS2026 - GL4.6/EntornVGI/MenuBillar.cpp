@@ -1506,7 +1506,7 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		DibuixaText(std::to_wstring(info.punts2), panell.x + ample * .845f, panell.y + 55 * s, Px(38, s), true, COLOR_BLANC, 1);
 		DibuixaText(L"FOOTBALL", d.w * .5f, panell.y + 30 * s, Px(20, s), true, COLOR_DAURAT, 1);
 		DibuixaText(L"A 5 GOLS", d.w * .5f, panell.y + 61 * s, Px(14, s), false, COLOR_BLANC, 1);
-		DibuixaText(textoCamaras,d.w * 0.5f,d.h - 30.0f,18,false,COLOR_GRIS,1);
+		//DibuixaText(textoCamaras,d.w * 0.5f,d.h - 30.0f,18,false,COLOR_GRIS,1);
 		// VGI_GOL_EPIC_V53: la celebracio es dibuixa per damunt del HUD.
 		const Rect pausa{
 			d.w - 124.f * s,
@@ -1525,7 +1525,7 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 		DibuixaText(L"Q/E o clic: FITXA " + std::to_wstring(info.seleccioFutbol) + L" | A/D: ANGLE | ESPAI: TIR", peu.x + 15 * s, peu.y + 43 * s, Px(13, s), false, COLOR_BLANC, 0); // V56
 		const float f = (std::max)(0.f, (std::min)(1.f, info.forca));
 		DibuixaText(L"POT\u00c8NCIA " + std::to_wstring((int)(f * 100.0f + 0.5f)) + L"%", peu.x + peu.w * .65f, peu.y + 42 * s, Px(12, s), true, COLOR_DAURAT, 1);
-		DibuixaText(info.superior ? L"2: SUPERIOR  |  1: TIR" : L"1: TIR  |  2: SUPERIOR", peu.x + peu.w * .84f, peu.y + 42 * s, Px(12, s), false, COLOR_BLANC, 1);
+		DibuixaText(L"CÀMERES 1: TIR  |  2: SUPERIOR",	peu.x + peu.w * .84f,peu.y + 42 * s,Px(12, s),false,COLOR_BLANC,1);
 		const float x = peu.x + peu.w * .53f, w = peu.w * .44f;
 		Pla(x, peu.y + 10 * s, w, 13 * s, COLOR_VORA_PANELL);
 		for (int i = 0; i < 40; ++i) { float t = i / 40.f; if (t >= f)break; const float c[4] = { t,1.f - t * .8f,0.14f,1 }; Pla(x + w * t, peu.y + 10 * s, w / 40.f, 13 * s, c); }
@@ -1670,7 +1670,7 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 			t < 0.5f ? 0.78f + 0.40f * t : 1.0f - 1.80f * (t - 0.5f), 0.09f, 1.0f };
 		Pla(xBarra + ampladaBarra * t, yPeu + 14.0f * s, ampladaBarra * tram, 12.0f * s, color);
 	}
-	DibuixaText(info.superior ? L"CÀMERA SUPERIOR" : L"CÀMERA DE TIR", peu.x + peu.w * 0.61f, yPeu + 21.0f * s, Px(15.0f, s), false, COLOR_BLANC, 0);
+	DibuixaText(L"CÀMERES 1: TIR  |  2: SUPERIOR",peu.x + peu.w * 0.61f,yPeu + 21.0f * s,Px(13.0f, s),false,COLOR_BLANC,0);
 	const int minuts = info.segons / 60;
 	const int segons = info.segons % 60;
 	wchar_t temps[32];
