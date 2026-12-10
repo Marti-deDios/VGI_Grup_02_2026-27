@@ -7,18 +7,18 @@ namespace EscacsFisica {
     struct Perfil { float massa, fregament, rebotBanda; };
     inline int tipus(int bola) {
         if (bola < 1 || bola == 8 || bola > 15) return -1;
-        const int t = bola <= 7 ? bola-1 : bola-9;
+        const int t = bola <= 7 ? bola - 1 : bola - 9;
         return t == 6 ? 0 : t;
     }
     inline Perfil perfil(int bola) {
         switch (tipus(bola)) {
-        case 0: return {0.140f, 0.62f, 0.74f}; // peo lleuger
-        case 1: return {0.170f, 0.43f, 0.74f}; // alfil mobil
-        case 2: return {0.260f, 0.62f, 0.74f}; // torre pesada
-        case 3: return {0.170f, 0.62f, 0.92f}; // cavall rebotador
-        case 4: return {0.170f, 0.62f, 0.74f}; // dama: premi de tirs
-        case 5: return {0.210f, 0.62f, 0.74f}; // rei
-        default:return {0.170f, 0.62f, 0.74f}; // blanca
+        case 0: return { 0.140f, 0.62f, 0.74f }; // peo lleuger
+        case 1: return { 0.170f, 0.43f, 0.74f }; // alfil mobil
+        case 2: return { 0.260f, 0.62f, 0.74f }; // torre pesada
+        case 3: return { 0.170f, 0.62f, 0.92f }; // cavall rebotador
+        case 4: return { 0.170f, 0.62f, 0.74f }; // dama: premi de tirs
+        case 5: return { 0.210f, 0.62f, 0.74f }; // rei
+        default:return { 0.170f, 0.62f, 0.74f }; // blanca
         }
     }
     // Les dues primeres baixes del seu equip desactiven l'escut del rei.
@@ -26,7 +26,7 @@ namespace EscacsFisica {
         if (bola != 6 && bola != 14) return false;
         const int inici = bola == 6 ? 1 : 9;
         int baixes = 0;
-        for (int i = inici; i < inici+7; ++i)
+        for (int i = inici; i < inici + 7; ++i)
             if (i != bola && !actives[i]) ++baixes;
         return baixes < 2;
     }
@@ -44,9 +44,9 @@ public:
     }
 
     void reiniciaEscacs() {
-        reinicia(); escacs_ = true; grup_[0]=1; grup_[1]=2; trencada_=false;
+        reinicia(); escacs_ = true; grup_[0] = 1; grup_[1] = 2; trencada_ = false;
     }
-    int puntsEscacs(int j) const { return punts_[j-1]; }
+    int puntsEscacs(int j) const { return punts_[j - 1]; }
     int bonusEscacs() const { return bonusEscacs_; }
     int pecaBonusEscacs() const { return pecaBonusEscacs_; }
     bool potTirar() const
@@ -130,7 +130,7 @@ public:
             if (pecaPropia) {
                 jugador_ = rival; tirsDisponibles_ = 1; return Resultat::CanviTorn;
             }
-            punts_[jugador_-1] += captures;
+            punts_[jugador_ - 1] += captures;
             if (captures != 1) pecaBonusEscacs_ = -1;
             // Es consumeix el tir actual; les captures donen tirs nous.
             const int restants = tirsDisponibles_ - 1;
@@ -171,6 +171,31 @@ public:
             return victoriaLegal ? Resultat::Victoria : Resultat::Derrota;
         }
 
+        // Regla especial del saque inicial:
+        // - Si solo entra un tipo de bola, se asigna al jugador que ha sacado.
+        // - Si entran lisas y rayadas, la mesa sigue abierta y conserva el turno.
+        // - Si el saque ha sido falta, no se asigna ningun grupo.
+        if (trencada_ && !falta && grupActual == 0)
+        {
+            bool hiHaLlis = false;
+            bool hiHaRatllades = false;
+            for (int bola = 1; bola <= 15; ++bola)
+            {
+                if (!embocadesTir_[bola] || bola == 8) continue;
+                if (bola >= 1 && bola <= 7) hiHaLlis = true;
+                else if (bola >= 9 && bola <= 15) hiHaRatllades = true;
+            }
+
+            // Només una de les dues banderes activa implica assignar grup.
+            if (hiHaLlis != hiHaRatllades)
+            {
+                const int assignat = hiHaLlis ? 1 : 2;
+                grup_[jugadorAbans - 1] = assignat;
+                grup_[2 - jugadorAbans] = 3 - assignat;
+            }
+        }
+
+        // Assignacio normal en tirs posteriors al saque.
         if (!trencada_ && !falta && grupActual == 0 && primeraColor_ != 0)
         {
             const int assignat = primeraColor_ <= 7 ? 1 : 2;
@@ -227,7 +252,7 @@ private:
     bool esDelGrup(int bola, int grup) const
     {
         return (grup == 1 && bola >= 1 && bola <= 7) ||
-               (grup == 2 && bola >= 9 && bola <= 15);
+            (grup == 2 && bola >= 9 && bola <= 15);
     }
 
     int comptaRestants(int grup) const

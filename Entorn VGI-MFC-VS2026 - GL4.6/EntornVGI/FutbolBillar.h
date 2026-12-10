@@ -214,33 +214,162 @@ struct FutbolBillar {
     }
 };
 
-// VGI_FUTBOL_PREDICCIO_V5: simulate only a copy of the real state.
+// Assist prediction: the selected player's path uses the current shot force;
+// the football path starts at impact and uses an angle-limited display length.
+// Both are simulated on copies, so the live match is never modified.
 struct PrediccioFutbol {
     enum { MAX_MOSTRES = 31 };
     FutbolBillar::Vec fitxa[MAX_MOSTRES]{}, pilota[MAX_MOSTRES]{};
-    int n = 0;
+    int nFitxa = 0, nPilota = 0;
+    float alineacioContacte = 0.0f;
+    bool hiHaContacte = false;
 };
+
 inline PrediccioFutbol prediuFutbol(const FutbolBillar& estat)
 {
     PrediccioFutbol r;
     if (estat.moviment || estat.esperaGol > 0 || estat.guanyador ||
         estat.seleccio < 1 || estat.seleccio > 10) return r;
-    FutbolBillar sim = estat;
-    sim.forca = estat.carregant ? estat.forca : 0.55f;
-    if (sim.dispara() == 0) return r;
-    r.fitxa[0] = sim.p[sim.seleccio]; r.pilota[0] = sim.p[0]; r.n = 1;
-    // 2.4 s, one sample every 0.08 s. Exact same collision solver as the game.
-    for (int k = 1; k <= 720 && sim.moviment; ++k) {
-        sim.pas(1.0f / 300.0f);
-        if (k % 24 == 0 || !sim.moviment) {
-            r.fitxa[r.n] = sim.p[sim.seleccio];
-            r.pilota[r.n] = sim.p[0];
-            ++r.n;
+
+    const int seleccionada = estat.seleccio;
+    const float forcaActual = estat.carregant ? estat.forca : 0.55f;
+    const float diametre = 2.0f * FutbolBillar::radi;
+    const float pasFix = 1.0f / 300.0f;
+
+    // First simulation: the gold guide follows the selected player's real
+    // movement at the currently chosen force and ends at the ball surface.
+    FutbolBillar simJugador = estat;
+    simJugador.forca = forcaActual;
+    if (simJugador.dispara() == 0) return r;
+    r.fitxa[0] = simJugador.p[seleccionada];
+    r.nFitxa = 1;
+
+    FutbolBillar estatImpacte = simJugador;
+    bool impacteTrobat = false;
+    for (int k = 1; k <= 720 && simJugador.moviment; ++k) {
+        const FutbolBillar::Vec jugadorAbans = simJugador.p[seleccionada];
+        const FutbolBillar::Vec pilotaAbans = simJugador.p[0];
+        const FutbolBillar::Vec velocitatAbans = simJugador.v[seleccionada];
+        const float dxAbans = pilotaAbans.x - jugadorAbans.x;
+        const float dyAbans = pilotaAbans.y - jugadorAbans.y;
+        const float distanciaAbans = std::sqrt(dxAbans * dxAbans + dyAbans * dyAbans);
+
+        simJugador.pas(pasFix);
+
+        const FutbolBillar::Vec jugadorDespres = simJugador.p[seleccionada];
+        const FutbolBillar::Vec pilotaDespres = simJugador.p[0];
+        const float dxDespres = pilotaDespres.x - jugadorDespres.x;
+        const float dyDespres = pilotaDespres.y - jugadorDespres.y;
+        const float distanciaDespres = std::sqrt(dxDespres * dxDespres + dyDespres * dyDespres);
+
+        // The collision solver corrects overlaps to the sum of the radii.
+        // Detect the first step in which the selected piece reaches the ball.
+        const bool contacteAquestPas = distanciaAbans > diametre + 0.00001f &&
+            distanciaDespres <= diametre + 0.002f;
+        if (contacteAquestPas) {
+            const float llargadaNormal = std::sqrt(dxDespres * dxDespres + dyDespres * dyDespres);
+            const float velocitatAbansLong = FutbolBillar::llarg(velocitatAbans);
+            if (llargadaNormal > 0.00001f && velocitatAbansLong > 0.00001f) {
+                const float nx = dxDespres / llargadaNormal;
+                const float ny = dyDespres / llargadaNormal;
+                float alineacio = (velocitatAbans.x / velocitatAbansLong) * nx +
+                    (velocitatAbans.y / velocitatAbansLong) * ny;
+                if (alineacio < 0.0f) alineacio = 0.0f;
+                if (alineacio > 1.0f) alineacio = 1.0f;
+                r.alineacioContacte = alineacio;
+
+                // End the player guide at its front surface, touching the ball.
+                FutbolBillar::Vec puntContacte = {
+                    jugadorDespres.x + nx * FutbolBillar::radi,
+                    jugadorDespres.y + ny * FutbolBillar::radi
+                };
+                if (r.nFitxa < PrediccioFutbol::MAX_MOSTRES) {
+                    const FutbolBillar::Vec anterior = r.fitxa[r.nFitxa - 1];
+                    const float ex = puntContacte.x - anterior.x;
+                    const float ey = puntContacte.y - anterior.y;
+                    if (ex * ex + ey * ey > 0.00000001f)
+                        r.fitxa[r.nFitxa++] = puntContacte;
+                    else
+                        r.fitxa[r.nFitxa - 1] = puntContacte;
+                }
+                estatImpacte = simJugador;
+                impacteTrobat = FutbolBillar::llarg(simJugador.v[0]) > 0.00001f;
+            }
+            break;
         }
+
         bool quiet = true;
-        for (auto v : sim.v) if (FutbolBillar::llarg(v) > 0.025f) quiet = false;
+        for (auto v : simJugador.v)
+            if (FutbolBillar::llarg(v) > 0.025f) { quiet = false; break; }
+
+        // Always keep the final point when the player runs out of force, even
+        // when that happens between regular preview samples.
+        if (k % 24 == 0 || quiet) {
+            if (r.nFitxa < PrediccioFutbol::MAX_MOSTRES)
+                r.fitxa[r.nFitxa++] = jugadorDespres;
+        }
+        if (quiet) break;
+    }
+
+    if (!impacteTrobat) return r;
+    r.hiHaContacte = true;
+
+    // Match the billiards guide: 0 degrees is the maximum, but only half the
+    // previous maximum length; increasingly oblique contacts shorten it fast.
+    const float alineacio2 = r.alineacioContacte * r.alineacioContacte;
+    const float llargadaMaximaPilota = 1.65f * alineacio2 * alineacio2;
+    if (llargadaMaximaPilota <= 0.0001f) return r;
+
+    // Second simulation: continue from the real impact direction, but reset
+    // the outgoing speed to a fixed preview speed. Thus force only changes
+    // the gold player-to-ball guide, never the cyan ball-guide length.
+    FutbolBillar simPilota = estatImpacte;
+    for (auto& v : simPilota.v) v = { 0.0f, 0.0f };
+    const float velocitatSortida = FutbolBillar::llarg(estatImpacte.v[0]);
+    if (velocitatSortida <= 0.00001f) return r;
+    simPilota.v[0] = {
+        estatImpacte.v[0].x / velocitatSortida * 6.0f,
+        estatImpacte.v[0].y / velocitatSortida * 6.0f
+    };
+    simPilota.moviment = true;
+    simPilota.acumulador = 0.0f;
+
+    // Start the cyan guide at the football's current centre and accumulate
+    // travelled distance, cutting its last segment to the angle-based limit.
+    r.pilota[0] = estat.p[0];
+    r.nPilota = 1;
+    float recorregut = 0.0f;
+    FutbolBillar::Vec puntAnterior = r.pilota[0];
+    for (int k = 1; k <= 720 && simPilota.moviment; ++k) {
+        const int events = simPilota.pas(pasFix);
+        if (k % 6 == 0 || events != 0 || !simPilota.moviment) {
+            const FutbolBillar::Vec punt = simPilota.p[0];
+            const float dx = punt.x - puntAnterior.x;
+            const float dy = punt.y - puntAnterior.y;
+            const float tram = std::sqrt(dx * dx + dy * dy);
+            if (tram > 0.00001f) {
+                const float restant = llargadaMaximaPilota - recorregut;
+                if (tram >= restant) {
+                    const float t = restant / tram;
+                    if (r.nPilota < PrediccioFutbol::MAX_MOSTRES) {
+                        r.pilota[r.nPilota++] = {
+                            puntAnterior.x + dx * t,
+                            puntAnterior.y + dy * t
+                        };
+                    }
+                    break;
+                }
+                if (r.nPilota >= PrediccioFutbol::MAX_MOSTRES) break;
+                r.pilota[r.nPilota++] = punt;
+                recorregut += tram;
+                puntAnterior = punt;
+            }
+        }
+        if (events & 4) break; // Goal reached.
+        bool quiet = true;
+        for (auto v : simPilota.v)
+            if (FutbolBillar::llarg(v) > 0.025f) { quiet = false; break; }
         if (quiet) break;
     }
     return r;
 }
-

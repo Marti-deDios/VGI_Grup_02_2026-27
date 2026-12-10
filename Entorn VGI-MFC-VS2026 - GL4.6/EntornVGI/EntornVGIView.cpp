@@ -38,6 +38,7 @@
 #include "visualitzacio.h"	// Entorn VGI: Include funcions de projeció i il.luminació
 #include "escena.h"			// Entorn VGI: Include funcions d'objectes OpenGL
 #include <algorithm>
+#include <limits>
 #include <cmath>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -1425,7 +1426,7 @@ void CEntornVGIView::dibuixa_Escena()
 		}
 	}
 
-	// Dues trajectories independents: la blanca segueix la seva direccio real
+// Dues trajectories independents: la blanca segueix la seva direccio real
 	// fins al primer contacte o banda; la bola objectiu surt des del seu centre.
 	PrediccioTirBillar prediccioTir;
 	const bool potPredirTir = objecte == BILLAR &&
@@ -1556,6 +1557,38 @@ void CEntornVGIView::dibuixa_Escena()
 				}
 			}
 
+			if (contacteCorrecte)
+			{
+				prediccioTir.iniciSortida = centreObjectiu;
+				// La sortida es calcula des del centre de la bola colpejada.
+				float distanciaSortida = distanciaFinsBanda(centreObjectiu, direccioSortida);
+				for (int i = 0; i < 15; ++i)
+				{
+					if (i == indexObjectiu || !bolesVisuals[i] || m_tempsForat[i + 1] > 0.0f)
+						continue;
+					const float distancia = distanciaFinsBola(centreObjectiu, direccioSortida,
+						posicionsVisuals[i], radiCombinat);
+					if (distancia < distanciaSortida)
+					{
+						distanciaSortida = distancia;
+					}
+				}
+
+				// La sortida depen de l'angle de tall: a 0 graus te la llargada
+				// maxima (3.30). A mesura que augmenta l'angle, s'escurca de forma
+				// molt mes marcada; a 90 graus la longitud teorica es zero.
+				const float alineacio = (std::max)(0.0f, (std::min)(1.0f,
+					glm::dot(direccio, direccioSortida)));
+				const float alineacio2 = alineacio * alineacio;
+				const float llargadaSegonsAngle = 0.8f * alineacio2 * alineacio2;
+
+				// Es conserva el tall pel primer obstacle, encara que sigui abans
+				// de la llargada que correspondria a l'angle. L'origen es el centre.
+				distanciaSortida = (std::min)(distanciaSortida, llargadaSegonsAngle);
+				prediccioTir.finalSortida = prediccioTir.iniciSortida + direccioSortida * distanciaSortida;
+			}
+		}
+	}
 	dibuixa_EscenaGL(shader_programID, eixos, eixos_Id, grid, hgrid, objecte, col_obj, sw_material,
 		textura, texturesID, textura_map, tFlag_invert_Y,
 		npts_T, PC_t, pas_CS, sw_Punts_Control, dibuixa_TriedreFrenet,
@@ -1567,7 +1600,8 @@ void CEntornVGIView::dibuixa_Escena()
 		(!MenuActiu() || m_pausa) && bolaBlancaActiva && (BolesAturadesBillar() || animantTir),
 		enfonsamentTronera,
 		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada,
-		&prediccioTir, &m_skinBlanca, m_maEscacs);
+		&prediccioTir, &m_skinBlanca, m_maEscacs, partidaDosJugadors.jugadorActual(),
+		modeJocActual == MODE_ESCACS && m_cameraAct == CAM_SUPERIOR && !passeigEscacs && !modeCameraBillar, ObTacBillar);
 }
 
 
@@ -8265,6 +8299,24 @@ void CEntornVGIView::OnObjecteBillar()
 			delete modelBlender;
 			OutputDebugStringA("No sha pogut carregar la taula Blender. Sutilitza la taula original.\\n");
 		}
+	}
+
+	if (ObTacBillar == nullptr)
+	{
+		COBJModel* modelTac = new COBJModel;
+		char rutaTac[] = ".\\objectes\\tac_de_billar.obj";
+		if (modelTac->LoadModel(rutaTac) != 0)
+		{
+			delete modelTac;
+			modelTac = new COBJModel;
+			char rutaTacRaiz[] = ".\\tac_de_billar.obj";
+			if (modelTac->LoadModel(rutaTacRaiz) != 0)
+			{
+				delete modelTac;
+				modelTac = nullptr;
+			}
+		}
+		ObTacBillar = modelTac;
 	}
 
 	// Skin de la bola blanca: es recupera l'ultima triada (per defecte, la normal) i se li diu al menu.

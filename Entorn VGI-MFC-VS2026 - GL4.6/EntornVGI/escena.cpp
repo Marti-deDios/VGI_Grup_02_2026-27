@@ -27,7 +27,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG,
 	glm::mat4 rotacioBolaBlanca, bool bolaBlancaActiva,
 	const glm::vec2 posicioBolesColor[15], const glm::mat4 rotacioBolesColor[15],
 	const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs);
+	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs, COBJModel* tacOBJ);
 
 // Dibuixa Eixos Coordenades M?n i Reixes, activant un shader propi.
 void dibuixa_Eixos(GLuint ax_programID, bool eix, GLuint axis_Id, CMask3D reixa, CPunt3D hreixa,
@@ -1083,7 +1083,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs)
+	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs, COBJModel* tacOBJ)
 {
 	float altfar = 0;
 	GLint npunts = 0, nvertexs = 0;
@@ -1386,7 +1386,7 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 		dibuixa(sh_programID, objecte, MatriuTG, texturesBoles,
 			posicioBolaBlancaX, posicioBolaBlancaY, rotacioBolaBlanca,
 			bolaBlancaActiva, posicioBolesColor, rotacioBolesColor, bolesColorActives,
-			angleTac, desplacamentTac, mostrarTac, enfonsamentTronera, mostrarLiniaBlanca, taulaOBJ, modeEscacs, futbol, mostrarTacFutbol, prediccioTir, skinBlanca, maEscacs);
+			angleTac, desplacamentTac, mostrarTac, enfonsamentTronera, mostrarLiniaBlanca, taulaOBJ, modeEscacs, futbol, mostrarTacFutbol, prediccioTir, skinBlanca, maEscacs, tornEscacs, superiorEscacs, tacOBJ);
 		break;
 	}
 
@@ -1538,15 +1538,17 @@ static void DibuixaPrediccioFutbol(GLuint sh, const glm::mat4& base, const Futbo
 	static bool valid = false;
 	const float forca = f.carregant ? f.forca : 0.55f;
 	bool canvi = !valid || f.seleccio != anterior.seleccio || f.angle != anterior.angle ||
+		f.carregant != anterior.carregant ||
 		forca != (anterior.carregant ? anterior.forca : 0.55f);
-	for (int i = 0; i < 11; ++i) if (f.p[i].x != anterior.p[i].x || f.p[i].y != anterior.p[i].y) canvi = true;
+	for (int i = 0;i < 11;++i) if (f.p[i].x != anterior.p[i].x || f.p[i].y != anterior.p[i].y) canvi = true;
 	if (canvi) { pred = prediuFutbol(f); anterior = f; valid = true; }
 	// Interpolate samples into evenly spaced short dashes. Gold=player, cyan=ball.
-	for (int tipus = 0; tipus < 2; ++tipus) {
+	for (int tipus = 0;tipus < 2;++tipus) {
 		const auto* punts = tipus == 0 ? pred.fitxa : pred.pilota;
+		const int nPunts = tipus == 0 ? pred.nFitxa : pred.nPilota;
 		const CColor color = tipus == 0 ? CColor{ 1,0.78f,0.18f,1 } : CColor{ 0.25f,0.95f,1,1 };
 		float acumulat = 0.0f;
-		for (int k = 1; k < pred.n; ++k) {
+		for (int k = 1;k < nPunts;++k) {
 			const float dx = punts[k].x - punts[k - 1].x, dy = punts[k].y - punts[k - 1].y;
 			const float d = std::sqrt(dx * dx + dy * dy);
 			if (d < 0.0001f) continue;
@@ -1559,6 +1561,15 @@ static void DibuixaPrediccioFutbol(GLuint sh, const glm::mat4& base, const Futbo
 				acumulat += 0.19f;
 			}
 			acumulat -= d;
+		}
+		// Keep the visual endpoint exact, even when the last dash is shorter
+		// than the regular spacing between preview dots.
+		if (nPunts > 1) {
+			const auto& final = punts[nPunts - 1];
+			if (std::abs(final.x) < FutbolBillar::limitX &&
+				std::abs(final.y) < FutbolBillar::limitY)
+				UAB_Cub(sh, base, glm::vec3(final.x, final.y, 0.165f),
+					glm::vec3(0.055f, 0.055f, 0.012f), color.r, color.g, color.b, true);
 		}
 	}
 }
@@ -1795,8 +1806,6 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 	}
 	DibuixaCelebracioFutbol(sh, base, f);
 	if (mostrarTacFutbol && !f.moviment && f.esperaGol <= 0 && !f.guanyador) {
-		// Guia assistida: trajectoria de la fitxa seleccionada i del balo,
-		// calculades amb una copia de la simulacio fisica real.
 		DibuixaPrediccioFutbol(sh, base, f);
 		const auto p = f.p[f.seleccio];
 		// VGI_FUTBOL_ANELL_V56: anell continu, sense linia de trajectoria.
@@ -1812,11 +1821,148 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 	}
 }
 
+static void DibuixaPoliliniaGuiaBillar(GLuint sh_programID, const glm::mat4& base,
+	const glm::vec2* punts, int numPunts, float altura,
+	const CColor& color, float amplada, bool material[5])
+{
+	if (punts == nullptr || numPunts < 2 || numPunts > 64) return;
+
+	const float mitjaAmplada = amplada * 0.5f;
+	glm::vec2 direccions[64] = {};
+	glm::vec2 normals[64] = {};
+	for (int i = 0; i < numPunts - 1; ++i)
+	{
+		const glm::vec2 delta = punts[i + 1] - punts[i];
+		const float longitud = glm::length(delta);
+		if (longitud < 0.0001f) return;
+		direccions[i] = delta / longitud;
+		normals[i] = glm::vec2(-direccions[i].y, direccions[i].x);
+	}
+
+	glm::vec2 offsetsEsquerra[64] = {};
+	const bool tancada = glm::length(punts[0] - punts[numPunts - 1]) < 0.0001f;
+	auto calculaMiter = [&](int segmentAnterior, int segmentSeguent) -> glm::vec2
+		{
+			glm::vec2 miter = normals[segmentAnterior] + normals[segmentSeguent];
+			const float longitudMiter = glm::length(miter);
+			if (longitudMiter < 0.0001f) return normals[segmentSeguent] * mitjaAmplada;
+			miter /= longitudMiter;
+			const float denominador = (std::max)(0.25f, glm::dot(miter, normals[segmentSeguent]));
+			const float llargadaMiter = (std::min)(mitjaAmplada / denominador, mitjaAmplada * 3.0f);
+			return miter * llargadaMiter;
+		};
+	if (tancada)
+	{
+		for (int i = 0; i < numPunts - 1; ++i)
+		{
+			const int anterior = (i == 0) ? numPunts - 2 : i - 1;
+			offsetsEsquerra[i] = calculaMiter(anterior, i);
+		}
+		offsetsEsquerra[numPunts - 1] = offsetsEsquerra[0];
+	}
+	else if (numPunts == 2)
+	{
+		offsetsEsquerra[0] = normals[0] * mitjaAmplada;
+		offsetsEsquerra[1] = normals[0] * mitjaAmplada;
+	}
+	else
+	{
+		offsetsEsquerra[0] = normals[0] * mitjaAmplada;
+		for (int i = 1; i < numPunts - 1; ++i)
+			offsetsEsquerra[i] = calculaMiter(i - 1, i);
+		offsetsEsquerra[numPunts - 1] = normals[numPunts - 2] * mitjaAmplada;
+	}
+
+	// Geometria continua: cada tram comparteix els seus vertices amb el seguent.
+	GLfloat vertices[64 * 6 * 12] = {};
+	int vertexCount = 0;
+	auto afegeixVertex = [&](const glm::vec2& p)
+		{
+			const int k = vertexCount++ * 12;
+			vertices[k + 0] = p.x;
+			vertices[k + 1] = p.y;
+			vertices[k + 2] = altura;
+			vertices[k + 3] = 1.0f;
+			vertices[k + 4] = 1.0f;
+			vertices[k + 5] = 1.0f;
+			vertices[k + 6] = 1.0f;
+			vertices[k + 7] = 0.0f;
+			vertices[k + 8] = 0.0f;
+			vertices[k + 9] = 1.0f;
+			vertices[k + 10] = 0.0f;
+			vertices[k + 11] = 0.0f;
+		};
+
+	for (int i = 0; i < numPunts - 1; ++i)
+	{
+		const glm::vec2 aEsquerra = punts[i] + offsetsEsquerra[i];
+		const glm::vec2 aDreta = punts[i] - offsetsEsquerra[i];
+		const glm::vec2 bEsquerra = punts[i + 1] + offsetsEsquerra[i + 1];
+		const glm::vec2 bDreta = punts[i + 1] - offsetsEsquerra[i + 1];
+
+		afegeixVertex(aEsquerra);
+		afegeixVertex(aDreta);
+		afegeixVertex(bEsquerra);
+		afegeixVertex(bEsquerra);
+		afegeixVertex(aDreta);
+		afegeixVertex(bDreta);
+	}
+
+	static GLuint vao = 0;
+	static GLuint vbo = 0;
+	if (vao == 0)
+	{
+		glGenVertexArrays(1, &vao);
+		glGenBuffers(1, &vbo);
+		glBindVertexArray(vao);
+		glBindBuffer(GL_ARRAY_BUFFER, vbo);
+		const GLsizei stride = static_cast<GLsizei>(12 * sizeof(GLfloat));
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(0));
+		glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(3 * sizeof(GLfloat)));
+		glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(7 * sizeof(GLfloat)));
+		glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(10 * sizeof(GLfloat)));
+		glEnableVertexAttribArray(0);
+		glEnableVertexAttribArray(1);
+		glEnableVertexAttribArray(2);
+		glEnableVertexAttribArray(3);
+	}
+	else
+	{
+		glBindVertexArray(vao);
+		glBindBuffer(GL_ARRAY_BUFFER, vbo);
+	}
+
+	glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertexCount * 12 * sizeof(GLfloat)), vertices, GL_DYNAMIC_DRAW);
+	glUniform1i(glGetUniformLocation(sh_programID, "textur"), GL_FALSE);
+	glUniform1i(glGetUniformLocation(sh_programID, "modulate"), GL_FALSE);
+	glUniform1i(glGetUniformLocation(sh_programID, "flag_invert_y"), GL_FALSE);
+	SeleccionaColorMaterial(sh_programID, color, material);
+	glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &base[0][0]);
+	glDrawArrays(GL_TRIANGLES, 0, vertexCount);
+	glBindVertexArray(0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+// Cercle de la bola fantasma: el radi coincideix amb el de la bola blanca.
+static void DibuixaCercleGuiaBillar(GLuint sh_programID, const glm::mat4& base,
+	const glm::vec2& centre, float radi, float altura, const CColor& color,
+	float amplada, bool material[5])
+{
+	const int segments = 48;
+	glm::vec2 punts[segments + 1];
+	for (int i = 0; i <= segments; ++i)
+	{
+		const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(segments);
+		punts[i] = centre + glm::vec2(std::cos(angle), std::sin(angle)) * radi;
+	}
+	DibuixaPoliliniaGuiaBillar(sh_programID, base, punts, segments + 1, altura, color, amplada, material);
+}
+
 void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesBoles[16],
 	float posicioBolaBlancaX, float posicioBolaBlancaY, glm::mat4 rotacioBolaBlanca,
 	bool bolaBlancaActiva, const glm::vec2 posicioBolesColor[15],
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
-	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs)
+	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs, COBJModel* tacOBJ)
 {
 	glm::mat4 NormalMatrix(1.0), ModelMatrix(1.0); // TransMatrix(1.0); // ScaleMatrix(1.0), RotMatrix(1.0);
 	GLdouble tras[3]; //Sierpinski Sponge
@@ -2254,7 +2400,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			draw_TriEBO_Object(GLUT_CUBE);
 		}
 
-		// Guia d entrada a la bola fantasma, sortida de la bola objectiu i desviacio de la blanca.
+// Guia d entrada a la bola fantasma, sortida de la bola objectiu i desviacio de la blanca.
 		if (prediccioTir != NULL && prediccioTir->activa)
 		{
 			bool materialGuia[5] = { false, true, true, false, true };
