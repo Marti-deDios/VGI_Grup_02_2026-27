@@ -267,6 +267,7 @@ void CMenuBillar::MostraModalitats()
 
 void CMenuBillar::MostraPrincipal()
 {
+	m_normesDesDePartida = false;
 	m_skinsAbansDeJugar = false;
 	m_triaSkinEscacs = false;
 	m_normesFutbol = false; m_normesEscacs = false;
@@ -282,12 +283,20 @@ void CMenuBillar::MostraPrincipal()
 
 void CMenuBillar::MostraPausa()
 {
+	m_normesDesDePartida = false;
 	m_normesDesDePausa = false;
 	m_normesDesDeSelector = false;
 	m_pasoHelp = 0;
 	m_pantalla = PANT_PAUSA;
 	m_seleccio = 0;
 	m_premut = -1;
+}
+
+void CMenuBillar::MostraGuiaPartida()
+{
+	MostraPausa();
+	ExecutaBoto(1);
+	m_normesDesDePartida = true;
 }
 
 void CMenuBillar::MostraVictoria(int jugador, int finalEscacs)
@@ -390,6 +399,13 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 	{
 		const int origen = m_normesDesDePausa ? 10 : 0;
 		const int pagina = (std::max)(1, (std::min)(5, m_pasoHelp - origen));
+		// Resume only if the guide was opened directly from the match.
+		if (m_normesDesDePartida && (index == 2 || (index == 0 && pagina == 1) || (index == 1 && pagina == 5))) {
+			m_normesDesDePartida = false;
+			m_pasoHelp = 0;
+			TornaEnrere();
+			return ACCIO_CONTINUAR;
+		}
 		if (index >= 3 && index < 8) { m_pasoHelp = origen + index - 2; return ACCIO_CAP; }
 		if (index == 0) {
 			if (pagina > 1) m_pasoHelp = origen + pagina - 1;
@@ -895,7 +911,7 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 			{ L"Ratol\u00ed / I K / J L", L"Recol\u00b7locar la blanca quan est\u00e0 en m\u00e0" },
 			{ L"Enter", L"Confirmar la posici\u00f3 de la blanca" },
 			{ L"R / F", L"Reiniciar / pantalla completa" },
-			{ L"H / Esc", L"Obrir la guia / tornar a la pausa" }
+			{ L"H / Esc", L"Obrir la guia / tancar la guia" }
 		};
 		const FilaControl escacs[] = {
 			{ L"Ratol\u00ed / A D / fletxes", L"Apuntar el tac" },
@@ -905,7 +921,7 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 			{ L"Ratol\u00ed / I K / J L", L"Recol\u00b7locar la blanca quan est\u00e0 en m\u00e0" },
 			{ L"C / W A S D", L"Passeig per la sala / moure's" },
 			{ L"R / F", L"Reiniciar / pantalla completa" },
-			{ L"H / Esc", L"Obrir la guia / tornar a la pausa" }
+			{ L"H / Esc", L"Obrir la guia / tancar la guia" }
 		};
 		const FilaControl futbol[] = {
 			{ L"Clic esquerre", L"Seleccionar una fitxa del teu equip" },
@@ -915,7 +931,7 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 			{ L"Espai", L"Mantenir per carregar; deixar anar per tirar" },
 			{ L"1 / 2", L"C\u00e0mera de tir / superior" },
 			{ L"R / F", L"Reiniciar / pantalla completa" },
-			{ L"H / Esc", L"Obrir la guia / tornar a la pausa" }
+			{ L"H / Esc", L"Obrir la guia / tancar la guia" }
 		};
 		const FilaControl* files = chess ? escacs : (football ? futbol : classic);
 		for (int i = 0; i < 8; ++i) {
@@ -1161,7 +1177,7 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 		else {
 			ruleCard(body.y + 14 * s, 1, L"RECOL·LOCA", L"Si emboces la blanca: el rival la mou a la", L"línia de tir (ratolí o I/K). ENTER confirma.");
 			ruleCard(body.y + 121 * s, 2, L"BOLA NEGRA", L"Cantonada oposada a l'última bola pròpia.", L"Si era central, segueix la marca daurada.");
-			ruleCard(body.y + 228 * s, 3, L"PARTIDA PERDUDA", L"Negra prematura, amb falta o mal embocada.", L"Durant la partida: H obre la guia; ESC torna a la pausa.");
+			ruleCard(body.y + 228 * s, 3, L"PARTIDA PERDUDA", L"Negra prematura, amb falta o mal embocada.", L"Durant la partida: H obre la guia; ESC la tanca.");
 		}
 	}
 

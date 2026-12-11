@@ -1966,8 +1966,7 @@ void CEntornVGIView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 		if (modeJocActual == MODE_FUTBOL) futbol.pausa();
 		m_menu.ModeEscacs(modeJocActual == MODE_ESCACS);
 		m_menu.ModeFutbol(modeJocActual == MODE_FUTBOL);
-		m_menu.MostraPausa();
-		m_menu.TeclaPremuda('H');
+		m_menu.MostraGuiaPartida();
 		SetFocus();
 		::SetCursor(::LoadCursor(NULL, IDC_ARROW));
 		InvalidateRect(NULL, false);

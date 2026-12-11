@@ -74,6 +74,7 @@ public:
     void ModeEscacs(bool actiu) { m_normesEscacs = actiu; }
     void ModeFutbol(bool actiu) { m_normesFutbol = actiu; }
 	void     MostraPausa();
+	void     MostraGuiaPartida();
 	void     MostraVictoria(int jugador, int finalEscacs = 0);
 	Pantalla PantallaActual() const { return m_pantalla; }
 
@@ -170,6 +171,7 @@ private:
 	int   m_premut = -1;				// Boto sobre el qual s'ha premut el ratoli
 	int   m_ultimaOpcio = 0;
 	bool  m_normesDesDePausa = false;
+	bool  m_normesDesDePartida = false;
     bool m_normesEscacs = false;
     bool m_normesFutbol = false;
     bool m_normesDesDeSelector = false;
