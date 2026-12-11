@@ -283,6 +283,7 @@ void CMenuBillar::MostraPrincipal()
 void CMenuBillar::MostraPausa()
 {
 	m_normesDesDePausa = false;
+	m_normesDesDeSelector = false;
 	m_pasoHelp = 0;
 	m_pantalla = PANT_PAUSA;
 	m_seleccio = 0;
@@ -365,19 +366,8 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 			for (float& a : m_anim) a = 0.0f;
 			return ACCIO_CAP;
 		}
-		if (index == 1 || index == 2)
-		{
-			m_normesEscacs = (index == 1);
-			m_normesFutbol = (index == 2);
-
-			m_modalitatDespresNormes = index;
-			m_pasoHelp = 1;
-			m_pantalla = PANT_NORMES;
-			m_seleccio = 0;
-			m_premut = -1;
-
-			return ACCIO_CAP;
-		}
+		if (index == 1) return ACCIO_ESCACS;
+		if (index == 2) return ACCIO_FUTBOL;
 		if (index == 3) TornaEnrere();
 		return ACCIO_CAP;
 	}
@@ -388,6 +378,7 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 			m_normesFutbol = index == 2;
 			m_normesDesDeSelector = true;
 			m_normesDesDePausa = false;
+			m_pasoHelp = 1;
 			m_pantalla = PANT_NORMES;
 			m_seleccio = 0; m_premut = -1;
 			for (float& a : m_anim) a = 0.0f;
@@ -397,53 +388,18 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 
 	if (m_pantalla == PANT_NORMES)
 	{
-		const bool desDePausa = m_pasoHelp >= 10;
-		int pagina = desDePausa ? m_pasoHelp - 10 : m_pasoHelp;
-		pagina = (std::max)(1, (std::min)(4, pagina));
-
-		if (index == 0) // Fletxa enrere
-		{
-			if (pagina > 1) m_pasoHelp = (desDePausa ? 10 : 0) + pagina - 1;
-			else if (desDePausa) TornaEnrere();
-			else { m_pasoHelp = 0; return ACCIO_CONTINUAR; }
-			return ACCIO_CAP;
+		const int origen = m_normesDesDePausa ? 10 : 0;
+		const int pagina = (std::max)(1, (std::min)(5, m_pasoHelp - origen));
+		if (index >= 3 && index < 8) { m_pasoHelp = origen + index - 2; return ACCIO_CAP; }
+		if (index == 0) {
+			if (pagina > 1) m_pasoHelp = origen + pagina - 1;
+			else { m_pasoHelp = 0; TornaEnrere(); }
 		}
-		if (index == 1) // Seguent
-		{
-			if (pagina < 4) m_pasoHelp = (desDePausa ? 10 : 0) + pagina + 1;
-			else { m_pasoHelp = 0; return ACCIO_CONTINUAR; }
-			return ACCIO_CAP;
+		else if (index == 1) {
+			if (pagina < 5) m_pasoHelp = origen + pagina + 1;
+			else { m_pasoHelp = 0; TornaEnrere(); }
 		}
-		if (index == 2) // Comencar
-		{
-			m_pasoHelp = 0;
-
-			if (desDePausa)
-			{
-				TornaEnrere();
-				return ACCIO_CAP;
-			}
-
-			if (m_modalitatDespresNormes == 0)
-			{
-				m_modalitatDespresNormes = -1;
-				return ACCIO_JUGAR_AMB_SKIN;
-			}
-
-			if (m_modalitatDespresNormes == 1)
-			{
-				m_modalitatDespresNormes = -1;
-				return ACCIO_ESCACS;
-			}
-
-			if (m_modalitatDespresNormes == 2)
-			{
-				m_modalitatDespresNormes = -1;
-				return ACCIO_FUTBOL;
-			}
-
-			return ACCIO_CONTINUAR;
-		}
+		else if (index == 2) { m_pasoHelp = 0; TornaEnrere(); }
 		return ACCIO_CAP;
 	}
 
@@ -479,18 +435,7 @@ CMenuBillar::Accio CMenuBillar::ExecutaBoto(int index)
 		{
 			if (m_skinsAbansDeJugar)
 			{
-				m_modalitatDespresNormes = 0;
-				m_skinsAbansDeJugar = false;
-
-				m_normesEscacs = false;
-				m_normesFutbol = false;
-
-				m_pasoHelp = 1;
-				m_pantalla = PANT_NORMES;
-				m_seleccio = 0;
-				m_premut = -1;
-
-				return ACCIO_CAP;
+				return ACCIO_JUGAR_AMB_SKIN;
 			}
 			if (m_skinMostrada != m_skinActiva)
 			{
@@ -527,6 +472,15 @@ int CMenuBillar::BotoSota(float x, float y, const Disseny& d) const
 {
 	for (int i = 0; i < d.nBotons; ++i)
 		if (d.boto[i].Conte(x, y)) return i;
+	if (m_pantalla == PANT_NORMES) {
+		const float s = d.s, gap = 8 * s;
+		const float navX = d.panell.x + 38 * s, navY = d.panell.y + 91 * s;
+		const float tabW = (d.panell.w - 76 * s - 4 * gap) / 5;
+		for (int i = 0; i < 5; ++i) {
+			const Rect tab = { navX + i * (tabW + gap), navY, tabW, 30 * s };
+			if (tab.Conte(x, y)) return 3 + i;
+		}
+	}
 	return -1;
 }
 
@@ -535,7 +489,7 @@ void CMenuBillar::RatoliMou(int x, int y, int ampladaFinestra, int alcadaFinestr
 	Disseny d;
 	CalculaDisseny(ampladaFinestra, alcadaFinestra, d);
 	const int i = BotoSota((float)x, (float)y, d);
-	if (i >= 0) m_seleccio = i;
+	if (i >= 0 && i < d.nBotons) m_seleccio = i;
 }
 
 void CMenuBillar::RatoliPrem(int x, int y, int ampladaFinestra, int alcadaFinestra)
@@ -543,7 +497,7 @@ void CMenuBillar::RatoliPrem(int x, int y, int ampladaFinestra, int alcadaFinest
 	Disseny d;
 	CalculaDisseny(ampladaFinestra, alcadaFinestra, d);
 	m_premut = BotoSota((float)x, (float)y, d);
-	if (m_premut >= 0) m_seleccio = m_premut;
+	if (m_premut >= 0 && m_premut < d.nBotons) m_seleccio = m_premut;
 }
 
 CMenuBillar::Accio CMenuBillar::RatoliSolta(int x, int y, int ampladaFinestra, int alcadaFinestra)
@@ -561,15 +515,16 @@ CMenuBillar::Accio CMenuBillar::RatoliSolta(int x, int y, int ampladaFinestra, i
 
 CMenuBillar::Accio CMenuBillar::TeclaPremuda(UINT nChar)
 {
-	const int n = m_pantalla == PANT_PRINCIPAL ? 6 : m_pantalla == PANT_PERFIL ? 5 : m_pantalla == PANT_SKINS ? 4 : (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? 4 : m_pantalla == PANT_PAUSA ? 6 : m_pantalla == PANT_VICTORIA ? 2 : 1;
+	const int n = m_pantalla == PANT_PRINCIPAL ? 6 : m_pantalla == PANT_PERFIL ? 5 : m_pantalla == PANT_SKINS ? 4 : (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES) ? 4 : m_pantalla == PANT_PAUSA ? 6 : m_pantalla == PANT_VICTORIA ? 2 : m_pantalla == PANT_NORMES ? 3 : 1;
 
-	// H obre la guia d'ajuda en una sola entrada.
-	if (nChar == 'H' || nChar == 'h')
-	{
-		m_pantallaAntesDeHelp = m_pantalla;
-		m_pantalla = PANT_NORMES;
-		m_pasoHelp = 1;
-		m_normesDesDePausa = false;
+	// VGI: H and Escape respect the screen the guide was opened from.
+	if (m_pantalla == PANT_NORMES) {
+		if (nChar == VK_LEFT || nChar == 'A') return ExecutaBoto(0);
+		if (nChar == VK_RIGHT || nChar == 'D') return ExecutaBoto(1);
+		if (nChar == VK_ESCAPE || nChar == VK_BACK || nChar == 'H' || nChar == 'h') return ExecutaBoto(2);
+	}
+	if (nChar == 'H' || nChar == 'h') {
+		if (m_pantalla == PANT_PAUSA) return ExecutaBoto(1);
 		return ACCIO_CAP;
 	}
 	switch (nChar)
@@ -596,9 +551,6 @@ CMenuBillar::Accio CMenuBillar::TeclaPremuda(UINT nChar)
 	case VK_ESCAPE:
 	case VK_BACK:
 		if (m_pantalla == PANT_PAUSA) return ACCIO_CONTINUAR;
-		if (m_pantalla == PANT_NORMES && m_pasoHelp > 0 && m_pasoHelp < 10) {
-			m_pasoHelp = 0; return ACCIO_CONTINUAR;
-		}
 		if (m_pantalla == PANT_MODALITATS || m_pantalla == PANT_SELECTOR_NORMES || m_pantalla == PANT_NORMES || m_pantalla == PANT_CONTROLS || m_pantalla == PANT_CREDITS || m_pantalla == PANT_PERFIL || m_pantalla == PANT_SKINS) TornaEnrere();
 		break;
 	}
@@ -900,7 +852,7 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 
 	const bool chess = m_normesEscacs;
 	const bool football = m_normesFutbol;
-	const int page = (std::max)(1, (std::min)(4, m_pasoHelp >= 10 ? m_pasoHelp - 10 : m_pasoHelp));
+	const int page = (std::max)(1, (std::min)(5, m_pasoHelp >= 10 ? m_pasoHelp - 10 : m_pasoHelp));
 	const wchar_t* mode = chess ? L"CHESS BILLIARDS" : (football ? L"FOOTBALL BILLIARDS" : L"BILLAR CLÀSSIC");
 
 	// Main surface and subtle inset border.
@@ -916,9 +868,9 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 
 	// Four-stage progress navigation.
 	const float navY = p.y + 91 * s, navX = p.x + 38 * s, navW = p.w - 76 * s;
-	const float gap = 8 * s, tabW = (navW - 3 * gap) / 4;
-	const wchar_t* tabs[4] = { L"01  OBJECTIU",L"02  JUGADA",L"03  PUNTS",L"04  FALTES" };
-	for (int i = 0; i < 4; ++i) {
+	const float gap = 8 * s, tabW = (navW - 4 * gap) / 5;
+	const wchar_t* tabs[5] = { L"01 OBJECTIU",L"02 JUGADA",L"03 PUNTS",L"04 FALTES",L"05 COMANDAMENTS" };
+	for (int i = 0; i < 5; ++i) {
 		const bool active = (i + 1) == page;
 		const float* bg = active ? gold : card;
 		const float* fg = active ? deep : muted;
@@ -929,9 +881,51 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 	const wchar_t* chessTitle[4] = { L"COM ES GUANYA",L"LES PECES",L"PUNTUACIÓ",L"FALTES I PENALITZACIONS" };
 	const wchar_t* footballTitle[4] = { L"OBJECTIU DEL PARTIT",L"SELECCIÓ I TIR",L"COM MARCAR",L"CONTROLS DE CÀMERA" };
 	const wchar_t* classicTitle[4] = { L"OBJECTIU I BOLES",L"TORNS DE JOC",L"FALTES",L"BLANCA I BOLA NEGRA" };
-	const wchar_t* title = chess ? chessTitle[page - 1] : (football ? footballTitle[page - 1] : classicTitle[page - 1]);
+	const wchar_t* title = page == 5 ? L"COMANDAMENTS" : (chess ? chessTitle[page - 1] : (football ? footballTitle[page - 1] : classicTitle[page - 1]));
 	DibuixaText(title, p.x + 40 * s, p.y + 151 * s, Px(22 * s, 1), true, ivory, 0);
 
+	if (page == 5) {
+		const Rect controls = { p.x + 32 * s, p.y + 172 * s, p.w - 64 * s, 344 * s };
+		RectArrodonit(controls, card, edge, 17 * s, 1 * s);
+		const FilaControl classic[] = {
+			{ L"Ratol\u00ed / A D / fletxes", L"Apuntar el tac" },
+			{ L"Clic esquerre + arrossegar", L"Carregar el cop; deixar anar per tirar" },
+			{ L"Espai", L"Mantenir per carregar; deixar anar per tirar" },
+			{ L"1 / 2 / V", L"C\u00e0mera de tir / superior / lliure" },
+			{ L"Ratol\u00ed / I K / J L", L"Recol\u00b7locar la blanca quan est\u00e0 en m\u00e0" },
+			{ L"Enter", L"Confirmar la posici\u00f3 de la blanca" },
+			{ L"R / F", L"Reiniciar / pantalla completa" },
+			{ L"H / Esc", L"Obrir la guia / tornar a la pausa" }
+		};
+		const FilaControl escacs[] = {
+			{ L"Ratol\u00ed / A D / fletxes", L"Apuntar el tac" },
+			{ L"Clic esquerre + arrossegar", L"Carregar el cop; deixar anar per tirar" },
+			{ L"Espai", L"Mantenir per carregar; deixar anar per tirar" },
+			{ L"1 / 2 / V", L"C\u00e0mera de tir / superior / lliure" },
+			{ L"Ratol\u00ed / I K / J L", L"Recol\u00b7locar la blanca quan est\u00e0 en m\u00e0" },
+			{ L"C / W A S D", L"Passeig per la sala / moure's" },
+			{ L"R / F", L"Reiniciar / pantalla completa" },
+			{ L"H / Esc", L"Obrir la guia / tornar a la pausa" }
+		};
+		const FilaControl futbol[] = {
+			{ L"Clic esquerre", L"Seleccionar una fitxa del teu equip" },
+			{ L"Q E / fletxes esquerra-dreta", L"Canviar la fitxa seleccionada" },
+			{ L"Ratol\u00ed / A D", L"Apuntar el tac" },
+			{ L"Clic esquerre + arrossegar", L"Carregar el cop; deixar anar per tirar" },
+			{ L"Espai", L"Mantenir per carregar; deixar anar per tirar" },
+			{ L"1 / 2", L"C\u00e0mera de tir / superior" },
+			{ L"R / F", L"Reiniciar / pantalla completa" },
+			{ L"H / Esc", L"Obrir la guia / tornar a la pausa" }
+		};
+		const FilaControl* files = chess ? escacs : (football ? futbol : classic);
+		for (int i = 0; i < 8; ++i) {
+			const float y = controls.y + (18 + i * 39) * s;
+			const Rect row = { controls.x + 12 * s, y, controls.w - 24 * s, 35 * s };
+			RectArrodonit(row, card2, edge, 7 * s, 0.6f * s);
+			DibuixaText(files[i].tecla, row.x + 12 * s, y + 17 * s, Px(12 * s, 1), true, gold, 0);
+			DibuixaText(files[i].accio, row.x + 340 * s, y + 17 * s, Px(12 * s, 1), false, ivory, 0);
+		}
+	} else {
 	// Content stage: a dedicated illustrated panel plus three concise rule cards.
 	const Rect body = { p.x + 32 * s,p.y + 172 * s,p.w - 64 * s,344 * s };
 	RectArrodonit(body, card, edge, 17 * s, 1 * s);
@@ -1150,33 +1144,35 @@ void CMenuBillar::DibuixaNormes(const Disseny& d)
 	}
 	else {
 		if (page == 1) {
-			ruleCard(body.y + 14 * s, 1, L"OBJECTIU", L"Emboca les boles del teu grup i", L"acaba amb la bola negra (8).");
+			ruleCard(body.y + 14 * s, 1, L"OBJECTIU", L"Emboca les boles del teu grup i", L"acaba amb la negra (8), que no té grup.");
 			ruleCard(body.y + 121 * s, 2, L"LLISES", L"Boles de l'1 al 7.", L"");
 			ruleCard(body.y + 228 * s, 3, L"RATLLADES", L"Boles del 9 al 15.", L"");
 		}
 		else if (page == 2) {
 			ruleCard(body.y + 14 * s, 1, L"CONTINUES", L"Si emboces legalment una bola", L"del teu grup.");
 			ruleCard(body.y + 121 * s, 2, L"CANVIA EL TORN", L"Si no emboces cap bola del teu grup.", L"");
-			ruleCard(body.y + 228 * s, 3, L"FINAL", L"Quan no en queden, toca embocar", L"la bola negra.");
+			ruleCard(body.y + 228 * s, 3, L"FINAL", L"Quan no en queden, emboca la negra", L"a la tronera marcada en daurat.");
 		}
 		else if (page == 3) {
-			ruleCard(body.y + 14 * s, 1, L"BLANCA A LA TRONERA", L"Si la blanca cau dins una tronera.", L"");
-			ruleCard(body.y + 121 * s, 2, L"CONTACTE IL·LEGAL", L"No toques cap bola o toques primer", L"una bola de l'altre grup.");
+			ruleCard(body.y + 14 * s, 1, L"BLANCA A LA TRONERA", L"Si la blanca cau dins una tronera.", L"El rival té dos tirs després d'una falta.");
+			ruleCard(body.y + 121 * s, 2, L"CONTACTE IL·LEGAL", L"No toques cap bola o toques primer", L"el grup rival o la negra abans d'hora.");
 			ruleCard(body.y + 228 * s, 3, L"SENSE BANDA", L"Cap bola cau ni arriba a tocar banda.", L"");
 		}
 		else {
-			ruleCard(body.y + 14 * s, 1, L"RECOL·LOCA", L"Després d'embocar la blanca, posa-la", L"a la zona permesa amb el ratolí o I/K.");
-			ruleCard(body.y + 121 * s, 2, L"BOLA NEGRA", L"Només la pots embocar quan ja has", L"acabat amb el teu grup.");
-			ruleCard(body.y + 228 * s, 3, L"PARTIDA PERDUDA", L"Negra prematura o amb falta.", L"");
+			ruleCard(body.y + 14 * s, 1, L"RECOL·LOCA", L"Si emboces la blanca: el rival la mou a la", L"línia de tir (ratolí o I/K). ENTER confirma.");
+			ruleCard(body.y + 121 * s, 2, L"BOLA NEGRA", L"Cantonada oposada a l'última bola pròpia.", L"Si era central, segueix la marca daurada.");
+			ruleCard(body.y + 228 * s, 3, L"PARTIDA PERDUDA", L"Negra prematura, amb falta o mal embocada.", L"Durant la partida: H obre la guia; ESC torna a la pausa.");
 		}
 	}
 
+	} // pages 1-4
+
 	// Footer with page status and clean button row.
 	Pla(p.x + 32 * s, p.y + 530 * s, p.w - 64 * s, 1 * s, edge);
-	DibuixaText(L"GUIA  /  " + std::to_wstring(page) + L" DE 4", p.x + 38 * s, p.y + 555 * s, Px(11 * s, 1), true, muted, 0);
+	DibuixaText(L"GUIA  /  " + std::to_wstring(page) + L" DE 5", p.x + 38 * s, p.y + 555 * s, Px(11 * s, 1), true, muted, 0);
 	DibuixaBoto(d.boto[0], L"←", m_anim[0], s);
-	DibuixaBoto(d.boto[1], page < 4 ? L"SEGÜENT  →" : L"COMENÇAR", m_anim[1], s);
-	DibuixaBoto(d.boto[2], L"SALTAR", m_anim[2], s);
+	DibuixaBoto(d.boto[1], page < 5 ? L"SEG\u00dcENT  \u2192" : L"TORNAR", m_anim[1], s);
+	DibuixaBoto(d.boto[2], L"TANCAR GUIA", m_anim[2], s);
 }
 
 void CMenuBillar::DibuixaPausa(const Disseny& d)

@@ -1429,6 +1429,9 @@ void CEntornVGIView::dibuixa_Escena()
 // Dues trajectories independents: la blanca segueix la seva direccio real
 	// fins al primer contacte o banda; la bola objectiu surt des del seu centre.
 	PrediccioTirBillar prediccioTir;
+	if (objecte == BILLAR && modeJocActual == MODE_CLASSIC && !MenuActiu() &&
+		!partidaDosJugadors.tirEnCurs() && partidaDosJugadors.guanyador() == 0)
+		prediccioTir.troneraNegra = partidaDosJugadors.troneraFinalNegra(partidaDosJugadors.jugadorActual());
 	const bool potPredirTir = objecte == BILLAR &&
 		(modeJocActual == MODE_CLASSIC || modeJocActual == MODE_ESCACS) &&
 		!MenuActiu() && bolaBlancaActiva && BolesAturadesBillar() &&
@@ -1512,8 +1515,7 @@ void CEntornVGIView::dibuixa_Escena()
 			else if (grupJugador == 0)
 				contacteCorrecte = true;
 			else if (bolesRestants > 0)
-				contacteCorrecte = (grupJugador == 1 && numeroBola >= 1 && numeroBola <= 7) ||
-				(grupJugador == 2 && numeroBola >= 9 && numeroBola <= 15);
+				contacteCorrecte = ReglesDosJugadors::grupDeBola(numeroBola) == grupJugador;
 			else
 				contacteCorrecte = numeroBola == 8;
 
@@ -1937,7 +1939,8 @@ void CEntornVGIView::ActualitzaEspaiClassic(bool premut)
 	if (espaiClassicBloquejat) return;
 	espaiClassicBloquejat = true;
 	if (!m_carregantEspai && !carregantTir && !animantTir && bolaBlancaActiva &&
-		BolesAturadesBillar() && partidaDosJugadors.potTirar())
+		!m_arrossegantBlanca && BolesAturadesBillar() && partidaDosJugadors.potTirar() &&
+		(!partidaDosJugadors.blancaEnMa() || PotMoureBlanca(posicioBolaBlancaX, posicioBolaBlancaY)))
 	{
 		if (modeCameraBillar) OnCameraTir();
 		m_carregantEspai = true;
@@ -1949,6 +1952,27 @@ void CEntornVGIView::ActualitzaEspaiClassic(bool premut)
 
 void CEntornVGIView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
+	// VGI: open the guide for the current mode without restarting the match.
+	if (objecte == BILLAR && !MenuActiu() && nChar == 'H')
+	{
+		if (nFlags & 0x4000) return;
+		m_enMenu = true;
+		m_pausa = true;
+		carregantTir = false;
+		m_arrossegantBlanca = false;
+		m_carregantEspai = false;
+		espaiClassicBloquejat = true;
+		if (::GetCapture() == m_hWnd) ReleaseCapture();
+		if (modeJocActual == MODE_FUTBOL) futbol.pausa();
+		m_menu.ModeEscacs(modeJocActual == MODE_ESCACS);
+		m_menu.ModeFutbol(modeJocActual == MODE_FUTBOL);
+		m_menu.MostraPausa();
+		m_menu.TeclaPremuda('H');
+		SetFocus();
+		::SetCursor(::LoadCursor(NULL, IDC_ARROW));
+		InvalidateRect(NULL, false);
+		return;
+	}
 	if (objecte == BILLAR && modeJocActual == MODE_FUTBOL && !MenuActiu()) {
 		if (nChar == VK_ESCAPE) { futbol.pausa(); }
 		else if (nChar == VK_LEFT || nChar == VK_RIGHT) {
@@ -1989,7 +2013,7 @@ void CEntornVGIView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 	if (MenuActiu())
 	{
 		if (nChar == 'F') OnVistaFullScreen();
-		else if (!(nFlags & 0x4000) || (nChar != VK_RETURN && nChar != VK_SPACE && nChar != VK_ESCAPE && nChar != VK_BACK)) ExecutaAccioMenu(m_menu.TeclaPremuda(nChar));
+		else if (!(nFlags & 0x4000) || (nChar != VK_RETURN && nChar != VK_SPACE && nChar != VK_ESCAPE && nChar != VK_BACK && nChar != 'H')) ExecutaAccioMenu(m_menu.TeclaPremuda(nChar));
 		InvalidateRect(NULL, false);
 		return;
 	}
@@ -2063,8 +2087,17 @@ void CEntornVGIView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 			InvalidateRect(NULL, false);
 			return;
 		}
+		if (modeJocActual == MODE_CLASSIC && partidaDosJugadors.blancaEnMa() &&
+			nChar == VK_RETURN && bolaBlancaActiva && BolesAturadesBillar() && !m_arrossegantBlanca) {
+			if (PotMoureBlanca(posicioBolaBlancaX, posicioBolaBlancaY)) {
+				partidaDosJugadors.confirmaBlanca();
+				InvalidateRect(NULL, false);
+			}
+			return;
+		}
 		if (partidaDosJugadors.blancaEnMa() && bolaBlancaActiva &&
 			BolesAturadesBillar() && !animantTir &&
+			(modeJocActual != MODE_CLASSIC || (!m_carregantEspai && !m_arrossegantBlanca)) &&
 			(nChar == 'I' || nChar == 'J' || nChar == 'K' || nChar == 'L'))
 		{
 			const float x = -3.0f;
@@ -4031,12 +4064,15 @@ void CEntornVGIView::OnLButtonDown(UINT nFlags, CPoint point)
 	{
 		SetFocus();
 		if (partidaDosJugadors.blancaEnMa() && bolaBlancaActiva &&
-			BolesAturadesBillar() && !animantTir && MouBlancaAmbRatoli(point))
+			BolesAturadesBillar() && !animantTir &&
+			(modeJocActual != MODE_CLASSIC || !m_carregantEspai) && MouBlancaAmbRatoli(point))
 		{
 			m_arrossegantBlanca = true;
 			SetCapture();
 			return;
 		}
+		// A click outside the placement line must not start a shot.
+		if (modeJocActual == MODE_CLASSIC && partidaDosJugadors.blancaEnMa()) return;
 		if (BolesAturadesBillar() && bolaBlancaActiva && !animantTir && !m_carregantEspai)
 		{
 			carregantTir = true;
@@ -4699,11 +4735,12 @@ bool CEntornVGIView::MouBlancaAmbRatoli(CPoint point)
 		ViewMatrix, ProjectionMatrix, viewport);
 	const float diferenciaZ = final.z - inici.z;
 	if (std::abs(diferenciaZ) < 0.00001f) return false;
-	const float t = (0.15f - inici.z) / diferenciaZ;
+	const float t = ((modeJocActual == MODE_CLASSIC ? 0.25f : 0.15f) - inici.z) / diferenciaZ;
 	if (t < 0.0f || t > 1.0f) return false;
 	const glm::vec3 punt = inici + t * (final - inici);
 	if (std::abs(punt.x + 3.0f) > 0.85f) return false;
-	const float novaY = (std::max)(-2.15f, (std::min)(2.15f, punt.y));
+	const float limit = modeJocActual == MODE_CLASSIC ? (ObTaulaBillar != nullptr ? 2.04f : 2.20f) : 2.15f;
+	const float novaY = (std::max)(-limit, (std::min)(limit, punt.y));
 	if (!PotMoureBlanca(-3.0f, novaY)) return false;
 
 	posicioBolaBlancaX = -3.0f;
@@ -4717,7 +4754,32 @@ bool CEntornVGIView::MouBlancaAmbRatoli(CPoint point)
 void CEntornVGIView::RecolocaBolaBlancaBillar()
 {
 	if (!partidaDosJugadors.blancaEnMa() || !BolesAturadesBillar()) return;
-	// Línia de sortida x=-3.0: escollim la primera posicio lliure.
+	// VGI: find a free position on the existing shot line first.
+	if (modeJocActual == MODE_CLASSIC) {
+		const float limit = ObTaulaBillar != nullptr ? 2.04f : 2.20f;
+		const auto posa = [&](float x, float y) -> bool {
+			if (!PotMoureBlanca(x, y)) return false;
+			posicioBolaBlancaX = x; posicioBolaBlancaY = y;
+			velocitatBolaBlancaX = 0.0f; velocitatBolaBlancaY = 0.0f;
+			rotacioBolaBlanca = glm::mat4(1.0f);
+			bolaBlancaActiva = true; tempsBolaBlancaFora = 0.0f;
+			m_tempsForat[0] = 0.0f; velocitatTacPunta = 0.0f;
+			m_skinBlanca.Reinicia();
+			return true;
+		};
+		// If all of the line is obstructed, use the nearest free position behind it.
+		for (int fila = 0; fila <= 12; ++fila) {
+			const float x = -3.0f - fila * 0.10f;
+			if (posa(x, 0.0f)) return;
+			for (int i = 1; i <= 220; ++i) {
+				const float y = i * 0.01f;
+				if (y > limit) break;
+				if (posa(x, y) || posa(x, -y)) return;
+			}
+		}
+		return;
+	}
+	// Original placement for chess.
 	for (int i = 0; i <= 22; ++i)
 	{
 		const float y = i == 0 ? 0.0f : (i % 2 == 1 ? 1.0f : -1.0f) * ((i + 1) / 2) * 0.19f;
@@ -4949,7 +5011,7 @@ void CEntornVGIView::ActualitzaFisicaBillar(float deltaTemps)
 			}
 			m_tempsAvisPartida = 1.6f;
 			m_avisEsFalta = i == 0;
-			partidaDosJugadors.registraEmbocada(i);
+			partidaDosJugadors.registraEmbocada(i, indexTronera);
 			actives[i] = false;
 			velocitats[i] = glm::vec2(0.0f, 0.0f);
 			continue;
@@ -5430,7 +5492,13 @@ void CEntornVGIView::OnTimer(UINT_PTR nIDEvent)
 				case ReglesDosJugadors::MotiuFalta::SenseBanda: m_avisPartida = L"FALTA: SENSE BANDA - 2 TIRS"; break;
 				default: m_avisPartida = L"FALTA: 2 TIRS AL RIVAL"; break;
 				}
-				if (partidaDosJugadors.blancaEnMa()) RecolocaBolaBlancaBillar();
+				if (partidaDosJugadors.blancaEnMa()) {
+					RecolocaBolaBlancaBillar();
+					if (modeJocActual == MODE_CLASSIC) {
+						m_tornarCameraTir = false;
+						OnCameraSuperior();
+					}
+				}
 			}
 			else if (resultat == ReglesDosJugadors::Resultat::CanviTorn)
 				m_avisPartida = L"TORN DEL JUGADOR " + std::to_wstring(partidaDosJugadors.jugadorActual());
@@ -8396,15 +8464,6 @@ void CEntornVGIView::ComencaPartida()
 	ReiniciaBolesBillar();
 	OnCameraTir();
 	ultimTempsBillar = GetTickCount64();
-
-	// Chess Billiards: mostrar la guia inicial abans del primer tir.
-	if (modeJocActual == MODE_ESCACS)
-	{
-		m_enMenu = true;
-		m_pausa = true;
-		m_menu.MostraPausa();
-		m_menu.TeclaPremuda('H'); // obre la guia a la primera pagina
-	}
 
 	SetFocus();
 	InvalidateRect(NULL, false);

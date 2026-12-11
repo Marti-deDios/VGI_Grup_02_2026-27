@@ -2400,7 +2400,23 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			draw_TriEBO_Object(GLUT_CUBE);
 		}
 
-// Guia d entrada a la bola fantasma, sortida de la bola objectiu i desviacio de la blanca.
+// Classic only: gold ring around the required black-ball pocket.
+		if (!modeEscacs && prediccioTir != NULL && prediccioTir->troneraNegra >= 0 && prediccioTir->troneraNegra < 6) {
+			const bool blender = taulaOBJ != nullptr;
+			const float x = blender ? 4.312f : 4.72f;
+			const float y = blender ? 2.156f : 2.22f;
+			const float mig = blender ? 2.252f : 2.34f;
+			const glm::vec2 forats[6] = {{-x,y},{0.0f,mig},{x,y},{-x,-y},{0.0f,-mig},{x,-y}};
+			bool materialMarca[5] = {false, true, true, false, true};
+			const CColor daurat = {1.0f, 0.80f, 0.15f, 1.0f};
+			const GLboolean profunditat = glIsEnabled(GL_DEPTH_TEST);
+			glDisable(GL_DEPTH_TEST);
+			DibuixaCercleGuiaBillar(sh_programID, MatriuTG, forats[prediccioTir->troneraNegra],
+				0.32f, alturaTapetZ + 0.135f, daurat, 0.045f, materialMarca);
+			if (profunditat) glEnable(GL_DEPTH_TEST);
+		}
+
+		// Guia d entrada a la bola fantasma, sortida de la bola objectiu i desviacio de la blanca.
 		if (prediccioTir != NULL && prediccioTir->activa)
 		{
 			bool materialGuia[5] = { false, true, true, false, true };

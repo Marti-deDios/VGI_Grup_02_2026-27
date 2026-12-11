@@ -64,6 +64,7 @@ public:
         motiuUltimaFalta_ = MotiuFalta::Cap;
         bandaDespresContacte_ = false;
         embocadesTir_.fill(false);
+        troneraNegraTir_ = -1;
         return true;
     }
 
@@ -79,14 +80,19 @@ public:
             bandaDespresContacte_ = true;
     }
 
-    void registraEmbocada(int bola)
+    void registraEmbocada(int bola, int tronera = -1)
     {
         if (!enCurs_ || bola < 0 || bola > 15 || embocadesTir_[bola]) return;
         embocadesTir_[bola] = true;
+        if (!escacs_ && tronera >= 0 && tronera < 6) {
+            const int grup = grupDeBola(bola);
+            if (bola == 8) troneraNegraTir_ = tronera;
+            else if (grup != 0) ultimaTroneraGrup_[grup - 1] = tronera;
+        }
         if (bola > 0)
         {
             embocades_[bola] = true;
-            if (bola != 8 && primeraColor_ == 0)
+            if (grupDeBola(bola) != 0 && primeraColor_ == 0)
                 primeraColor_ = bola;
         }
     }
@@ -145,7 +151,7 @@ public:
         const int restantsAbans = comptaRestants(grupActual) + comptaEmbocadesAquestTir(grupActual);
         bool hiHaEmbocades = false;
         for (int bola = 1; bola <= 15; ++bola)
-            if (embocadesTir_[bola]) hiHaEmbocades = true;
+            if (grupDeBola(bola) != 0 && embocadesTir_[bola]) hiHaEmbocades = true;
 
         if (trencada_ && embocadesTir_[8])
             return Resultat::RepetirTrencada;
@@ -158,15 +164,17 @@ public:
         else
             contacteIncorrecte = contacteIncorrecte || !esDelGrup(primerContacte_, grupActual);
 
-        const bool falta = embocadesTir_[0] || contacteIncorrecte || (!hiHaEmbocades && !bandaDespresContacte_);
+        const bool falta = embocadesTir_[0] || contacteIncorrecte || (!hiHaEmbocades && !embocadesTir_[8] && !bandaDespresContacte_);
         if (embocadesTir_[0]) motiuUltimaFalta_ = MotiuFalta::BlancaEmbocada;
         else if (primerContacte_ == 0) motiuUltimaFalta_ = MotiuFalta::SenseContacte;
         else if (contacteIncorrecte) motiuUltimaFalta_ = MotiuFalta::ContacteIncorrecte;
-        else if (!hiHaEmbocades && !bandaDespresContacte_) motiuUltimaFalta_ = MotiuFalta::SenseBanda;
+        else if (!hiHaEmbocades && !embocadesTir_[8] && !bandaDespresContacte_) motiuUltimaFalta_ = MotiuFalta::SenseBanda;
 
         if (embocadesTir_[8])
         {
-            const bool victoriaLegal = !falta && !trencada_ && grupActual != 0 && restantsAbans == 0;
+            const int objectiu = troneraFinalNegra(jugadorAbans);
+            const bool victoriaLegal = !falta && !trencada_ && grupActual != 0 && restantsAbans == 0 &&
+                objectiu >= 0 && troneraNegraTir_ == objectiu;
             guanyador_ = victoriaLegal ? jugadorAbans : 3 - jugadorAbans;
             return victoriaLegal ? Resultat::Victoria : Resultat::Derrota;
         }
@@ -198,7 +206,7 @@ public:
         // Assignacio normal en tirs posteriors al saque.
         if (!trencada_ && !falta && grupActual == 0 && primeraColor_ != 0)
         {
-            const int assignat = primeraColor_ <= 7 ? 1 : 2;
+            const int assignat = grupDeBola(primeraColor_);
             grup_[jugadorAbans - 1] = assignat;
             grup_[2 - jugadorAbans] = 3 - assignat;
         }
@@ -240,6 +248,19 @@ public:
     int guanyador() const { return guanyador_; }
     int grupJugador(int jugador) const { return jugador >= 1 && jugador <= 2 ? grup_[jugador - 1] : 0; }
     bool blancaEnMa() const { return blancaEnMa_; }
+    void confirmaBlanca() { if (!enCurs_) blancaEnMa_ = false; }
+    static int grupDeBola(int bola) {
+        return bola >= 1 && bola <= 7 ? 1 : (bola >= 9 && bola <= 15 ? 2 : 0);
+    }
+    int troneraFinalNegra(int jugador) const {
+        if (escacs_ || jugador < 1 || jugador > 2) return -1;
+        const int grup = grupJugador(jugador);
+        if (grup == 0 || comptaRestants(grup) != 0) return -1;
+        // 0,1,2: +Y; 3,4,5: -Y. Diagonal for corners; fixed opposite corner for side pockets.
+        static const int oposada[6] = {5, 3, 3, 2, 2, 0};
+        const int ultima = ultimaTroneraGrup_[grup - 1];
+        return ultima >= 0 && ultima < 6 ? oposada[ultima] : -1;
+    }
     bool tirEnCurs() const { return enCurs_; }
     bool esTrencada() const { return trencada_; }
 
@@ -251,8 +272,7 @@ public:
 private:
     bool esDelGrup(int bola, int grup) const
     {
-        return (grup == 1 && bola >= 1 && bola <= 7) ||
-            (grup == 2 && bola >= 9 && bola <= 15);
+        return grup != 0 && grupDeBola(bola) == grup;
     }
 
     int comptaRestants(int grup) const
@@ -286,6 +306,8 @@ private:
     bool blancaEnMa_ = false;
     int primerContacte_ = 0;
     int primeraColor_ = 0;
+    int ultimaTroneraGrup_[2] = {-1, -1};
+    int troneraNegraTir_ = -1;
     bool bandaDespresContacte_ = false;
     std::array<bool, 16> embocades_{};
     std::array<bool, 16> embocadesTir_{};

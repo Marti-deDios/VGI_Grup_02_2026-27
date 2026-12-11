@@ -21,6 +21,7 @@ void dibuixa_Skybox(GLuint sk_programID, GLuint cmTexture, char eix_Polar, glm::
 
 struct PrediccioTirBillar
 {
+	int troneraNegra = -1; // Classic only; independent of aiming prediction.
 	bool activa = false;
 	bool hiHaContacte = false;
 	bool contacteCorrecte = false;
