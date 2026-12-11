@@ -1765,7 +1765,21 @@ void CMenuBillar::DibuixaBoto(const Rect& r, const wchar_t* etiqueta, float anim
 
 	float colorText[4];
 	Barreja(COLOR_BLANC, COLOR_DAURAT, anim, colorText);
-	DibuixaText(etiqueta, rr.x + rr.w * 0.5f, rr.y + rr.h * 0.5f, Px(28.0f, s), true, colorText, 1);
+	// VGI_PERFIL_BOTONS_06: fit only profile labels inside their original buttons.
+	int pxText = Px(28.0f, s);
+	if (m_pantalla == PANT_PERFIL)
+	{
+		pxText = (std::max)(1, Px(18.0f, s));
+		const float ampleText = (std::max)(1.0f, r.w - 24.0f * s);
+		// Use the original width, not the animated width, to avoid font flicker.
+		while (pxText > 1)
+		{
+			const Text* mida = ObteText(etiqueta, pxText, true);
+			if (mida == nullptr || static_cast<float>(mida->w) <= ampleText) break;
+			--pxText;
+		}
+	}
+	DibuixaText(etiqueta, rr.x + rr.w * 0.5f, rr.y + rr.h * 0.5f, pxText, true, colorText, 1);
 }
 
 /* ------------------------------------------------------------------------- */

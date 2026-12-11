@@ -1498,13 +1498,19 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 	auto forma = [&](float x, float y, float z, float a, float d, float h, CColor c, bool esfera = false) {
 		TemaForma(sh, b, glm::vec3(x, y, z), glm::vec3(a, d, h), c, esfera);
 		};
-	// Base circular: el seu contorn coincideix amb el collider fisic.
+	// VGI_FUTBOL_ESTETICA_05: base Subbuteo de tres capes, mateix radi fisic.
 	bool mat[5] = { false,true,true,true,true };
-	SeleccionaColorMaterial(sh, equip, mat);
-	glUniform1i(glGetUniformLocation(sh, "textur"), GL_FALSE);
-	glm::mat4 disc = glm::scale(b, glm::vec3(FutbolBillar::radi, FutbolBillar::radi, 0.035f));
-	glUniformMatrix4fv(glGetUniformLocation(sh, "modelMatrix"), 1, GL_FALSE, &disc[0][0]);
-	draw_TriEBO_Object(GLUT_CYLINDER);
+	auto capaBase = [&](float z, float radi, float alcada, CColor color) {
+		SeleccionaColorMaterial(sh, color, mat);
+		glUniform1i(glGetUniformLocation(sh, "textur"), GL_FALSE);
+		glUniform1i(glGetUniformLocation(sh, "modulate"), GL_TRUE);
+		glm::mat4 disc = glm::scale(glm::translate(b, glm::vec3(0, 0, z)), glm::vec3(radi, radi, alcada));
+		glUniformMatrix4fv(glGetUniformLocation(sh, "modelMatrix"), 1, GL_FALSE, &disc[0][0]);
+		draw_TriEBO_Object(GLUT_CYLINDER);
+	};
+	capaBase(0.000f, FutbolBillar::radi * 0.96f, 0.012f, fosc);
+	capaBase(0.012f, FutbolBillar::radi, 0.007f, blanc);
+	capaBase(0.019f, FutbolBillar::radi * 0.93f, 0.016f, equip);
 	// Botes, mitjons, pantalons, samarreta, bracos i cap.
 	for (int s = -1; s <= 1; s += 2) {
 		forma(0.026f, s * 0.040f, 0.058f, 0.105f, 0.060f, 0.042f, fosc, true);
@@ -1749,13 +1755,33 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 	static GLuint cartell = 0;
 	if (!cartell)cartell = UAB_CarregaTextura("textures/vgi_orbital_sign.png");
 	for (int s = -1; s <= 1; s += 2) {
-		for (int k = 0; k < 5; ++k) {
-			float y = s * (5.6f + k * 0.9f), z = -2.1f + k * 0.62f;
-			cub(0, y, z, 21, 0.91f, 0.55f, 0.13f, 0.18f, 0.27f);
-			for (int x = -9; x <= 9; ++x) {
-				float r = s < 0 ? 0.08f : 0.48f, b = s < 0 ? 0.55f : 0.12f;
-				cub(x * 0.99f, y, z + 0.34f, 0.77f, 0.57f, 0.16f, r, 0.19f, b);
-				cub(x * 0.99f, y + s * 0.26f, z + 0.55f, 0.77f, 0.10f, 0.44f, r, 0.19f, b);
+		// Grades nord i sud: sis fileres, mes properes al terreny.
+		for (int k = 0; k < 6; ++k) {
+			const float y = s * (4.15f + k * 0.92f), z = -2.1f + k * 0.62f;
+			cub(0, y, z, 21, 0.92f, 0.55f, 0.13f, 0.18f, 0.27f);
+			// Escales centrals: deixem el passadis lliure de seients i public.
+			cub(0, y, z + 0.31f, 1.10f, 0.89f, 0.08f, 0.38f, 0.42f, 0.48f);
+			for (int x = -6; x <= 6; ++x) {
+				if (x == 0) continue;
+				const float px = x * 1.55f;
+				const bool blau = x < 0;
+				const float r = blau ? 0.055f : 0.83f;
+				const float g = blau ? 0.29f : 0.07f;
+				const float bl = blau ? 0.84f : 0.12f;
+				cub(px, y + s * 0.20f, z + 0.39f, 0.76f, 0.48f, 0.17f, r * 0.65f, g * 0.65f, bl * 0.65f);
+				// Animacio determinista, desfasada per persona; sense modificar la fisica.
+				const float fase = f.temps * (4.4f + 0.17f * ((x + 6) % 4)) + x * 1.37f + k * 0.81f + s * 0.54f;
+				const float impuls = (std::max)(0.0f, std::sin(fase));
+				const float salt = (f.esperaGol > 0.0f ? 0.32f : 0.17f) * impuls;
+				const float peu = z + 0.29f + salt;
+				const float py = y - s * 0.08f;
+				const bool clar = ((x + k + 6) % 3) != 0;
+				cub(px, py, peu + 0.15f, 0.24f, 0.19f, 0.30f, 0.12f, 0.15f, 0.22f);
+				cub(px, py, peu + 0.39f, 0.36f, 0.22f, 0.30f, r, g, bl);
+				TemaForma(sh, base, glm::vec3(px, py, peu + 0.67f), glm::vec3(0.25f, 0.24f, 0.26f),
+					clar ? CColor{0.88f,0.65f,0.45f,1.0f} : CColor{0.52f,0.32f,0.20f,1.0f}, true);
+				// Bracos aixecats durant el salt; un sol cub per a tots dos.
+				cub(px, py, peu + 0.44f + 0.22f * impuls, 0.61f, 0.12f, 0.11f, r, g, bl);
 			}
 			cub(0, y - s * 0.46f, z + 0.28f, 21, 0.045f, 0.045f, 0.10f, 0.62f, 1, true);
 		}
@@ -1776,22 +1802,37 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 	for (int i = 0; i < 10; ++i) cub(-4.84f + (i + 0.5f) * 0.968f, 0, 0.145f, 0.968f, 4.68f, 0.009f, 0.045f, i % 2 ? 0.37f : 0.30f, 0.15f);
 	linia(0, 0, 0.035f, 4.55f); linia(0, 2.25f, 9.5f, 0.028f); linia(0, -2.25f, 9.5f, 0.028f);
 	for (int s = -1; s <= 1; s += 2) {
+		// El jugador 1 defensa X negatiu (blau); el jugador 2, X positiu (vermell).
+		const float pr = s < 0 ? 0.055f : 0.83f;
+		const float pg = s < 0 ? 0.29f : 0.07f;
+		const float pb = s < 0 ? 0.84f : 0.12f;
 		linia(s * 4.72f, 0, 0.03f, 4.5f); linia(s * 3.45f, 0, 0.026f, 2.60f);
 		linia(s * 4.085f, 1.30f, 1.27f, 0.026f); linia(s * 4.085f, -1.30f, 1.27f, 0.026f);
 		cub(0, s * 2.47f, 0.31f, 10.5f, 0.26f, 0.38f, 0.10f, 0.15f, 0.24f);
 		cub(0, s * 2.60f, 0.49f, 10.5f, 0.045f, 0.045f, 0.14f, 0.75f, 1, true);
 		for (int t = -1; t <= 1; t += 2) {
 			cub(s * 4.97f, t * 1.595f, 0.31f, 0.26f, 1.49f, 0.38f, 0.10f, 0.15f, 0.24f);
-			cub(s * 4.84f, t * 0.85f, 0.60f, 0.08f, 0.08f, 0.90f, 0.94f, 0.96f, 0.99f);
-			cub(s * 5.50f, t * 0.85f, 0.60f, 0.055f, 0.055f, 0.90f, 0.72f, 0.80f, 0.88f);
-			cub(s * 5.17f, t * 0.85f, 1.04f, 0.70f, 0.05f, 0.05f, 0.82f, 0.90f, 0.98f);
+			cub(s * 4.84f, t * 0.85f, 0.60f, 0.08f, 0.08f, 0.90f, pr, pg, pb);
+			cub(s * 5.50f, t * 0.85f, 0.60f, 0.055f, 0.055f, 0.90f, pr * 0.80f, pg * 0.80f, pb * 0.80f);
+			cub(s * 5.17f, t * 0.85f, 1.04f, 0.70f, 0.05f, 0.05f, pr, pg, pb);
 			for (int k = 0; k < 5; ++k)cub(s * (4.88f + k * 0.15f), t * 0.85f, 0.60f, 0.012f, 0.012f, 0.88f, 0.54f, 0.65f, 0.73f);
 		}
 		cub(s * 5.17f, 0, 0.04f, 0.70f, 1.72f, 0.20f, 0.075f, 0.21f, 0.13f);
-		cub(s * 4.84f, 0, 1.04f, 0.08f, 1.78f, 0.08f, 0.95f, 0.97f, 1);
-		cub(s * 5.50f, 0, 1.04f, 0.05f, 1.75f, 0.05f, 0.82f, 0.90f, 0.98f);
+		cub(s * 4.84f, 0, 1.04f, 0.08f, 1.78f, 0.08f, pr, pg, pb);
+		cub(s * 5.50f, 0, 1.04f, 0.05f, 1.75f, 0.05f, pr, pg, pb);
 		for (int i = 0; i <= 10; ++i)cub(s * 5.50f, -0.85f + i * 0.17f, 0.60f, 0.014f, 0.014f, 0.88f, 0.66f, 0.76f, 0.82f);
 		for (int i = 0; i <= 5; ++i)cub(s * 5.50f, 0, 0.18f + i * 0.17f, 0.014f, 1.70f, 0.014f, 0.66f, 0.76f, 0.82f);
+		cub(s * 5.37f, 0, 0.148f, 0.18f, 1.60f, 0.009f, pr, pg, pb);
+		// Dos banderins per extrem, sobre la banda exterior (sense collider).
+		for (int t = -1; t <= 1; t += 2) {
+			const float fx = s * 4.72f, fy = t * 2.56f;
+			cub(fx, fy, 0.53f, 0.12f, 0.10f, 0.06f, 0.10f, 0.15f, 0.24f);
+			cub(fx, fy, 0.86f, 0.027f, 0.027f, 0.68f, 0.96f, 0.96f, 0.92f);
+			const float gir = (s < 0 ? 0.0f : 3.14159265f) + 0.20f * std::sin(f.temps * 4.0f + t * 1.2f);
+			const glm::mat4 flag = glm::rotate(glm::translate(base, glm::vec3(fx, fy, 1.10f)), gir, glm::vec3(0, 0, 1));
+			UAB_Cub(sh, flag, glm::vec3(0.075f, 0, 0), glm::vec3(0.15f, 0.018f, 0.18f), 1.0f, 0.80f, 0.12f);
+			UAB_Cub(sh, flag, glm::vec3(0.225f, 0, 0), glm::vec3(0.15f, 0.018f, 0.18f), pr, pg, pb);
+		}
 	}
 	for (int i = 0; i < 48; ++i) {
 		float a = i * 6.2831853f / 48.f;
