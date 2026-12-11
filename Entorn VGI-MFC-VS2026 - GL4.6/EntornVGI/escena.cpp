@@ -1490,8 +1490,11 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 	if (v.x * v.x + v.y * v.y > 0.0025f) yaw = std::atan2(v.y, v.x);
 	else if (!f.moviment && f.seleccio == i) yaw = f.angle;
 	const glm::mat4 b = glm::rotate(glm::translate(base, glm::vec3(p.x, p.y, 0.154f)), yaw, glm::vec3(0, 0, 1));
-	const CColor equip = blau ? CColor{ 0.055f,0.29f,0.84f,1 } : CColor{ 0.83f,0.07f,0.12f,1 };
-	const CColor fosc = blau ? CColor{ 0.025f,0.10f,0.28f,1 } : CColor{ 0.32f,0.025f,0.045f,1 };
+    const auto& kit = EquipacionsFutbol::obte(f.equipacio[blau ? 0 : 1]);
+    const CColor equip = {kit.principal[0],kit.principal[1],kit.principal[2],1};
+    const CColor fosc = {kit.pantalons[0],kit.pantalons[1],kit.pantalons[2],1};
+    const CColor accent = {kit.accent[0],kit.accent[1],kit.accent[2],1};
+    const CColor dorsalColor = (kit.principal[0]+kit.principal[1]+kit.principal[2] > 1.65f) ? CColor{0.04f,0.04f,0.06f,1} : CColor{0.94f,0.95f,0.93f,1};
 	const CColor blanc = { 0.94f,0.95f,0.93f,1 };
 	const CColor pell = dorsal % 2 ? CColor{ 0.70f,0.43f,0.25f,1 } : CColor{ 0.89f,0.67f,0.46f,1 };
 	const CColor cabell = { 0.12f,0.075f,0.045f,1 };
@@ -1520,6 +1523,14 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 		forma(0.013f, s * 0.112f, 0.224f, 0.048f, 0.041f, 0.077f, pell, true);
 	}
 	forma(0, 0, 0.275f, 0.128f, 0.174f, 0.153f, equip, true);
+    if (kit.ratlles) {
+        // Raised vertical bands on the front and back of the rounded shirt.
+        for (int costat=-1; costat<=1; costat+=2)
+            for (int banda=-1; banda<=1; banda+=2)
+                forma(costat*0.047f, banda*0.037f, 0.275f, 0.035f, 0.026f, 0.122f, accent, true);
+    } else {
+        forma(0.0f, 0.0f, 0.333f, 0.075f, 0.092f, 0.018f, accent, true);
+    }
 	forma(0, 0, 0.224f, 0.133f, 0.154f, 0.028f, blanc);
 	forma(0, 0, 0.348f, 0.065f, 0.065f, 0.040f, pell, true);
 	forma(0, 0, 0.385f, 0.115f, 0.112f, 0.128f, pell, true);
@@ -1532,7 +1543,7 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 	const float zz[7] = { 0.310f,0.297f,0.271f,0.258f,0.271f,0.297f,0.284f };
 	for (int k = 0; k < 7; ++k) if (m & (1 << k)) {
 		const bool hor = k == 0 || k == 3 || k == 6;
-		forma(-0.066f, yy[k], zz[k], 0.009f, hor ? 0.035f : 0.007f, hor ? 0.007f : 0.024f, blanc);
+		forma(-0.066f, yy[k], zz[k], 0.009f, hor ? 0.035f : 0.007f, hor ? 0.007f : 0.024f, dorsalColor);
 	}
 }
 
@@ -1584,7 +1595,8 @@ static void DibuixaCelebracioFutbol(GLuint sh, const glm::mat4& base, const Futb
 	if (f.esperaGol <= 0 || f.ultimGol == 0) return;
 	const float t = (std::max)(0.0f, 3.2f - f.esperaGol);
 	const float costat = f.ultimGol == 1 ? 1.0f : -1.0f;
-	const CColor equip = f.ultimGol == 1 ? CColor{ 0.13f,0.46f,1,1 } : CColor{ 1,0.15f,0.19f,1 };
+    const auto& kit = EquipacionsFutbol::obte(f.equipacio[f.ultimGol == 1 ? 0 : 1]);
+    const CColor equip = {kit.principal[0],kit.principal[1],kit.principal[2],1};
 	// Deterministic ballistic confetti, no changes to simulation or random state.
 	for (int k = 0; k < 48; ++k) {
 		const float retard = 0.025f * (k % 9), u = t - retard;
@@ -1764,10 +1776,9 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 			for (int x = -6; x <= 6; ++x) {
 				if (x == 0) continue;
 				const float px = x * 1.55f;
-				const bool blau = x < 0;
-				const float r = blau ? 0.055f : 0.83f;
-				const float g = blau ? 0.29f : 0.07f;
-				const float bl = blau ? 0.84f : 0.12f;
+                const auto& kit = EquipacionsFutbol::obte(f.equipacio[x < 0 ? 0 : 1]);
+                const float* tint = kit.ratlles && (x+k+6)%2 == 0 ? kit.accent : kit.principal;
+                const float r = tint[0], g = tint[1], bl = tint[2];
 				cub(px, y + s * 0.20f, z + 0.39f, 0.76f, 0.48f, 0.17f, r * 0.65f, g * 0.65f, bl * 0.65f);
 				// Animacio determinista, desfasada per persona; sense modificar la fisica.
 				const float fase = f.temps * (4.4f + 0.17f * ((x + 6) % 4)) + x * 1.37f + k * 0.81f + s * 0.54f;
@@ -1802,10 +1813,9 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 	for (int i = 0; i < 10; ++i) cub(-4.84f + (i + 0.5f) * 0.968f, 0, 0.145f, 0.968f, 4.68f, 0.009f, 0.045f, i % 2 ? 0.37f : 0.30f, 0.15f);
 	linia(0, 0, 0.035f, 4.55f); linia(0, 2.25f, 9.5f, 0.028f); linia(0, -2.25f, 9.5f, 0.028f);
 	for (int s = -1; s <= 1; s += 2) {
-		// El jugador 1 defensa X negatiu (blau); el jugador 2, X positiu (vermell).
-		const float pr = s < 0 ? 0.055f : 0.83f;
-		const float pg = s < 0 ? 0.29f : 0.07f;
-		const float pb = s < 0 ? 0.84f : 0.12f;
+        // Each goal and corner flag takes the defending team's main color.
+        const auto& kit = EquipacionsFutbol::obte(f.equipacio[s < 0 ? 0 : 1]);
+        const float pr = kit.principal[0], pg = kit.principal[1], pb = kit.principal[2];
 		linia(s * 4.72f, 0, 0.03f, 4.5f); linia(s * 3.45f, 0, 0.026f, 2.60f);
 		linia(s * 4.085f, 1.30f, 1.27f, 0.026f); linia(s * 4.085f, -1.30f, 1.27f, 0.026f);
 		cub(0, s * 2.47f, 0.31f, 10.5f, 0.26f, 0.38f, 0.10f, 0.15f, 0.24f);

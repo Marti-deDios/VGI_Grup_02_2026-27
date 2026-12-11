@@ -13,6 +13,27 @@ namespace FisicaBillarComuna {
     }
 }
 
+// VGI_FUTBOL_EQUIPS_07: shared visual palette. No changes to physics.
+namespace EquipacionsFutbol {
+    enum { Num = 6 };
+    struct Equip { const wchar_t* nom; float principal[4], accent[4], pantalons[4]; bool ratlles; };
+    inline const Equip& obte(int id) {
+        static const Equip equips[Num] = {
+            { L"BLAU",    {0.055f,0.29f,0.84f,1}, {0.94f,0.95f,0.93f,1}, {0.025f,0.10f,0.28f,1}, false },
+            { L"VERMELL", {0.83f,0.07f,0.12f,1}, {0.94f,0.95f,0.93f,1}, {0.32f,0.025f,0.045f,1}, false },
+            { L"BAR\u00c7A",  {0.48f,0.035f,0.24f,1}, {0.045f,0.19f,0.64f,1}, {0.04f,0.09f,0.28f,1}, true },
+            { L"MADRID",  {0.94f,0.94f,0.98f,1}, {0.17f,0.16f,0.32f,1}, {0.88f,0.88f,0.94f,1}, false },
+            { L"BETIS",   {0.04f,0.58f,0.23f,1}, {0.95f,0.95f,0.95f,1}, {0.89f,0.91f,0.89f,1}, true },
+            { L"DORTMUND",{0.98f,0.79f,0.055f,1}, {0.055f,0.055f,0.07f,1}, {0.055f,0.055f,0.07f,1}, false }
+        };
+        return equips[id >= 0 && id < Num ? id : 0];
+    }
+    inline int seguent(int actual, int altre, int pas) {
+        do { actual = (actual + Num + pas) % Num; } while (actual == altre);
+        return actual;
+    }
+}
+
 // Football Billiards: independent rules and fixed-step simulation.
 struct FutbolBillar {
     struct Vec { float x, y; };
@@ -21,6 +42,7 @@ struct FutbolBillar {
     static constexpr float limitY = 2.34f;
     static constexpr float porteria = 0.85f;
     Vec p[11]{}, v[11]{};
+    int equipacio[2] = { 0, 1 };
     int gols[2]{}, torn = 1, seleccio = 1, guanyador = 0, camera = 1; // VGI_FUTBOL_CAMERA_V56
     float angle = 0, forca = 0, acumulador = 0, esperaGol = 0, temps = 0;
     // Rotació física de la pilota (quaternion)
@@ -75,7 +97,12 @@ struct FutbolBillar {
         seleccio = fitxaMesPropera();
         angle = std::atan2(p[0].y - p[seleccio].y, p[0].x - p[seleccio].x);
     }
-    void reinicia() { *this = FutbolBillar(); formacio(); }
+    void reinicia() {
+        const int e1 = equipacio[0], e2 = equipacio[1];
+        *this = FutbolBillar();
+        equipacio[0] = e1; equipacio[1] = e2;
+        formacio();
+    }
     void pausa() { carregant = false; ratoliCarrega = false; forca = 0; bloqueig = true; qAnt = eAnt = rAnt = true; }
     bool comencaRatoli() {
         if (!disponible())return false;

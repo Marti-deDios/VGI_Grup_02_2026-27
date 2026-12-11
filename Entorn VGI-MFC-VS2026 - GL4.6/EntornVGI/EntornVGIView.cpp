@@ -1304,6 +1304,7 @@ void CEntornVGIView::OnPaint()
 			hud.blancaEnMa = partidaDosJugadors.blancaEnMa();
 			if (modeJocActual == MODE_FUTBOL) {
 				hud.futbol = true; hud.punts1 = futbol.gols[0]; hud.punts2 = futbol.gols[1];
+				hud.equipFutbol[0] = futbol.equipacio[0]; hud.equipFutbol[1] = futbol.equipacio[1];
 				hud.superior = futbol.camera == 2 || futbol.moviment || futbol.esperaGol > 0.0f; // V58
 				hud.jugadorFutbol = futbol.torn; hud.seleccioFutbol = futbol.seleccio - (futbol.torn == 1 ? 0 : 5);
 				hud.forca = futbol.forca; hud.golFutbol = futbol.esperaGol > 0 ? futbol.ultimGol : 0; hud.tempsGolFutbol = futbol.esperaGol;
@@ -8455,7 +8456,11 @@ void CEntornVGIView::ComencaPartida()
 {
 	m_menu.ModeEscacs(modeJocActual == MODE_ESCACS);
 	m_menu.ModeFutbol(modeJocActual == MODE_FUTBOL);
-	if (modeJocActual == MODE_FUTBOL) { futbol.reinicia(); futbol.camera = 1; m_futbolFitxaSeleccionada = true; }
+	if (modeJocActual == MODE_FUTBOL) {
+        futbol.reinicia(); futbol.camera = 1; m_futbolFitxaSeleccionada = true;
+        futbol.equipacio[0] = m_menu.EquipFutbol(1);
+        futbol.equipacio[1] = m_menu.EquipFutbol(2);
+    }
 	m_enMenu = false;
 	m_pausa = false;
 	m_segonsPartida = 0.0f;

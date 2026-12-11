@@ -20,7 +20,7 @@
 class CMenuBillar
 {
 public:
-	enum Pantalla { PANT_PRINCIPAL, PANT_NORMES, PANT_CONTROLS, PANT_CREDITS, PANT_PAUSA, PANT_VICTORIA, PANT_MODALITATS, PANT_PERFIL, PANT_SELECTOR_NORMES, PANT_SKINS };
+	enum Pantalla { PANT_PRINCIPAL, PANT_NORMES, PANT_CONTROLS, PANT_CREDITS, PANT_PAUSA, PANT_VICTORIA, PANT_MODALITATS, PANT_PERFIL, PANT_SELECTOR_NORMES, PANT_SKINS, PANT_EQUIPS_FUTBOL };
 	enum Accio { ACCIO_CAP, ACCIO_JUGAR, ACCIO_CONTINUAR, ACCIO_REINICIAR, ACCIO_MENU, ACCIO_ESCACS, ACCIO_MODALITATS, ACCIO_SORTIR, ACCIO_FUTBOL, ACCIO_SELECCIONA_SKIN, ACCIO_JUGAR_AMB_SKIN, ACCIO_FOTO_PERFIL };
 	struct PerfilJugador
 	{
@@ -35,6 +35,7 @@ public:
 		bool escacs = false;
         float tempsAvisEscacs = 0.0f;
         bool futbol = false;
+        int equipFutbol[2] = { 0, 1 };
         int jugadorFutbol=1, seleccioFutbol=1, golFutbol=0;
         float tempsGolFutbol=0.0f;
         int punts1 = 0, punts2 = 0;
@@ -75,6 +76,7 @@ public:
     void ModeFutbol(bool actiu) { m_normesFutbol = actiu; }
 	void     MostraPausa();
 	void     MostraGuiaPartida();
+	int EquipFutbol(int jugador) const { return m_equipFutbol[jugador == 2 ? 1 : 0]; }
 	void     MostraVictoria(int jugador, int finalEscacs = 0);
 	Pantalla PantallaActual() const { return m_pantalla; }
 
@@ -149,6 +151,7 @@ private:
 	void DibuixaCredits(const Disseny& d);
 	void DibuixaPerfil(const Disseny& d);
 	void DibuixaSkins(const Disseny& d);
+	void DibuixaEquipsFutbol(const Disseny& d);
 	void DibuixaFletxa(const Rect& r, int direccio, float anim, float s);
 	void DibuixaImatge(const Rect& r, GLuint textura);
 	GLuint ObtePreviewSkin(int index);
@@ -197,6 +200,7 @@ private:
 	// Skins: la que s'esta veient al menu i la que esta triada al joc
 	bool m_skinsAbansDeJugar = false;
 	bool m_triaSkinEscacs = false; // VGI_ESCACS_SKIN_V53
+	int m_equipFutbol[2] = { 0, 1 };
 	int m_skinMostrada = 0;
 	int m_skinActiva = 0;
 	std::vector<GLuint> m_previewSkins;		// Textures de previsualitzacio (es carreguen quan es veuen)
