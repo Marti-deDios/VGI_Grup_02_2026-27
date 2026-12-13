@@ -1599,7 +1599,7 @@ void CEntornVGIView::dibuixa_Escena()
 		GTMatrix, texturesBoles,
 		blancaVisualX, blancaVisualY, rotacioBolaBlanca, blancaVisualActiva,
 		posicionsVisuals, rotacioBolesColor, bolesVisuals,
-		angleTac, desplacamentTac,
+		angleTac, desplacamentTac + (m_cameraAct == CAM_SUPERIOR ? -1.05f : 0.0f),
 		(!MenuActiu() || m_pausa) && bolaBlancaActiva && (BolesAturadesBillar() || animantTir),
 		enfonsamentTronera,
 		!MenuActiu() && partidaDosJugadors.blancaEnMa(), ObTaulaBillar, modeJocActual == MODE_ESCACS, modeJocActual == MODE_FUTBOL ? &futbol : nullptr, m_futbolFitxaSeleccionada,
