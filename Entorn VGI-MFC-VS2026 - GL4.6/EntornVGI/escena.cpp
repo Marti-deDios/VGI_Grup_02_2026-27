@@ -2551,6 +2551,17 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			bool materialTac[5] = { false, true, true, true, true };
 
 			// Tac comu per a totes dues skins dels escacs i per al classic.
+			// VGI_ESCACS_TAC_10: la guia blava i els sprites no han de tenyir el tac.
+			if (modeEscacs && superiorEscacs)
+			{
+				const CColor colorTacNeutre = { 1.0f, 1.0f, 1.0f, 1.0f };
+				bool estatMaterialTac[5] = { false, true, true, false, true };
+				SeleccionaColorMaterial(sh_programID, colorTacNeutre, estatMaterialTac);
+				glActiveTexture(GL_TEXTURE0);
+				glUniform1i(glGetUniformLocation(sh_programID, "textur"), GL_FALSE);
+				glUniform1i(glGetUniformLocation(sh_programID, "texturaActiva"), 0);
+				glUniform1i(glGetUniformLocation(sh_programID, "modulate"), GL_FALSE);
+			}
 			DibuixaTacComu(sh_programID, baseTac, desplacamentTac, modeEscacs ? 0.0165f : 0.0f, modeEscacs ? 0.0f : 0.10f, tacOBJ);
 		}
 
