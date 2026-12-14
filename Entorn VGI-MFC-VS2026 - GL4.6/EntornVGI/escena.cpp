@@ -1490,11 +1490,11 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 	if (v.x * v.x + v.y * v.y > 0.0025f) yaw = std::atan2(v.y, v.x);
 	else if (!f.moviment && f.seleccio == i) yaw = f.angle;
 	const glm::mat4 b = glm::rotate(glm::translate(base, glm::vec3(p.x, p.y, 0.154f)), yaw, glm::vec3(0, 0, 1));
-    const auto& kit = EquipacionsFutbol::obte(f.equipacio[blau ? 0 : 1]);
-    const CColor equip = {kit.principal[0],kit.principal[1],kit.principal[2],1};
-    const CColor fosc = {kit.pantalons[0],kit.pantalons[1],kit.pantalons[2],1};
-    const CColor accent = {kit.accent[0],kit.accent[1],kit.accent[2],1};
-    const CColor dorsalColor = (kit.principal[0]+kit.principal[1]+kit.principal[2] > 1.65f) ? CColor{0.04f,0.04f,0.06f,1} : CColor{0.94f,0.95f,0.93f,1};
+	const auto& kit = EquipacionsFutbol::obte(f.equipacio[blau ? 0 : 1]);
+	const CColor equip = { kit.principal[0],kit.principal[1],kit.principal[2],1 };
+	const CColor fosc = { kit.pantalons[0],kit.pantalons[1],kit.pantalons[2],1 };
+	const CColor accent = { kit.accent[0],kit.accent[1],kit.accent[2],1 };
+	const CColor dorsalColor = (kit.principal[0] + kit.principal[1] + kit.principal[2] > 1.65f) ? CColor{ 0.04f,0.04f,0.06f,1 } : CColor{ 0.94f,0.95f,0.93f,1 };
 	const CColor blanc = { 0.94f,0.95f,0.93f,1 };
 	const CColor pell = dorsal % 2 ? CColor{ 0.70f,0.43f,0.25f,1 } : CColor{ 0.89f,0.67f,0.46f,1 };
 	const CColor cabell = { 0.12f,0.075f,0.045f,1 };
@@ -1510,7 +1510,7 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 		glm::mat4 disc = glm::scale(glm::translate(b, glm::vec3(0, 0, z)), glm::vec3(radi, radi, alcada));
 		glUniformMatrix4fv(glGetUniformLocation(sh, "modelMatrix"), 1, GL_FALSE, &disc[0][0]);
 		draw_TriEBO_Object(GLUT_CYLINDER);
-	};
+		};
 	capaBase(0.000f, FutbolBillar::radi * 0.96f, 0.012f, fosc);
 	capaBase(0.012f, FutbolBillar::radi, 0.007f, blanc);
 	capaBase(0.019f, FutbolBillar::radi * 0.93f, 0.016f, equip);
@@ -1523,14 +1523,15 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 		forma(0.013f, s * 0.112f, 0.224f, 0.048f, 0.041f, 0.077f, pell, true);
 	}
 	forma(0, 0, 0.275f, 0.128f, 0.174f, 0.153f, equip, true);
-    if (kit.ratlles) {
-        // Raised vertical bands on the front and back of the rounded shirt.
-        for (int costat=-1; costat<=1; costat+=2)
-            for (int banda=-1; banda<=1; banda+=2)
-                forma(costat*0.047f, banda*0.037f, 0.275f, 0.035f, 0.026f, 0.122f, accent, true);
-    } else {
-        forma(0.0f, 0.0f, 0.333f, 0.075f, 0.092f, 0.018f, accent, true);
-    }
+	if (kit.ratlles) {
+		// Raised vertical bands on the front and back of the rounded shirt.
+		for (int costat = -1; costat <= 1; costat += 2)
+			for (int banda = -1; banda <= 1; banda += 2)
+				forma(costat * 0.047f, banda * 0.037f, 0.275f, 0.035f, 0.026f, 0.122f, accent, true);
+	}
+	else {
+		forma(0.0f, 0.0f, 0.333f, 0.075f, 0.092f, 0.018f, accent, true);
+	}
 	forma(0, 0, 0.224f, 0.133f, 0.154f, 0.028f, blanc);
 	forma(0, 0, 0.348f, 0.065f, 0.065f, 0.040f, pell, true);
 	forma(0, 0, 0.385f, 0.115f, 0.112f, 0.128f, pell, true);
@@ -1595,8 +1596,8 @@ static void DibuixaCelebracioFutbol(GLuint sh, const glm::mat4& base, const Futb
 	if (f.esperaGol <= 0 || f.ultimGol == 0) return;
 	const float t = (std::max)(0.0f, 3.2f - f.esperaGol);
 	const float costat = f.ultimGol == 1 ? 1.0f : -1.0f;
-    const auto& kit = EquipacionsFutbol::obte(f.equipacio[f.ultimGol == 1 ? 0 : 1]);
-    const CColor equip = {kit.principal[0],kit.principal[1],kit.principal[2],1};
+	const auto& kit = EquipacionsFutbol::obte(f.equipacio[f.ultimGol == 1 ? 0 : 1]);
+	const CColor equip = { kit.principal[0],kit.principal[1],kit.principal[2],1 };
 	// Deterministic ballistic confetti, no changes to simulation or random state.
 	for (int k = 0; k < 48; ++k) {
 		const float retard = 0.025f * (k % 9), u = t - retard;
@@ -1776,9 +1777,9 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 			for (int x = -6; x <= 6; ++x) {
 				if (x == 0) continue;
 				const float px = x * 1.55f;
-                const auto& kit = EquipacionsFutbol::obte(f.equipacio[x < 0 ? 0 : 1]);
-                const float* tint = kit.ratlles && (x+k+6)%2 == 0 ? kit.accent : kit.principal;
-                const float r = tint[0], g = tint[1], bl = tint[2];
+				const auto& kit = EquipacionsFutbol::obte(f.equipacio[x < 0 ? 0 : 1]);
+				const float* tint = kit.ratlles && (x + k + 6) % 2 == 0 ? kit.accent : kit.principal;
+				const float r = tint[0], g = tint[1], bl = tint[2];
 				cub(px, y + s * 0.20f, z + 0.39f, 0.76f, 0.48f, 0.17f, r * 0.65f, g * 0.65f, bl * 0.65f);
 				// Animacio determinista, desfasada per persona; sense modificar la fisica.
 				const float fase = f.temps * (4.4f + 0.17f * ((x + 6) % 4)) + x * 1.37f + k * 0.81f + s * 0.54f;
@@ -1790,7 +1791,7 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 				cub(px, py, peu + 0.15f, 0.24f, 0.19f, 0.30f, 0.12f, 0.15f, 0.22f);
 				cub(px, py, peu + 0.39f, 0.36f, 0.22f, 0.30f, r, g, bl);
 				TemaForma(sh, base, glm::vec3(px, py, peu + 0.67f), glm::vec3(0.25f, 0.24f, 0.26f),
-					clar ? CColor{0.88f,0.65f,0.45f,1.0f} : CColor{0.52f,0.32f,0.20f,1.0f}, true);
+					clar ? CColor{ 0.88f,0.65f,0.45f,1.0f } : CColor{ 0.52f,0.32f,0.20f,1.0f }, true);
 				// Bracos aixecats durant el salt; un sol cub per a tots dos.
 				cub(px, py, peu + 0.44f + 0.22f * impuls, 0.61f, 0.12f, 0.11f, r, g, bl);
 			}
@@ -1813,9 +1814,9 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 	for (int i = 0; i < 10; ++i) cub(-4.84f + (i + 0.5f) * 0.968f, 0, 0.145f, 0.968f, 4.68f, 0.009f, 0.045f, i % 2 ? 0.37f : 0.30f, 0.15f);
 	linia(0, 0, 0.035f, 4.55f); linia(0, 2.25f, 9.5f, 0.028f); linia(0, -2.25f, 9.5f, 0.028f);
 	for (int s = -1; s <= 1; s += 2) {
-        // Each goal and corner flag takes the defending team's main color.
-        const auto& kit = EquipacionsFutbol::obte(f.equipacio[s < 0 ? 0 : 1]);
-        const float pr = kit.principal[0], pg = kit.principal[1], pb = kit.principal[2];
+		// Each goal and corner flag takes the defending team's main color.
+		const auto& kit = EquipacionsFutbol::obte(f.equipacio[s < 0 ? 0 : 1]);
+		const float pr = kit.principal[0], pg = kit.principal[1], pb = kit.principal[2];
 		linia(s * 4.72f, 0, 0.03f, 4.5f); linia(s * 3.45f, 0, 0.026f, 2.60f);
 		linia(s * 4.085f, 1.30f, 1.27f, 0.026f); linia(s * 4.085f, -1.30f, 1.27f, 0.026f);
 		cub(0, s * 2.47f, 0.31f, 10.5f, 0.26f, 0.38f, 0.10f, 0.15f, 0.24f);
@@ -2026,6 +2027,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
 	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs, COBJModel* tacOBJ)
 {
+	(void)mostrarLiniaBlanca; // La antigua marca dorada de la blanca ya no se dibuja.
 	glm::mat4 NormalMatrix(1.0), ModelMatrix(1.0); // TransMatrix(1.0); // ScaleMatrix(1.0), RotMatrix(1.0);
 	GLdouble tras[3]; //Sierpinski Sponge
 
@@ -2448,29 +2450,16 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 		glUniform1i(glGetUniformLocation(sh_programID, "textur"), GL_FALSE);
 		glUniform1i(glGetUniformLocation(sh_programID, "texturaActiva"), 0);
 
-		if (mostrarLiniaBlanca)
-		{
-			CColor colorLinia;
-			colorLinia.r = 0.95f;
-			colorLinia.g = 0.81f;
-			colorLinia.b = 0.38f;
-			colorLinia.a = 1.0f;
-			SeleccionaColorMaterial(sh_programID, colorLinia, materialBola);
-			glm::mat4 marca = glm::translate(MatriuTG, vec3(-3.0f, 0.0f, 0.151f));
-			marca = glm::scale(marca, vec3(0.025f, taulaOBJ != nullptr ? 4.00f : 4.25f, 0.007f));
-			glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &marca[0][0]);
-			draw_TriEBO_Object(GLUT_CUBE);
-		}
 
-// Classic only: gold ring around the required black-ball pocket.
+		// Classic only: gold ring around the required black-ball pocket.
 		if (!modeEscacs && prediccioTir != NULL && prediccioTir->troneraNegra >= 0 && prediccioTir->troneraNegra < 6) {
 			const bool blender = taulaOBJ != nullptr;
 			const float x = blender ? 4.312f : 4.72f;
 			const float y = blender ? 2.156f : 2.22f;
 			const float mig = blender ? 2.252f : 2.34f;
-			const glm::vec2 forats[6] = {{-x,y},{0.0f,mig},{x,y},{-x,-y},{0.0f,-mig},{x,-y}};
-			bool materialMarca[5] = {false, true, true, false, true};
-			const CColor daurat = {1.0f, 0.80f, 0.15f, 1.0f};
+			const glm::vec2 forats[6] = { {-x,y},{0.0f,mig},{x,y},{-x,-y},{0.0f,-mig},{x,-y} };
+			bool materialMarca[5] = { false, true, true, false, true };
+			const CColor daurat = { 1.0f, 0.80f, 0.15f, 1.0f };
 			const GLboolean profunditat = glIsEnabled(GL_DEPTH_TEST);
 			glDisable(GL_DEPTH_TEST);
 			DibuixaCercleGuiaBillar(sh_programID, MatriuTG, forats[prediccioTir->troneraNegra],
@@ -2485,9 +2474,14 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			// Totes les guies: blanc al billar classic i blau al Chess Billar.
 			const CColor blancGuia = { 1.0f, 1.0f, 1.0f, 1.0f };
 			const CColor blauGuia = { 0.20f, 0.55f, 1.0f, 1.0f };
+			const CColor vermellFalta = { 1.0f, 0.08f, 0.08f, 1.0f };
+			const bool primerContacteIncorrecteEscacs = modeEscacs &&
+				prediccioTir->hiHaContacte && !prediccioTir->contacteCorrecte;
 			const CColor colorGuia = modeEscacs ? blauGuia : blancGuia;
-			const CColor colorAproximacio = colorGuia;
-			const float alturaGuia = alturaTapetZ + 0.135f;
+			// Un primer contacte amb una peca propia es marca en vermell:
+			// nomes es mostra l'aproximacio, no el moviment predit de cap bola.
+			const CColor colorAproximacio = primerContacteIncorrecteEscacs ? vermellFalta : colorGuia;
+			const float alturaGuia = alturaTapetZ; // Les linies passen pel centre de les esferes.
 			const GLboolean profunditatActiva = glIsEnabled(GL_DEPTH_TEST);
 			glDisable(GL_DEPTH_TEST);
 
@@ -2512,7 +2506,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			}
 
 			// Linia 3: desviacio curta de la blanca despres de l impacte.
-			if (prediccioTir->hiHaDesviacioBlanca)
+			if (prediccioTir->hiHaDesviacioBlanca && !primerContacteIncorrecteEscacs)
 			{
 				const glm::vec2 tramDesviacio[2] = {
 					prediccioTir->iniciDesviacioBlanca,
@@ -2524,7 +2518,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			}
 
 			// Contorn de la bola fantasma: toca exactament la bola objectiu.
-			if (prediccioTir->hiHaContacte)
+			if (prediccioTir->hiHaContacte && !primerContacteIncorrecteEscacs)
 			{
 				const CColor contornFantasma = { 0.92f, 0.96f, 1.0f, 1.0f };
 				DibuixaCercleGuiaBillar(sh_programID, MatriuTG, prediccioTir->centreFantasma,
@@ -2548,12 +2542,6 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 
 			// Tac comu per a totes dues skins dels escacs i per al classic.
 			DibuixaTacComu(sh_programID, baseTac, desplacamentTac, modeEscacs ? 0.0165f : 0.0f, modeEscacs ? 0.0f : 0.10f, tacOBJ);
-			CColor colorGuia = { 0.95f, 0.82f, 0.32f, 1.0f };
-			SeleccionaColorMaterial(sh_programID, colorGuia, materialTac);
-			ModelMatrix = glm::translate(baseTac, vec3(1.22f, 0.0f, -0.09f));
-			ModelMatrix = glm::scale(ModelMatrix, vec3(2.0f, 0.015f, 0.01f));
-			glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &ModelMatrix[0][0]);
-			draw_TriEBO_Object(GLUT_CUBE);
 		}
 
 	} break;
