@@ -2485,12 +2485,12 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			const CColor blancGuia = { 1.0f, 1.0f, 1.0f, 1.0f };
 			const CColor blauGuia = { 0.20f, 0.55f, 1.0f, 1.0f };
 			const CColor vermellFalta = { 1.0f, 0.08f, 0.08f, 1.0f };
-			const bool primerContacteIncorrecteEscacs = modeEscacs &&
+			const bool primerContacteIncorrecte =
 				prediccioTir->hiHaContacte && !prediccioTir->contacteCorrecte;
 			const CColor colorGuia = modeEscacs ? blauGuia : blancGuia;
-			// Un primer contacte amb una peca propia es marca en vermell:
-			// nomes es mostra l'aproximacio, no el moviment predit de cap bola.
-			const CColor colorAproximacio = primerContacteIncorrecteEscacs ? vermellFalta : colorGuia;
+			// Qualsevol primer contacte incorrecte es marca en vermell, tambe
+			// al billar classic; nomes es mostra la guia d'aproximacio.
+			const CColor colorAproximacio = primerContacteIncorrecte ? vermellFalta : colorGuia;
 			const float alturaGuia = alturaTapetZ; // Les linies passen pel centre de les esferes.
 			const GLboolean profunditatActiva = glIsEnabled(GL_DEPTH_TEST);
 			glDisable(GL_DEPTH_TEST);
@@ -2516,7 +2516,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			}
 
 			// Linia 3: desviacio curta de la blanca despres de l impacte.
-			if (prediccioTir->hiHaDesviacioBlanca && !primerContacteIncorrecteEscacs)
+			if (prediccioTir->hiHaDesviacioBlanca && !primerContacteIncorrecte)
 			{
 				const glm::vec2 tramDesviacio[2] = {
 					prediccioTir->iniciDesviacioBlanca,
@@ -2528,7 +2528,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 			}
 
 			// Contorn de la bola fantasma: toca exactament la bola objectiu.
-			if (prediccioTir->hiHaContacte && !primerContacteIncorrecteEscacs)
+			if (prediccioTir->hiHaContacte && !primerContacteIncorrecte)
 			{
 				const CColor contornFantasma = { 0.92f, 0.96f, 1.0f, 1.0f };
 				DibuixaCercleGuiaBillar(sh_programID, MatriuTG, prediccioTir->centreFantasma,
