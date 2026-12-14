@@ -1463,7 +1463,7 @@ static void DibuixaTacComu(GLuint sh_programID, const glm::mat4& baseTac, float 
 		glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
 		draw_TriEBO_Object(GLUT_CYLINDER);
 		};
-	CColor guix = { 0.12f,0.36f,0.55f,1.0f };
+	CColor guix = { 0.90f,0.89f,0.86f,1.0f }; // Punta neutra: evita que el tac adopti el blau del guix.
 	CColor aur = { 0.72f,0.49f,0.20f,1.0f };
 	CColor noguera = { 0.43f,0.20f,0.075f,1.0f };
 	CColor maple = { 0.82f,0.64f,0.39f,1.0f };
@@ -1489,7 +1489,7 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 	float yaw = blau ? 0.0f : 3.14159265f;
 	if (v.x * v.x + v.y * v.y > 0.0025f) yaw = std::atan2(v.y, v.x);
 	else if (!f.moviment && f.seleccio == i) yaw = f.angle;
-	const glm::mat4 b = glm::rotate(glm::translate(base, glm::vec3(p.x, p.y, 0.154f)), yaw, glm::vec3(0, 0, 1));
+	const glm::mat4 b = glm::rotate(glm::translate(base, glm::vec3(p.x, p.y, 0.140f)), yaw, glm::vec3(0, 0, 1));
 	const auto& kit = EquipacionsFutbol::obte(f.equipacio[blau ? 0 : 1]);
 	const CColor equip = { kit.principal[0],kit.principal[1],kit.principal[2],1 };
 	const CColor fosc = { kit.pantalons[0],kit.pantalons[1],kit.pantalons[2],1 };
@@ -1501,7 +1501,7 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 	auto forma = [&](float x, float y, float z, float a, float d, float h, CColor c, bool esfera = false) {
 		TemaForma(sh, b, glm::vec3(x, y, z), glm::vec3(a, d, h), c, esfera);
 		};
-	// VGI_FUTBOL_ESTETICA_05: base Subbuteo de tres capes, mateix radi fisic.
+	// VGI_FUTBOL_ESTETICA_06: base de suport assentada al camp i del color de l'equip.
 	bool mat[5] = { false,true,true,true,true };
 	auto capaBase = [&](float z, float radi, float alcada, CColor color) {
 		SeleccionaColorMaterial(sh, color, mat);
@@ -1511,9 +1511,19 @@ static void DibuixaJugadorFutbol(GLuint sh, const glm::mat4& base, const FutbolB
 		glUniformMatrix4fv(glGetUniformLocation(sh, "modelMatrix"), 1, GL_FALSE, &disc[0][0]);
 		draw_TriEBO_Object(GLUT_CYLINDER);
 		};
-	capaBase(0.000f, FutbolBillar::radi * 0.96f, 0.012f, fosc);
-	capaBase(0.012f, FutbolBillar::radi, 0.007f, blanc);
-	capaBase(0.019f, FutbolBillar::radi * 0.93f, 0.016f, equip);
+	const CColor baseFosca = { equip.r * 0.72f, equip.g * 0.72f, equip.b * 0.72f, 1.0f };
+	capaBase(0.000f, FutbolBillar::radi * 1.10f, 0.014f, baseFosca);
+	capaBase(0.014f, FutbolBillar::radi * 1.06f, 0.024f, equip);
+	// La geometria del cilindre nomes dibuixa els laterals: tanquem la cara superior
+	// amb un disc pla del mateix color i radi que la vora superior de la base.
+	SeleccionaColorMaterial(sh, equip, mat);
+	glUniform1i(glGetUniformLocation(sh, "textur"), GL_FALSE);
+	glUniform1i(glGetUniformLocation(sh, "modulate"), GL_TRUE);
+	glm::mat4 tapaBase = glm::scale(
+		glm::translate(b, glm::vec3(0.0f, 0.0f, 0.038f)),
+		glm::vec3(FutbolBillar::radi * 1.06f));
+	glUniformMatrix4fv(glGetUniformLocation(sh, "modelMatrix"), 1, GL_FALSE, &tapaBase[0][0]);
+	draw_TriEBO_Object(GLU_DISK);
 	// Botes, mitjons, pantalons, samarreta, bracos i cap.
 	for (int s = -1; s <= 1; s += 2) {
 		forma(0.026f, s * 0.040f, 0.058f, 0.105f, 0.060f, 0.042f, fosc, true);

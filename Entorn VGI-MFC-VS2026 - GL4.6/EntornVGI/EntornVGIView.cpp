@@ -49,23 +49,6 @@ void SoCopTac();
 void SoXocBanda();
 void SoBolaForat();
 
-namespace {
-	// En Chess Billar, la blanca es concedeix al jugador que rep el torn.
-	// Cada jugador colpeja des del seu costat, directament davant del seu rei.
-	constexpr float DISTANCIA_BLANCA_DAVANT_REI = 0.72f;
-	constexpr float DISTANCIA_MAXIMA_BLANCA_DAVANT_REI = 2.50f;
-
-	glm::vec2 PosicioReiJugadorEscacs(int jugador, const glm::vec2 posicions[15],
-		const bool actives[15], bool taulaBlender)
-	{
-		const bool jugadorU = jugador != 2;
-		const int indexRei = jugadorU ? 5 : 13; // indices 0-based: boles 6 i 14.
-		const float pas = PasCasellaEscacs(taulaBlender);
-		const glm::vec2 posicioInicial(jugadorU ? -6.0f * pas : 6.0f * pas, 0.0f);
-		return actives[indexRei] ? posicions[indexRei] : posicioInicial;
-	}
-}
-
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -1453,8 +1436,7 @@ void CEntornVGIView::dibuixa_Escena()
 	const bool potPredirTir = objecte == BILLAR &&
 		(modeJocActual == MODE_CLASSIC || modeJocActual == MODE_ESCACS) &&
 		!MenuActiu() && bolaBlancaActiva && BolesAturadesBillar() &&
-		!animantTir && !carregantTir && !m_carregantEspai &&
-		(modeJocActual == MODE_ESCACS || !partidaDosJugadors.blancaEnMa());
+		!animantTir && !carregantTir && !m_carregantEspai && !partidaDosJugadors.blancaEnMa();
 	if (potPredirTir)
 	{
 		const float radiBola = 0.11f;
@@ -1464,10 +1446,6 @@ void CEntornVGIView::dibuixa_Escena()
 		const glm::vec2 direccio(std::cos(angleTac), std::sin(angleTac));
 		const float limitX = (ObTaulaBillar != nullptr ? 4.312f : 4.84f) - radiBola;
 		const float limitY = (ObTaulaBillar != nullptr ? 2.156f : 2.34f) - radiBola;
-		// La guia visual arriba fins a la cara interior de la banda. La prediccio
-		// de col.lisio continua utilitzant els limits del centre de la bola.
-		const float limitXVisual = (ObTaulaBillar != nullptr ? 4.312f : 4.84f);
-		const float limitYVisual = (ObTaulaBillar != nullptr ? 2.156f : 2.34f);
 
 		// Distancia fins al primer xoc amb una banda (centre de la bola).
 		auto distanciaFinsBanda = [&](const glm::vec2& origen, const glm::vec2& dir) -> float
@@ -1478,19 +1456,6 @@ void CEntornVGIView::dibuixa_Escena()
 				else if (dir.x < -0.000001f) tx = (-limitX - origen.x) / dir.x;
 				if (dir.y > 0.000001f) ty = (limitY - origen.y) / dir.y;
 				else if (dir.y < -0.000001f) ty = (-limitY - origen.y) / dir.y;
-				return (std::max)(0.0f, (std::min)(tx, ty));
-			};
-
-		// Extrem de la guia dibuixada: arriba a la paret, no s'atura un radi
-		// abans com ha de fer fisicament el centre de la bola en tocar la banda.
-		auto distanciaFinsParetVisual = [&](const glm::vec2& origen, const glm::vec2& dir) -> float
-			{
-				float tx = infinit;
-				float ty = infinit;
-				if (dir.x > 0.000001f) tx = (limitXVisual - origen.x) / dir.x;
-				else if (dir.x < -0.000001f) tx = (-limitXVisual - origen.x) / dir.x;
-				if (dir.y > 0.000001f) ty = (limitYVisual - origen.y) / dir.y;
-				else if (dir.y < -0.000001f) ty = (-limitYVisual - origen.y) / dir.y;
 				return (std::max)(0.0f, (std::min)(tx, ty));
 			};
 
@@ -1527,12 +1492,9 @@ void CEntornVGIView::dibuixa_Escena()
 
 		prediccioTir.activa = true;
 		prediccioTir.iniciAproximacio = blanca;
-		// Si no hi ha cap bola abans de la banda, allarguem nomes la guia visual
-		// fins a la paret. Si hi ha una bola, conservem el punt exacte de contacte.
-		const float distanciaFinalAproximacio = indexObjectiu >= 0
-			? distanciaPrimerXoc
-			: distanciaFinsParetVisual(blanca, direccio);
-		prediccioTir.finalAproximacio = blanca + direccio * distanciaFinalAproximacio;
+		// No desviem la guia blanca cap al centre de la bola: acaba on el
+		// centre de la blanca arriba al primer contacte de col.lisio.
+		prediccioTir.finalAproximacio = blanca + direccio * distanciaPrimerXoc;
 
 		if (indexObjectiu >= 0)
 		{
@@ -1598,10 +1560,7 @@ void CEntornVGIView::dibuixa_Escena()
 				}
 			}
 
-			// En Chess Billar la prediccio de col.lisio es mostra per a qualsevol peca,
-			// encara que el contacte sigui una falta: la peca tambe es mou fisicament.
-			// En el billar classic es conserva el criteri original de contacte correcte.
-			if (contacteCorrecte || modeJocActual == MODE_ESCACS)
+			if (contacteCorrecte)
 			{
 				prediccioTir.iniciSortida = centreObjectiu;
 				// La sortida es calcula des del centre de la bola colpejada.
@@ -4779,36 +4738,12 @@ bool CEntornVGIView::MouBlancaAmbRatoli(CPoint point)
 	const float t = ((modeJocActual == MODE_CLASSIC ? 0.25f : 0.15f) - inici.z) / diferenciaZ;
 	if (t < 0.0f || t > 1.0f) return false;
 	const glm::vec3 punt = inici + t * (final - inici);
+	if (std::abs(punt.x + 3.0f) > 0.85f) return false;
+	const float limit = modeJocActual == MODE_CLASSIC ? (ObTaulaBillar != nullptr ? 2.04f : 2.20f) : 2.15f;
+	const float novaY = (std::max)(-limit, (std::min)(limit, punt.y));
+	if (!PotMoureBlanca(-3.0f, novaY)) return false;
 
-	float novaX = -3.0f;
-	float novaY = 0.0f;
-	if (modeJocActual == MODE_ESCACS)
-	{
-		const int jugador = partidaDosJugadors.jugadorActual();
-		const float direccio = jugador == 2 ? -1.0f : 1.0f;
-		const glm::vec2 rei = PosicioReiJugadorEscacs(jugador, posicioBolesColor,
-			bolesColorActives, ObTaulaBillar != nullptr);
-		// La blanca nomes es pot moure al passadis davant del rei propi,
-		// cap al centre de la taula; mai al costat oposat ni damunt del rei.
-		const float distanciaDavant = (punt.x - rei.x) * direccio;
-		if (distanciaDavant < 0.45f ||
-			distanciaDavant > DISTANCIA_MAXIMA_BLANCA_DAVANT_REI ||
-			std::abs(punt.y - rei.y) > 0.55f)
-			return false;
-		novaX = rei.x + direccio * (std::max)(DISTANCIA_BLANCA_DAVANT_REI,
-			(std::min)(DISTANCIA_MAXIMA_BLANCA_DAVANT_REI, distanciaDavant));
-		novaY = rei.y;
-	}
-	else
-	{
-		// El billar classic conserva el seu carril original de col.locacio.
-		if (std::abs(punt.x + 3.0f) > 0.85f) return false;
-		const float limit = ObTaulaBillar != nullptr ? 2.04f : 2.20f;
-		novaY = (std::max)(-limit, (std::min)(limit, punt.y));
-	}
-	if (!PotMoureBlanca(novaX, novaY)) return false;
-
-	posicioBolaBlancaX = novaX;
+	posicioBolaBlancaX = -3.0f;
 	posicioBolaBlancaY = novaY;
 	velocitatBolaBlancaX = 0.0f;
 	velocitatBolaBlancaY = 0.0f;
@@ -4844,28 +4779,18 @@ void CEntornVGIView::RecolocaBolaBlancaBillar()
 		}
 		return;
 	}
-	// Chess Billar: recol.locacio al costat correcte i davant del rei del
-	// jugador que acaba de rebre el torn. La cerca nomes avanca en X,
-	// cap al centre de la taula; no desplaca la blanca lateralment.
-	const int jugador = partidaDosJugadors.jugadorActual();
-	const float direccio = jugador == 2 ? -1.0f : 1.0f;
-	const glm::vec2 rei = PosicioReiJugadorEscacs(jugador, posicioBolesColor,
-		bolesColorActives, ObTaulaBillar != nullptr);
-	for (float distancia = DISTANCIA_BLANCA_DAVANT_REI;
-		distancia <= DISTANCIA_MAXIMA_BLANCA_DAVANT_REI + 0.001f;
-		distancia += 0.05f)
+	// Original placement for chess.
+	for (int i = 0; i <= 22; ++i)
 	{
-		const float x = rei.x + direccio * distancia;
-		const float y = rei.y;
-		if (!PotMoureBlanca(x, y)) continue;
-		posicioBolaBlancaX = x;
+		const float y = i == 0 ? 0.0f : (i % 2 == 1 ? 1.0f : -1.0f) * ((i + 1) / 2) * 0.19f;
+		if (!PotMoureBlanca(-3.0f, y)) continue;
+		posicioBolaBlancaX = -3.0f;
 		posicioBolaBlancaY = y;
 		velocitatBolaBlancaX = 0.0f;
 		velocitatBolaBlancaY = 0.0f;
 		rotacioBolaBlanca = glm::mat4(1.0f);
 		bolaBlancaActiva = true;
 		tempsBolaBlancaFora = 0.0f;
-		m_tempsForat[0] = 0.0f; // La blanca ja torna a estar sobre la taula.
 		velocitatTacPunta = 0.0f;
 		m_skinBlanca.Reinicia();	// La skin torna a Idle
 		return;
@@ -8408,6 +8333,8 @@ void CEntornVGIView::OnObjecteBillar()
 	Set_VAOList(GLUT_CUBE, loadglutSolidCube_EBO(1.0));
 	Set_VAOList(GLU_SPHERE, loadgluSphere_EBO(0.2, 30, 30));
 	Set_VAOList(GLUT_CYLINDER, loadgluCylinder_EBO(1.0f, 1.0f, 1.0f, 32, 1));
+	// Disc solid per pintar la cara superior de les bases dels jugadors de futbol.
+	Set_VAOList(GLU_DISK, loadgluDisk_EBO(0.0f, 1.0f, 32, 1));
 
 	// --- CÀRREGA DE TEXTURES DE LES BOLES ---
 	// Carreguem les 16 textures des de la carpeta textures/ utilitzant loadIMA_SOIL
