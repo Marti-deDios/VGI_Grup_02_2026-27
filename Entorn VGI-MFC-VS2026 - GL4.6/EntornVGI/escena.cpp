@@ -1866,8 +1866,19 @@ static void DibuixaEstadiFutbol(GLuint sh, const glm::mat4& base, const FutbolBi
 			const glm::mat4 arc = glm::rotate(glm::translate(base, glm::vec3(p.x + 0.22f * std::cos(a), p.y + 0.22f * std::sin(a), 0.161f)), a + 1.5707963f, glm::vec3(0, 0, 1));
 			UAB_Cub(sh, arc, glm::vec3(0), glm::vec3(0.037f, 0.021f, 0.011f), 1.0f, 0.78f * pulsacio, 0.19f, true);
 		}
-		glm::mat4 m = glm::rotate(glm::translate(base, glm::vec3(p.x, p.y, 0.32f)), f.angle, glm::vec3(0, 0, 1));
-		DibuixaTacComu(sh, m, f.forca * 0.45f, 0.05f, 0.0f, tacOBJ);
+		// VGI_FUTBOL_TAC_09: mateix material, model i altura que el billar classic.
+		// L'anell lluminos anterior no ha de deixar el tac en mode emissiu.
+		const CColor colorTac = { 1.0f, 1.0f, 1.0f, 1.0f };
+		bool materialTac[5] = { false, true, true, false, true };
+		SeleccionaColorMaterial(sh, colorTac, materialTac);
+		glActiveTexture(GL_TEXTURE0);
+		glm::mat4 baseTac = glm::translate(base, glm::vec3(p.x, p.y, 0.25f));
+		baseTac = glm::rotate(baseTac, f.angle, glm::vec3(0, 0, 1));
+		// Mateix recorregut visual de carrega que el classic (forca normalitzada).
+		const float forcaVisual = (std::max)(0.0f, (std::min)(1.0f, f.forca));
+		const float reculadaTac = f.carregant ? 0.04f + 3.5f * forcaVisual * 0.30f : 0.0f;
+		// Conservem la separacio addicional pel radi de la fitxa de futbol.
+		DibuixaTacComu(sh, baseTac, reculadaTac, 0.05f, 0.10f, tacOBJ);
 		// VGI V5: the simulated path replaces the straight aiming guide.
 	}
 }
