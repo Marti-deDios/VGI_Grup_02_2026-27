@@ -1436,7 +1436,7 @@ void CEntornVGIView::dibuixa_Escena()
 	const bool potPredirTir = objecte == BILLAR &&
 		(modeJocActual == MODE_CLASSIC || modeJocActual == MODE_ESCACS) &&
 		!MenuActiu() && bolaBlancaActiva && BolesAturadesBillar() &&
-		!animantTir && !carregantTir && !m_carregantEspai && !partidaDosJugadors.blancaEnMa();
+		!animantTir && !carregantTir && !m_carregantEspai;
 	if (potPredirTir)
 	{
 		const float radiBola = 0.11f;
@@ -2100,7 +2100,10 @@ void CEntornVGIView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 			(modeJocActual != MODE_CLASSIC || (!m_carregantEspai && !m_arrossegantBlanca)) &&
 			(nChar == 'I' || nChar == 'J' || nChar == 'K' || nChar == 'L'))
 		{
-			const float x = -3.0f;
+			// En Chess Billar la blanca es mou davant del rei del jugador que te el torn.
+			const float x = modeJocActual == MODE_ESCACS
+				? (partidaDosJugadors.jugadorActual() == 1 ? -5.0f : 5.0f) * PasCasellaEscacs(ObTaulaBillar != nullptr)
+				: -3.0f;
 			float y = posicioBolaBlancaY;
 			const float pas = 0.14f;
 			if (nChar == 'I' || nChar == 'L') y += pas;
@@ -4071,8 +4074,8 @@ void CEntornVGIView::OnLButtonDown(UINT nFlags, CPoint point)
 			SetCapture();
 			return;
 		}
-		// A click outside the placement line must not start a shot.
-		if (modeJocActual == MODE_CLASSIC && partidaDosJugadors.blancaEnMa()) return;
+		// Si es clica sobre la linia, el bloc anterior mou la blanca.
+		// Fora de la linia, el clic pot carregar el tac encara que vingui d una falta.
 		if (BolesAturadesBillar() && bolaBlancaActiva && !animantTir && !m_carregantEspai)
 		{
 			carregantTir = true;
@@ -4708,8 +4711,8 @@ void CEntornVGIView::ReiniciaBolesBillar()
 		// Ordre existent: peo, alfil, torre, cavall, dama, rei, peo.
 		const float pas = PasCasellaEscacs(ObTaulaBillar != nullptr);
 		const glm::vec2 caselles[7] = {
-			{-2.0f,-2.0f}, {-3.0f,-1.0f}, {-5.0f,-2.0f},
-			{-3.0f,1.0f}, {-5.0f,2.0f}, {-6.0f,0.0f}, {-2.0f,2.0f}
+			{ -2.0f,-2.0f },{ -3.0f,-1.0f },{ -5.0f,-2.0f },
+			{ -3.0f,1.0f },{ -5.0f,2.0f },{ -6.0f,0.0f },{ -2.0f,2.0f }
 		};
 		for (int i = 0; i < 7; ++i) {
 			posicioBolesColor[i] = caselles[i] * pas;
@@ -4738,12 +4741,17 @@ bool CEntornVGIView::MouBlancaAmbRatoli(CPoint point)
 	const float t = ((modeJocActual == MODE_CLASSIC ? 0.25f : 0.15f) - inici.z) / diferenciaZ;
 	if (t < 0.0f || t > 1.0f) return false;
 	const glm::vec3 punt = inici + t * (final - inici);
-	if (std::abs(punt.x + 3.0f) > 0.85f) return false;
+	// En classic es conserva la linia de col.locacio habitual. En escacs,
+	// la linia queda una casella davant del rei del jugador que rep la falta.
+	const float xColocacio = modeJocActual == MODE_ESCACS
+		? (partidaDosJugadors.jugadorActual() == 1 ? -5.0f : 5.0f) * PasCasellaEscacs(ObTaulaBillar != nullptr)
+		: -3.0f;
+	if (std::abs(punt.x - xColocacio) > 0.85f) return false;
 	const float limit = modeJocActual == MODE_CLASSIC ? (ObTaulaBillar != nullptr ? 2.04f : 2.20f) : 2.15f;
 	const float novaY = (std::max)(-limit, (std::min)(limit, punt.y));
-	if (!PotMoureBlanca(-3.0f, novaY)) return false;
+	if (!PotMoureBlanca(xColocacio, novaY)) return false;
 
-	posicioBolaBlancaX = -3.0f;
+	posicioBolaBlancaX = xColocacio;
 	posicioBolaBlancaY = novaY;
 	velocitatBolaBlancaX = 0.0f;
 	velocitatBolaBlancaY = 0.0f;
@@ -4779,12 +4787,15 @@ void CEntornVGIView::RecolocaBolaBlancaBillar()
 		}
 		return;
 	}
-	// Original placement for chess.
+	// En escacs, la blanca es col.loca davant del rei del jugador que rep la falta:
+	// el rei del J1 es a x=-6 caselles i el del J2 a x=+6.
+	const float pasEscacs = PasCasellaEscacs(ObTaulaBillar != nullptr);
+	const float xDavantRei = (partidaDosJugadors.jugadorActual() == 1 ? -5.0f : 5.0f) * pasEscacs;
 	for (int i = 0; i <= 22; ++i)
 	{
 		const float y = i == 0 ? 0.0f : (i % 2 == 1 ? 1.0f : -1.0f) * ((i + 1) / 2) * 0.19f;
-		if (!PotMoureBlanca(-3.0f, y)) continue;
-		posicioBolaBlancaX = -3.0f;
+		if (!PotMoureBlanca(xDavantRei, y)) continue;
+		posicioBolaBlancaX = xDavantRei;
 		posicioBolaBlancaY = y;
 		velocitatBolaBlancaX = 0.0f;
 		velocitatBolaBlancaY = 0.0f;

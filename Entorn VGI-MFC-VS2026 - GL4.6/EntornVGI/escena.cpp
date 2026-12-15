@@ -149,9 +149,9 @@ static void UAB_Panell(GLuint sh, const glm::mat4& base, GLuint textura,
 
 	const float uv[6][2] = {
 
-		{0.0f,0.0f}, {1.0f,0.0f}, {1.0f,1.0f},
+		{ 0.0f,0.0f },{ 1.0f,0.0f },{ 1.0f,1.0f },
 
-		{0.0f,0.0f}, {1.0f,1.0f}, {0.0f,1.0f}
+		{ 0.0f,0.0f },{ 1.0f,1.0f },{ 0.0f,1.0f }
 
 	};
 
@@ -1642,17 +1642,17 @@ static void DibuixaPilotaFutbol(GLuint sh, const glm::mat4& base,
 	if (!vao) {
 		const float t = (1.0f + std::sqrt(5.0f)) * 0.5f;
 		std::vector<glm::vec3> ico = {
-			{-1,t,0},{1,t,0},{-1,-t,0},{1,-t,0},
-			{0,-1,t},{0,1,t},{0,-1,-t},{0,1,-t},
-			{t,0,-1},{t,0,1},{-t,0,-1},{-t,0,1}
+			{ -1,t,0 },{ 1,t,0 },{ -1,-t,0 },{ 1,-t,0 },
+			{ 0,-1,t },{ 0,1,t },{ 0,-1,-t },{ 0,1,-t },
+			{ t,0,-1 },{ t,0,1 },{ -t,0,-1 },{ -t,0,1 }
 		};
 		for (auto& p : ico) p = glm::normalize(p);
 
 		const int faces[20][3] = {
-			{0,11,5},{0,5,1},{0,1,7},{0,7,10},{0,10,11},
-			{1,5,9},{5,11,4},{11,10,2},{10,7,6},{7,1,8},
-			{3,9,4},{3,4,2},{3,2,6},{3,6,8},{3,8,9},
-			{4,9,5},{2,4,11},{6,2,10},{8,6,7},{9,8,1}
+			{ 0,11,5 },{ 0,5,1 },{ 0,1,7 },{ 0,7,10 },{ 0,10,11 },
+			{ 1,5,9 },{ 5,11,4 },{ 11,10,2 },{ 10,7,6 },{ 7,1,8 },
+			{ 3,9,4 },{ 3,4,2 },{ 3,2,6 },{ 3,6,8 },{ 3,8,9 },
+			{ 4,9,5 },{ 2,4,11 },{ 6,2,10 },{ 8,6,7 },{ 9,8,1 }
 		};
 
 		std::vector<std::vector<int>> veins(ico.size());
@@ -2037,7 +2037,6 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 	const glm::mat4 rotacioBolesColor[15], const bool bolesColorActives[15], float angleTac, float desplacamentTac, bool mostrarTac, const float enfonsamentTronera[16], bool mostrarLiniaBlanca, COBJModel* taulaOBJ, bool modeEscacs, const FutbolBillar* futbol, bool mostrarTacFutbol,
 	const PrediccioTirBillar* prediccioTir, ControladorSkinBlanca* skinBlanca, bool maEscacs, int tornEscacs, bool superiorEscacs, COBJModel* tacOBJ)
 {
-	(void)mostrarLiniaBlanca; // La antigua marca dorada de la blanca ya no se dibuja.
 	glm::mat4 NormalMatrix(1.0), ModelMatrix(1.0); // TransMatrix(1.0); // ScaleMatrix(1.0), RotMatrix(1.0);
 	GLdouble tras[3]; //Sierpinski Sponge
 
@@ -2330,7 +2329,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 					glCullFace(GL_FRONT);
 					glUniform1i(glGetUniformLocation(sh_programID, "textur"), GL_FALSE);
 					bool matVora[5] = { true,false,false,false,true };
-					const CColor colorsVora[2] = { {0.10f,0.08f,0.045f,1},{0.99f,0.76f,0.24f,1} };
+					const CColor colorsVora[2] = { { 0.10f,0.08f,0.045f,1 },{ 0.99f,0.76f,0.24f,1 } };
 					const float escalesVora[2] = { 1.19f,1.11f };
 					for (int k = 0; k < 2; ++k) {
 						CColor colorVora = colorsVora[k];
@@ -2461,13 +2460,28 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG, GLuint texturesB
 		glUniform1i(glGetUniformLocation(sh_programID, "texturaActiva"), 0);
 
 
+		// Classic: linia daurada transversal que indica on es pot col.locar la blanca.
+		// Coincideix amb x=-3, la mateixa linia que utilitza el control de col.locacio.
+		if (!modeEscacs && mostrarLiniaBlanca)
+		{
+			const float limitYColocacio = taulaOBJ != nullptr ? 2.04f : 2.20f;
+			const glm::vec2 liniaColocacio[2] = {
+				glm::vec2(-3.0f, -limitYColocacio),
+				glm::vec2(-3.0f,  limitYColocacio)
+			};
+			const CColor dauratColocacio = { 1.0f, 0.72f, 0.12f, 1.0f };
+			bool materialColocacio[5] = { false, true, true, false, true };
+			DibuixaPoliliniaGuiaBillar(sh_programID, MatriuTG, liniaColocacio, 2,
+				alturaTapetZ + 0.008f, dauratColocacio, 0.035f, materialColocacio);
+		}
+
 		// Classic only: gold ring around the required black-ball pocket.
 		if (!modeEscacs && prediccioTir != NULL && prediccioTir->troneraNegra >= 0 && prediccioTir->troneraNegra < 6) {
 			const bool blender = taulaOBJ != nullptr;
 			const float x = blender ? 4.312f : 4.72f;
 			const float y = blender ? 2.156f : 2.22f;
 			const float mig = blender ? 2.252f : 2.34f;
-			const glm::vec2 forats[6] = { {-x,y},{0.0f,mig},{x,y},{-x,-y},{0.0f,-mig},{x,-y} };
+			const glm::vec2 forats[6] = { { -x,y },{ 0.0f,mig },{ x,y },{ -x,-y },{ 0.0f,-mig },{ x,-y } };
 			bool materialMarca[5] = { false, true, true, false, true };
 			const CColor daurat = { 1.0f, 0.80f, 0.15f, 1.0f };
 			const GLboolean profunditat = glIsEnabled(GL_DEPTH_TEST);
