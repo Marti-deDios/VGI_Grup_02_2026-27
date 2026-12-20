@@ -1693,14 +1693,34 @@ void CMenuBillar::DibuixaHUDIntern(const Disseny& d, const HUDInfo& info)
 			const bool embocada = info.embocades[bola];
 			if (info.escacs)
 			{
-				RectArrodonit(cercle, embocada ? apagada : (j == 1 ? COLOR_BLANC : COLOR_PANELL), COLOR_DAURAT, 11.0f * s, 1.0f * s);
-				const wchar_t* noms[7] = { L"P", L"A", L"T", L"C", L"D", L"R", L"P" };
-				const float tinta[4] = { 0.10f,0.10f,0.10f,1.0f };
-				int baixes = 0;
-				const int inici = j == 1 ? 1 : 9;
-				for (int k = 0; k < 7; ++k) if (k != 5 && info.embocades[inici + k]) ++baixes;
-				const wchar_t* nom = i == 5 && baixes < 2 && !embocada ? L"R*" : noms[i];
-				DibuixaText(nom, cercle.x + cercle.w * 0.5f, cercle.y + cercle.h * 0.5f, Px(13.0f, s), true, embocada ? COLOR_GRIS : (j == 1 ? tinta : COLOR_BLANC), 1);
+				// VGI_ESCACS_HUD_11: reuse the existing chess sprites in the HUD.
+                static GLuint icones[12] = {};
+                const char* fitxers[12] = {
+                    "textures/escacs2d_w_p.png", "textures/escacs2d_w_b.png", "textures/escacs2d_w_r.png",
+                    "textures/escacs2d_w_n.png", "textures/escacs2d_w_q.png", "textures/escacs2d_w_k.png",
+                    "textures/escacs2d_b_p.png", "textures/escacs2d_b_b.png", "textures/escacs2d_b_r.png",
+                    "textures/escacs2d_b_n.png", "textures/escacs2d_b_q.png", "textures/escacs2d_b_k.png" };
+                const int inici = j == 1 ? 1 : 9;
+                const bool capturada = info.embocades[inici + i];
+                int baixes = 0;
+                for (int k = 0; k < 7; ++k) if (k != 5 && info.embocades[inici + k]) ++baixes;
+                const bool protegit = i == 5 && baixes < 2 && !capturada;
+                const int idx = (j == 1 ? 0 : 6) + (i == 6 ? 0 : i);
+                if (!icones[idx]) {
+                    const GLint id = loadIMA_SOIL(fitxers[idx]);
+                    if (id > 0) icones[idx] = (GLuint)id;
+                }
+                const Rect marc{ cercle.x - 3*s, cercle.y - 3*s, 28*s, 28*s };
+                RectArrodonit(marc, capturada ? apagada : COLOR_PANELL, protegit ? COLOR_DAURAT : voraFosca, 5*s, protegit ? 2*s : 1*s);
+                if (icones[idx]) DibuixaImatge(marc, icones[idx]);
+                else {
+                    const wchar_t* noms[7] = { L"P", L"A", L"T", L"C", L"D", L"R", L"P" };
+                    DibuixaText(noms[i], cercle.x + cercle.w*.5f, cercle.y + cercle.h*.5f, Px(13,s), true, COLOR_BLANC, 1);
+                }
+                if (capturada) {
+                    const float vermell[4] = { 1.0f, .32f, .32f, 1.0f };
+                    DibuixaText(L"X", marc.x + marc.w*.5f, marc.y + marc.h*.5f, Px(22,s), true, vermell, 1);
+                }
 			}
 			else
 			{
