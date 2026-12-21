@@ -1444,8 +1444,18 @@ static void DibuixaTacComu(GLuint sh_programID, const glm::mat4& baseTac, float 
 		glUniform1i(glGetUniformLocation(sh_programID, "textur"), GL_FALSE);
 		glUniform1i(glGetUniformLocation(sh_programID, "texturaActiva"), 0);
 		glUniform1i(glGetUniformLocation(sh_programID, "modulate"), GL_FALSE);
-		glm::mat4 m = glm::translate(baseTac, vec3(-2.45f - desplacamentTac - extra, 0.0f, altura));
-		m = glm::scale(m, vec3(1.8f));
+		// VGI_TAC_ALTURA_V2: punta a l'altura del centre de la bola i cul lleugerament elevat.
+		// El model te la punta a x=+0.65, z=+0.211 aproximadament.
+		const float inclinacioTac = radians(8.0f);
+		const float escalaTac = 1.8f;
+		const float xPunta = 0.65f * cos(inclinacioTac) + 0.211f * sin(inclinacioTac);
+		const float zPunta = -0.65f * sin(inclinacioTac) + 0.211f * cos(inclinacioTac);
+		// La punta queda a la vora de la bola (radi aproximat 0.11) i a l'altura del seu centre.
+		glm::mat4 m = glm::translate(baseTac,
+			vec3(-0.11f - escalaTac * xPunta - desplacamentTac - extra,
+				0.0f, -escalaTac * zPunta));
+		m = glm::rotate(m, inclinacioTac, vec3(0.0f, 1.0f, 0.0f));
+		m = glm::scale(m, vec3(escalaTac));
 		glUniformMatrix4fv(glGetUniformLocation(sh_programID, "modelMatrix"), 1, GL_FALSE, &m[0][0]);
 		tacOBJ->draw_TriVAO_OBJ(sh_programID);
 		glUniform1i(glGetUniformLocation(sh_programID, "sw_material"), 0);
